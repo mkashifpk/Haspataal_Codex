@@ -4,6 +4,9 @@ import * as facility from "../generated/facility_profile";
 import contract from "../generated/facility_profile-form.json";
 import { Details, ErrorBox, Field, LoadState, useLoad } from "../components";
 import { api } from "../bridge";
+import type { HandbookOut } from "../generated/help_center";
+import { help } from "../help";
+import { serviceSetupDestinations, prerequisiteDestinations, type FacilityDestination } from "../screen-navigation";
 import {
   createFacilityAttempt,
   storedFacilityAttempt,
@@ -17,12 +20,16 @@ export function Facility({
   revision,
   onChanged,
   storageScope,
-  serviceSetups,
+  setupOutline,
+  workspace,
+  onOpenDestination,
 }: {
   revision: number;
   onChanged: () => void;
   storageScope: string;
-  serviceSetups?: {id:string; title:string; open:()=>void}[];
+  setupOutline?: HandbookOut;
+  workspace: string | null;
+  onOpenDestination: (destination: FacilityDestination) => void;
 }) {
   const storageKey = `haspataal.facility-apply:${storageScope}`;
   const [loadedAttempt] = useState(() => {
@@ -69,6 +76,17 @@ export function Facility({
   const [changeDetail, setChangeDetail] =
     useState<facility.EstablishmentChangeOut>();
   const detailGeneration = useRef(0);
+  function destinationControl(destination: FacilityDestination) {
+    const page = help[destination.id];
+    const title = t(destination.title, page?.titleUr ?? destination.title);
+    if (!destination.window) return <span>{title}</span>;
+    return (
+      <button type="button" data-help="facility.service-setup" data-facility-target={destination.id}
+        disabled={!!pending || busy} onClick={() => onOpenDestination(destination)}>
+        {title}
+      </button>
+    );
+  }
   const states = contract.schemas.CapabilityMoveIn.properties.state.enum;
   const change = () => {
     if (pending) return;
@@ -314,11 +332,6 @@ export function Facility({
       )}
       {r.data && (
         <>
-          {serviceSetups?.map(setup => (
-            <button key={setup.id} data-help={setup.id === "imaging_quality_setup" ? "facility.imaging-setup" : "facility.service-setup"} disabled={!!pending || busy} onClick={setup.open}>
-              {setup.id === "imaging_quality_setup" ? tr("Imaging turnaround, critical findings and policy") : setup.id === "preventive_programmes_setup" ? t(setup.title, "پیش کردہ احتیاطی پروگرام") : t(setup.title, "زچگی رجسٹر: کالم")}
-            </button>
-          ))}
           {tab === "Staff & duties" &&
             r.data.staff.map((s) => (
               <article
@@ -554,7 +567,7 @@ export function Facility({
                   <h2>{tr("Services")}</h2>
                   <div className="service-grid">
                     {r.data.est.capabilities.map((c) => (
-                      <article className="card" key={c.capability}>
+                      <article className="card" key={c.capability} data-facility-service={c.capability}>
                         <span className="badge">{c.state}</span>
                         <h3>{c.label}</h3>
                         <p>{c.purpose}</p>
@@ -572,6 +585,10 @@ export function Facility({
                         {c.declaration_note && (
                           <p className="notice">{c.declaration_note}</p>
                         )}
+                        {serviceSetupDestinations(r.data!.est.views.screens, c.capability, setupOutline, workspace,
+                          id => help[id]?.title ?? id).map(destination => (
+                            <div key={destination.id}>{destinationControl(destination)}</div>
+                          ))}
                         {c.implemented && (
                           <Field label={tr("Proposed state")}>
                             <select
@@ -623,11 +640,26 @@ export function Facility({
                   <Details
                     value={{
                       profile: preview.profile,
-                      moves: preview.moves,
+                      moves: preview.moves.map(({ prerequisites, ...move }) => move),
                       warnings: preview.warnings,
                       problems: preview.problems,
                     }}
                   />
+                  {preview.moves.map(move => move.prerequisites.length > 0 && (
+                    <section key={move.capability} aria-label={move.label}>
+                      <h3>{move.label}</h3>
+                      <ul>
+                        {move.prerequisites.map(prerequisite => (
+                          <li key={prerequisite.check} data-facility-prerequisite={prerequisite.check}>
+                            {prerequisite.label} · {prerequisite.met ? t("Met", "پوری") : t("Missing", "درکار")} ({prerequisite.count})
+                            {prerequisiteDestinations(prerequisite.screens ?? [], setupOutline, workspace).map(destination => (
+                              <div key={destination.id}>{destinationControl(destination)}</div>
+                            ))}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
                   {preview.acknowledgements.map((a) => (
                     <label className="check" key={a.code}>
                       <input

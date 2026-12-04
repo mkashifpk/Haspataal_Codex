@@ -66,6 +66,7 @@ let connected = false,
   prefs = { theme: "Light", language: "en", ui_scale_pct: 100 };
 const windows = new Map(),
   streams = new Map();
+const facilityTargets = new WeakMap();
 const clinicalViewers = new Set();
 
 function closeClinicalViewers() {
@@ -683,7 +684,7 @@ function connectStream(id) {
     stream.backoff *= 2;
   });
 }
-function createWindow(workspace = null) {
+function createWindow(workspace = null, facilityTarget) {
   hasAppWindow = true;
   const win = new BrowserWindow({
     width: 1366,
@@ -701,6 +702,7 @@ function createWindow(workspace = null) {
     },
   });
   windows.set(win.id, workspace);
+  if (facilityTarget) facilityTargets.set(win, facilityTarget);
   win.setMenu(null);
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (event, url) => {
@@ -816,7 +818,7 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
   try {
     if (credentialAction && refreshFlight) await refreshFlight;
     if (action === "state")
-      return { ok: true, data: { ...state(), workspace: windows.get(win.id) } };
+      return { ok: true, data: { ...state(), workspace: windows.get(win.id), facilityTarget: facilityTargets.get(win) } };
     if (BUILD_IS_DEV && action === "dev-review") {
       if (Object.hasOwn(args, "code")) {
         devReview.set(args.code);
@@ -1219,7 +1221,7 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
       return{ok:true,data:{opened:true}};
     }
     if (action === "service-setup-handbook") {
-      if (!auth || !auth.user.permissions.includes("establishment.manage") || !["diagnostics.setup.manage", "programme.manage", "maternity.policy.manage"].some(p => auth.user.permissions.includes(p)))
+      if (!auth?.user.permissions.includes("establishment.manage"))
         throw new Error("Your current permissions do not allow this action. Refresh your workspace or contact the administrator.");
       // Facility setup spans workspaces: omit X-Active-Workspace only for this
       // authorised metadata read. Normal api calls keep their window's scope.
@@ -1475,7 +1477,21 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
         )
       )
         throw new Error("This workspace is hidden by the facility services");
-      if (args.newWindow) createWindow(args.code);
+      if (args.facilityTarget !== undefined) {
+        const actor = auth?.user.user_id;
+        if (!args.newWindow || typeof args.code !== "string" ||
+            typeof args.facilityTarget !== "string" ||
+            !auth?.user.permissions.includes("establishment.manage"))
+          throw new Error("This Facility destination is not permitted");
+        if (est.data.views.screens.some(view => view.screen_id === args.facilityTarget && view.view === "hidden"))
+          throw new Error("This screen is hidden by the facility services");
+        const outline = await api("GET", "/meta/handbook?workspace=" + encodeURIComponent(args.code), undefined, args.code);
+        if (!outline.ok) return outline;
+        if (auth?.user.user_id !== actor || !outline.data.workspaces.some(window =>
+          window.code === args.code && window.screens.some(screen => screen.id === args.facilityTarget)))
+          throw new Error("This Facility destination is not available in that workspace");
+        createWindow(args.code, args.facilityTarget);
+      } else if (args.newWindow) createWindow(args.code);
       else windows.set(win.id, args.code);
       return { ok: true };
     }

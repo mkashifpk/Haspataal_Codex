@@ -232,6 +232,16 @@ export interface PrerequisiteOut {
   label: string;
   met: boolean;
   count: number;
+  /** The operations that meet it, as METHOD /path */
+  operations: string[];
+  /** The screens that make those calls, the service's own setup screen first. Link the first one the user's GET /meta/handbook lists (it opens in the window that lists it, its F1 page there); none listed: name the screen as the work of someone who may open it, without a link (backend issue #94) */
+  screens: PrerequisiteScreenOut[];
+}
+
+export interface PrerequisiteScreenOut {
+  /** The screen catalogue's id (GET /meta/handbook lists it for the users who may open it) */
+  screen_id: string;
+  title: string;
 }
 
 export interface ProblemOut {

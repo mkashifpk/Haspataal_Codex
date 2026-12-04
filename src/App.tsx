@@ -68,7 +68,7 @@ import { resetDevDataset } from './dev-dataset';
 if(__BUILD_IS_DEV__)resetDevDataset(localStorage);
 import { MockDrills } from './screens/MockDrills';
 import { ComplianceRegister } from './screens/ComplianceRegister';
-import { screenNavigation, handbookPermits, directWorkspace } from "./screen-navigation";
+import { screenNavigation, handbookPermits, handbookWindow, directWorkspace, type FacilityDestination } from "./screen-navigation";
 import { deliveredHelpScreens } from "./foundation-help";
 import { help as handbookHelp } from "./help";
 import { MedicationAdministration } from './screens/MedicationAdministration';
@@ -514,10 +514,11 @@ export function App() {
   const [referenceError, setReferenceError] = useState<unknown>();
   const [readyContext, setReadyContext] = useState<{userId:number;workspace:string|null;epoch:number}>();
   const logoutFlight = useRef(false);
+  const [facilitySetupEntry, setFacilitySetupEntry] = useState<string>();
   const first = useRef(true),
     loaded = useRef(false),
-    liveState = useRef({ user, workspace, screen });
-  liveState.current = { user, workspace, screen };
+    liveState = useRef({ user, workspace, screen, facilitySetupEntry });
+  liveState.current = { user, workspace, screen, facilitySetupEntry };
   const ur = prefs.language === "ur";
   setLanguage(prefs.language);
   const t = (en: string, urText: string) => (ur ? urText : en);
@@ -532,12 +533,13 @@ export function App() {
       setSessionRecovery(s.sessionRecovery || null);
       if (first.current) {
         first.current = false;
+        setFacilitySetupEntry(s.facilityTarget);
         setScreen(
           !s.server
             ? "connect_server"
             : s.user
               ? s.workspace
-                ? "app_shell"
+                ? s.facilityTarget || "app_shell"
                 : "workspace_picker"
               : "login",
         );
@@ -640,6 +642,12 @@ export function App() {
       const handbook = scopedHandbook || await api<HandbookOut>("GET", "/meta/handbook");
       if (!isCurrent()) return;
       setOutline(handbook);
+      if (current.facilitySetupEntry &&
+          (handbookWindow(handbook, current.facilitySetupEntry, current.workspace) !== current.workspace ||
+           establishment.views.screens.some(view => view.screen_id === current.facilitySetupEntry && view.view === "hidden"))) {
+        setFacilitySetupEntry(entry => entry === current.facilitySetupEntry ? undefined : entry);
+        setScreen(previous => previous === current.facilitySetupEntry ? "app_shell" : previous);
+      }
       setReadyContext({userId,workspace:current.workspace,epoch});
       // Reference lists and badge counts cannot delay an authorized workspace.
       void refreshReferences(userId, epoch);
@@ -695,6 +703,7 @@ export function App() {
         void refreshData();
       }
       if (e.type === "logout") {
+        setFacilitySetupEntry(undefined);
         metadataEpoch.current++;
         bootstrapSeed.clear();
         setReferenceError(undefined);
@@ -928,21 +937,33 @@ export function App() {
   const [estimateAdmissionEntry,setEstimateAdmissionEntry]=useState<{userId:number;admissionId:number}>();
   const [wardAdmissionEntry,setWardAdmissionEntry]=useState<{userId:number;admissionId:number}>();
   const [bedAdmissionEntry,setBedAdmissionEntry]=useState<{userId:number;admissionId:number}>();
-  const setupPermissions: Record<string,string> = {imaging_quality_setup:'diagnostics.setup.manage',preventive_programmes_setup:'programme.manage',labour_register_columns:'maternity.policy.manage'};
-  const [facilitySetupEntry, setFacilitySetupEntry] = useState<string>();
-  const setupPermission = user?.permissions.includes('establishment.manage') ? Object.values(setupPermissions).find(p=>user.permissions.includes(p)) : undefined;
-  const facilitySetupScope = !!setupPermission && (screen === 'facility_profile' || screen === facilitySetupEntry);
+  const facilitySetupScope = screen === 'facility_profile' && !!user?.permissions.includes('establishment.manage');
   const facilitySetupHandbook = useLoad(() => facilitySetupScope && user ? call<HandbookOut>('service-setup-handbook').then(data=>({userId:user.user_id,data})) : Promise.resolve(undefined), [facilitySetupScope,user?.user_id,revision]);
-  const availableSetupPages = !facilitySetupHandbook.loading && !facilitySetupHandbook.error && facilitySetupHandbook.data?.userId === user?.user_id ? [...(facilitySetupHandbook.data?.data.shared_screens||[]),...(facilitySetupHandbook.data?.data.workspaces.flatMap(w=>w.screens)||[])].filter(p=>setupPermissions[p.id] && user?.permissions.includes(setupPermissions[p.id])) : [];
-  const facilitySetupOutline = outline && {...outline, shared_screens:[...outline.shared_screens.filter(p=>!availableSetupPages.some(s=>s.id===p.id)),...availableSetupPages]};
+  const facilitySetupOutline = facilitySetupScope && !facilitySetupHandbook.loading && !facilitySetupHandbook.error &&
+    facilitySetupHandbook.data?.userId === user?.user_id ? facilitySetupHandbook.data?.data : undefined;
   const imagingSetupEntry = facilitySetupEntry === 'imaging_quality_setup';
+
+  async function openFacilityDestination(destination: FacilityDestination) {
+    if (sessionRecovery || !destination.window || screen !== "facility_profile" ||
+        handbookWindow(facilitySetupOutline, destination.id, workspace) !== destination.window) return;
+    if (destination.window === workspace) {
+      navigate(destination.id, true);
+      return;
+    }
+    try {
+      await call("workspace", { code: destination.window, newWindow: true, facilityTarget: destination.id });
+    } catch (error) {
+      setError(error);
+    }
+  }
 
   function navigate(next: string, fromFacility = false) {
     if (sessionRecovery) return false;
-    const viaSetup = fromFacility && screen === "facility_profile" && availableSetupPages.some(p=>p.id===next);
-    if(setupPermissions[next] && est?.views.screens.find(s=>s.screen_id===next)?.view === "setup" && !viaSetup) return false;
+    const viaSetup = fromFacility && screen === "facility_profile" && !!workspace &&
+      handbookWindow(facilitySetupOutline, next, workspace) === workspace;
+    if (est?.views.screens.find(s=>s.screen_id===next)?.view === "setup" && !viaSetup) return false;
     if (frontDeskScreens.has(next) && !workspace) return false;
-    const routeOutline = viaSetup ? facilitySetupOutline : outline;
+    const routeOutline = outline;
     if (user && !["login", "connect_server", "settings", "help_center"].includes(next) && !handbookPermits(routeOutline, next)) return false;
     const required: Record<string, string[]> = {
       radiology_worklist: ["imaging.order.update", "imaging.order.view"],
@@ -1969,7 +1990,9 @@ export function App() {
               {screen === "facility_profile" && (
                 <Facility
                   revision={revision}
-                  serviceSetups={availableSetupPages.filter(p=>est?.views.screens.some(v=>v.screen_id===p.id&&v.view!=="hidden")).map(p=>({id:p.id,title:p.title,open:()=>navigate(p.id,true)}))}
+                  setupOutline={facilitySetupOutline}
+                  workspace={workspace}
+                  onOpenDestination={openFacilityDestination}
                   onChanged={refreshData}
                   storageScope={`${server.fingerprint}:${user.user_id}`}
                 />
@@ -1989,7 +2012,7 @@ export function App() {
         <Help
           screen={screen}
           initialPage={helpPage}
-          outline={screen === facilitySetupEntry ? facilitySetupOutline : outline}
+          outline={outline}
           language={prefs.language}
           onClose={() => {
             setHelpOpen(false);

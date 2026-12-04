@@ -33,7 +33,7 @@ export interface HandbookWorkspaceOut {
   description: string;
   /** The workspace's own page (a day in the role): workspaces/<code> */
   page: string;
-  /** True: one of the user's roles lands here */
+  /** Always true: the handbook lists only the windows the user can open, one per workspace of theirs, each with the other workspaces' screens it shows (decision 64) */
   yours: boolean;
   screens: HandbookScreenOut[];
 }
@@ -46,6 +46,7 @@ export interface HandbookScreenOut {
   purpose: string;
   /** The business workflow section or MSDS indicators the screen serves */
   workflow: string;
+  /** The workspace the screen belongs to: another than the window's when the window also uses it or its roles' permissions allow it (decision 64) */
   workspace: string;
   /** The help page the frontend writes for it: screens/<id> */
   page: string;
@@ -55,7 +56,7 @@ export interface HandbookScreenOut {
   rules: string[];
   /** What updates on the screen by itself (realtime events) */
   events: string[];
-  /** What the screen shows now (services: GET /establishment views) */
+  /** What the screen shows now (services: GET /establishment views). setup: no daily menu entry; Facility settings opens it in this window, and F1 there opens its page */
   view: "full" | "open_work" | "records" | "setup";
 }
 
