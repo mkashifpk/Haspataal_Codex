@@ -219,7 +219,7 @@ export interface OpdQueueEntryOut {
   rerouted_from_queue_id: number | null;
 }
 
-/** An invoice with its lines and what is still due (billing.invoice_with_lines). */
+/** An invoice with its patient, its lines and what is still due (billing.invoice_with_lines). */
 export interface InvoiceDetailOut {
   invoice_id: number;
   invoice_no: string;
@@ -248,6 +248,10 @@ export interface InvoiceDetailOut {
   business_date: string;
   created_at: string;
   row_version: number;
+  /** The patient's MRN, the master's after a merge; null without a patient (a walk-in's sale: walkin_customer_name and walkin_customer_mobile) */
+  mrn: string | null;
+  /** The patient's full name, the master's after a merge; null without a patient */
+  patient_name: string | null;
   lines: InvoiceLineOut[];
   balance_due: number;
 }
@@ -433,11 +437,15 @@ export interface QueueBoardOut {
   entries: QueueBoardEntryOut[];
 }
 
+/** A ticket in a live queue, named by its patient's name and MRN (the master's after a merge). */
 export interface QueueBoardEntryOut {
   queue_id: number;
   ticket_id: number;
   ticket_number: string;
   token_no: number;
+  /** The patient's record, the master's after a merge (GET /patients/{patient_id}) */
+  patient_id: number;
+  mrn: string;
   patient_name: string;
   /** The ticket's status */
   status: "Issued" | "Waiting" | "InConsultation" | "Examined" | "Completed" | "Deferred" | "Expired" | "Forfeited" | "Refunded" | "Void" | "Cancelled";
@@ -491,10 +499,16 @@ export interface OpdTicketOut {
   row_version: number;
 }
 
+/** Cash the desk must hand back now (an approved refund or post-consultation waiver not yet dispensed), with the patient to hand it to: name and MRN, the master's after a merge (backend issue #97). */
 export interface ReceptionCashBackOut {
   ticket_id: number;
   ticket_number: string;
+  /** The patient's record, the master's after a merge (GET /patients/{patient_id}) */
+  patient_id: number;
+  mrn: string;
+  patient_name: string;
   kind: "Refund" | "WaiverRefund";
+  /** The refund disbursement or waiver refund order to confirm */
   id: number;
   amount: number;
 }

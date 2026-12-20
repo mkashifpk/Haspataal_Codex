@@ -1,10 +1,16 @@
 {
   "screen_id": "charity_approvals",
-  "contract_fingerprint": "61186bb3306515cae1c9",
-  "knowledge_revision": "eb7204298b390985",
+  "contract_fingerprint": "aad02fb0573524df043d",
+  "knowledge_revision": "adab71011ccb07a2",
   "delivery_gate": {
     "required": true,
     "status": "required",
+    "progress_reporting": {
+      "required": true,
+      "submit": "propose_progress",
+      "verify": "progress_proposals",
+      "when": "After each implemented screen, before switching workspace or handoff. Propose only tested items; identify the build and limitations. Do not duplicate unchanged pending/accepted work. Human approval still required."
+    },
     "rule": "A screen or workspace is unfinished until its working UI, F1 contextual help, English/Urdu screen handbook,\nworkspace guide and detailed FAQ for every supported role, bounded 100-250% keyboard zoom, frontend coverage checks,\nand named human review of fresh, newly created data and supported CRUD operations are complete. Follow the workspace review\nchecklist (guide 17). Missing evidence stays pending; seeded-demo browsing, API tests or screenshots alone do not\nestablish completion. Agents propose evidence; only authenticated human review accepts progress.",
     "compulsory": [
       {
@@ -33,8 +39,8 @@
       }
     ],
     "zoom": {
-      "min_pct": 100,
-      "max_pct": 250,
+      "min_pct": 100.0,
+      "max_pct": 250.0,
       "reset_pct": 100,
       "keys": [
         "Ctrl + or Ctrl = (zoom in)",
@@ -44,12 +50,12 @@
       ],
       "one_state": "The keys, the Settings slider and any menu, wheel or pinch zoom move ONE zoom state, clamped to 100.0-250.0 %, saved as ui_scale_pct (PUT /settings/me) and restored at login (/auth/me preferences). Electron: webContents.setZoomFactor(pct / 100)."
     },
-    "workspace_done_when": "Every screen of the workspace has every compulsory item above, in addition to its endpoints, events and rules: F1 contextual Help, a detailed FAQ for every role of the workspace (English and Urdu), the bounded keyboard zoom and a named human's review with newly created data (get_guide('workspace-review-checklist')). Missing any one, the workspace is NOT done: report it as pending, never as complete.",
+    "workspace_done_when": "Every screen of the workspace has every compulsory item above, in addition to its endpoints, events and rules: F1 contextual Help, a detailed FAQ for every role of the workspace (English and Urdu), the bounded keyboard zoom and a named human's review with newly created data (get_guide('workspace-review-checklist')), signed on the portal. Missing any one, the workspace is NOT done: report it as pending, never as complete.",
     "read": "get_ui_quality_brief(screen_id=...) or get_ui_quality_brief(workspace=...)"
   },
   "ui_quality": {
     "source": "frontend-docs/guides/16-ui-quality.md",
-    "standard_revision": "955624dcfc85ddb2",
+    "standard_revision": "0743a587aa1d964a",
     "context": {
       "workspace": "zakat",
       "purpose": "The Zakat Officer's queue: charity and social-welfare requests from the pharmacy counter, decided with a reason.",
@@ -107,12 +113,12 @@
         {
           "id": "R1",
           "title": "Identify the implementation and complete scope",
-          "instruction": "- [ ] Record implementation ID/name, repository, commit/build, backend/standards revision, workspace, roles,\n  reviewer, date, device/OS, languages and peripherals tested.\n- [ ] Inventory each role's screens, tasks, controls, permissions and required handovers. Every task needs a test\n  result and matching FAQ answer. A read-only role or non-applicable operation needs a specific contract-based reason."
+          "instruction": "- [ ] Record implementation ID/name, repository, commit/build, backend/standards revision, workspace, roles,\n  reviewer, date, device/OS, languages and peripherals tested (the review's *Start* step: the portal fills in what it\n  knows).\n- [ ] Inventory each role's screens, tasks, controls, permissions and required handovers. Every task needs a test\n  result and matching FAQ answer. A read-only role or non-applicable operation needs a specific contract-based reason."
         },
         {
           "id": "R2",
           "title": "Create fresh data through the frontend",
-          "instruction": "- [ ] Use a unique review-run label where a free-text field permits it. Create new records through each applicable\n  create form: patient/visit, request/order, master record, transaction or register entry. Record their returned IDs.\n- [ ] Try required fields missing, invalid values, duplicate identifiers and cancellation before saving. Verify\n  the visible validation, server refusal and that no partial or duplicate business record is reported as saved.\n- [ ] Complete the valid path and check the generated number, defaults, ownership, patient/visit context and next step.\n  A seeded master may be a prerequisite; the transaction being accepted must be new. Do not create destructive test\n  masters on a shared server without coordinating with its backend team."
+          "instruction": "- [ ] With the review code in your app's DEV settings, create new records through each applicable create form:\n  patient/visit, request/order, master record, transaction or register entry. The review lists them with their IDs as\n  the server sees them; where a free-text field permits it, you may type the code there too, to find them again.\n- [ ] Try required fields missing, invalid values, duplicate identifiers and cancellation before saving. Verify\n  the visible validation, server refusal and that no partial or duplicate business record is reported as saved.\n- [ ] Complete the valid path and check the generated number, defaults, ownership, patient/visit context and next step.\n  A seeded master may be a prerequisite; the transaction being accepted must be new. Do not create destructive test\n  masters on a shared server without coordinating with its backend team."
         },
         {
           "id": "R3",
@@ -147,12 +153,12 @@
         {
           "id": "R9",
           "title": "Keep reproducible evidence",
-          "instruction": "- [ ] For each task record new record IDs, ordered UI steps, expected/actual outcome, pass/fail/not-applicable,\n  reason for non-applicability, test output, synthetic screenshots, handbook/FAQ paths and remaining limitations.\n- [ ] Start from the workspace's **review worksheet**: *Download the review worksheet* on the portal's page of the\n  workspace (*Human review with new records*), in the accept box of a proposal or on *Save this screen*\n  (`/docs/api/review-worksheet/<workspace>`, `shared` for the screens every workspace has). It is one Markdown file,\n  made from the backend's catalogue: R1's fields, the four compulsory checks, R1-R10, the workspace's own checklist,\n  every write operation to exercise and the results table below, one row per screen to start from. Agents may prepare\n  its lists; only the named reviewer fills in the results.\n- [ ] Keep the filled worksheet in the frontend repository or its review system. The portal note is a summary, not\n  storage for the whole test report.\n- [ ] Accepting or reporting **F1 help, the role FAQs, zoom or the fresh-data review** (on a proposal, on *Save this\n  screen* or in the transfer of legacy work) needs the worksheet's reference (its path or link, and the build) in\n  **Review worksheet**. The portal refuses those four without it (`VALIDATION_ERROR`, `details.field` = `worksheet`)\n  and shows the reference to the backend team's inspectors.\n\n| Role / task / screen | New record IDs | Create | Read | Update / correction | Delete / permitted alternative | Help / FAQ / zoom | Evidence / result |\n|---|---|---|---|---|---|---|---|\n| Fill one row per supported task | IDs from this review run | Pass/fail/N-A + reason | Pass/fail | Pass/fail/N-A + reason | Exact action and outcome | Pass/fail | Steps, expected/actual, evidence reference |"
+          "instruction": "- [ ] The review on the portal is the evidence, kept on the DEV server: what the server saw your app do (records new\n  and existing, refusals, each operation by lifecycle step and screen), your answers and a note for every Fail and N/A\n  (what failed and how to reproduce it, or why it does not apply). Keep screenshots and longer test output with your\n  app; mention where in the note.\n- [ ] *Test in the app* is a to-do list that ticks itself: an operation turns **Done on a new record** when the server\n  sees your app do it with the code, **Done on existing records only** when it changed demo data alone (the inspectors\n  see that), **Refused** when you tested a refusal. An operation you did not reach needs no answer; mark one only when\n  the app went wrong (*Fail*, with the note).\n- [ ] *Screens*: the screens the server saw you test come first. For each, F1 help, the role FAQs and zoom (one click\n  passes a whole column; then mark the exceptions). The **fresh-data** column is the server's: it passes where your app\n  made new records with that screen's own write operations (any new record, for a screen that only reads); you can only\n  reject it. The other screens of the workspace wait below, unasked: answer one to add it to the review.\n- [ ] *Export* gives the review as one Markdown file for your repository or review system, whenever you want it.\n- [ ] **F1 help, the role FAQs, zoom and the fresh-data review** are credited when you sign, on the screens that pass\n  them. Elsewhere (a proposal that repeats one, *Save this screen*, the transfer of legacy work) they are accepted\n  only where a signed review of yours passes them on the screen: the portal finds that review by itself and refuses,\n  saying why (`details.field` = `review_id`), where there is none. The backend team's inspectors see the review beside\n  your agent's proposals.\n- [ ] **Approve all reported progress** is one human declaration for the displayed selection; untick any untested items\n  first. Each proposal retains its build, the review it was accepted with and your decision."
         },
         {
           "id": "R10",
           "title": "Decide and report honestly",
-          "instruction": "- [ ] Every applicable task and mandatory quality check must pass. A blocker, missing FAQ, broken F1, out-of-bounds\n  zoom or untested fresh-data lifecycle keeps the screen/workspace pending. Partial item acceptance remains possible.\n- [ ] The named human signs the review for this build (the worksheet's *Decision*), accepts only tested proposal\n  items or reports them manually, gives the worksheet's reference with the compulsory items, and returns failures with\n  reproduction steps. Agents cannot approve their own claims. Backend inspection can confirm\n  or withdraw accepted claims; verified points are a subset of completion, never an additional award.\n- [ ] Retest affected tasks after fixes or backend changes; stale evidence does not establish the new build's behavior."
+          "instruction": "- [ ] Every applicable task and mandatory quality check must pass. A blocker, missing FAQ, broken F1, out-of-bounds\n  zoom or untested fresh-data lifecycle keeps the screen/workspace pending. Partial item acceptance remains possible.\n- [ ] The named human signs the review for this build (its *Sign* step: every check of the covered screens answered,\n  the declaration that what the app did with the code was their doing, not their agent's), clears the code from the app,\n  approves only tested proposal items, and returns failures: the agent reads the signed\n  review's failures and notes (`progress_proposals` → `human_reviews`). Agents cannot start, fill or sign a review, nor\n  approve their own claims. Backend inspection can confirm or withdraw accepted claims; verified points are a subset of\n  completion, never an additional award.\n- [ ] Retest affected tasks after fixes or backend changes; stale evidence does not establish the new build's behavior."
         }
       ],
       "workspace_checklist": "- [ ] **Create:** none of your own: decide charity requests the pharmacist made in this review.\n- [ ] **Read:** the Charity approvals screen.\n- [ ] **Update / correct:** approve one request, reject another with the reason.\n- [ ] **Refused** (with an account holding both the pharmacist and the zakat officer role): deciding a request it\n  made itself (`SELF_APPROVAL_FORBIDDEN`).\n- [ ] **Hand over:** the decision unfreezes the dispensing at the counter.",
@@ -175,7 +181,18 @@
         ]
       },
       "operations_rule": "Exercise each operation on records you create new in this review, through the app: create, then read them back, update or correct them, and cancel, withdraw or delete them where the contract allows (and see the refusal where it does not). The other_actions are the steps of the record's life (sign, approve, dispense ...).",
-      "worksheet": "The named human reviewer downloads this workspace's review worksheet from the portal (GET /docs/api/review-worksheet/zakat: the workspace's page, Human review with new records), fills it in while testing and keeps it with the app. The portal refuses F1 help, the role FAQs, zoom or the fresh-data review, accepted or reported, without that worksheet's reference (guide 17 R9). You may prepare its lists; never its results."
+      "portal_review": "The human tester records this review on the portal (My progress → the workspace → Start the review), with its code in the app's DEV settings: the server sees the operations the app did on new records, the tester answers the rest and signs. The four compulsory items need that signed review; fresh data needs the server's evidence. You build the Review code setting (dev_build_headers), never start, fill or sign a review; progress_proposals → human_reviews lists the failures to fix.",
+      "dev_build_headers": {
+        "send": [
+          "X-Haspataal-Developer: <portal username>",
+          "X-Haspataal-Implementation: <implementation id>",
+          "X-Haspataal-Screen: <catalogue id of the screen the request comes from>",
+          "X-Haspataal-Review: <the DEV settings' Review code, while the tester has one set>"
+        ],
+        "review_code_setting": "One app-wide field, Review code, in Settings → This terminal (open before login too), empty by default; the shared API client adds the header. Not on any screen or the login form.",
+        "release_build": "The field and all four headers behind the DEV build flag (compiled out, never a runtime switch): the hospital's release build has neither (guide 19, I6 and I9).",
+        "never": "Never set a review code yourself, in tests or scripts: only the tester's runs with it count."
+      }
     },
     "verification": {
       "frontend_files_inspected": false,
@@ -204,6 +221,11 @@
         "id": "rule:2a188dbe97",
         "text": "You can never approve your own request (SELF_APPROVAL_FORBIDDEN).",
         "cites": []
+      },
+      {
+        "id": "rule:110bbdd0d3",
+        "text": "A request about a patient (patient_id set) shows patient_name and mrn beside its summary and amount, in the queue and when opened: the approver checks whose refund, waiver, credit or charity it decides without opening the patient's profile.",
+        "cites": []
       }
     ],
     "related_workflows": [
@@ -217,7 +239,7 @@
     "workspace": "zakat",
     "phase": "P1",
     "position": 8,
-    "points": 51,
+    "points": 53,
     "capabilities": [
       "realtime",
       "f1_help",
@@ -343,59 +365,65 @@
     "note": "`forward`: a dependency on a later phase; use the demo data or a scenario (sandbox_scenario) until that screen exists. `ordering: false`: a hand-off or a hint, not a reason to wait."
   },
   "definition_of_done": {
-    "points": 51,
+    "points": 53,
     "items": [
       {
         "id": "ep:GET /approvals",
         "label": "GET /approvals",
         "points": 3,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "ep:GET /approvals/{request_id}",
         "label": "GET /approvals/{request_id}",
         "points": 3,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "ep:POST /approvals/{request_id}/approve",
         "label": "POST /approvals/{request_id}/approve",
         "points": 3,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "ep:POST /approvals/{request_id}/reject",
         "label": "POST /approvals/{request_id}/reject",
         "points": 3,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "ev:approval.requested",
         "label": "approval.requested",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "ev:approval.resolved",
         "label": "approval.resolved",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "rule:20bd1ddd69",
         "label": "The queue holds only the requests this officer may decide (GET /approvals lists by permission): charity and social-welfare overrides.",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "rule:e686c02df0",
         "label": "Reject requires a note.",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "rule:2a188dbe97",
         "label": "You can never approve your own request (SELF_APPROVAL_FORBIDDEN).",
+        "points": 2,
+        "claimed": true
+      },
+      {
+        "id": "rule:110bbdd0d3",
+        "label": "A request about a patient (patient_id set) shows patient_name and mrn beside its summary and amount, in the queue and when opened: the approver checks whose refund, waiver, credit or charity it decides without opening the patient's profile.",
         "points": 2,
         "claimed": false
       },
@@ -403,37 +431,37 @@
         "id": "q:states",
         "label": "Loading, empty and error states",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "q:permissions",
         "label": "Actions by permission",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "q:writes",
         "label": "Safe writes",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "q:tested",
         "label": "Test plan passed",
         "points": 4,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "q:handbook",
         "label": "Handbook page",
         "points": 3,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "q:f1_help",
         "label": "F1 contextual help",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "q:role_faq",
@@ -445,7 +473,7 @@
         "id": "q:zoom",
         "label": "Keyboard zoom: 100-250% only",
         "points": 2,
-        "claimed": false
+        "claimed": true
       },
       {
         "id": "q:fresh_data",
@@ -466,7 +494,7 @@
         "claimed": false
       }
     ],
-    "rule": "Agents may propose evidence with propose_progress. Only the developer accepts items on My progress for what this implementation does on the DEV server. No tool records progress."
+    "rule": "Agents MUST submit propose_progress after implementing this screen and verify it with progress_proposals. Only the developer accepts items on My progress for what this implementation does on the DEV server. No tool awards progress."
   },
   "endpoints": [
     {
@@ -480,7 +508,20 @@
       },
       "service_gates": [],
       "idempotency_key": false,
-      "errors": [],
+      "errors": [
+        {
+          "code": "VALIDATION_ERROR",
+          "http_status": 422,
+          "message": "The request is invalid.",
+          "retryable": false,
+          "ui_action": "Show the field errors (details.fields, or next to details.field) and the message; keep the form.",
+          "source": [
+            "documented"
+          ],
+          "details_fields": [],
+          "details_from": "PUT /api/v1/admin/badge-stations/{station_id}"
+        }
+      ],
       "parameters": [
         {
           "name": "status",
@@ -600,7 +641,7 @@
           "http_status": 403,
           "message": "You do not have permission to do this.",
           "retryable": false,
-          "ui_action": "Explain and hide the action (check x-permissions).",
+          "ui_action": "Explain; hide the action next time (check x-permissions).",
           "source": [
             "documented",
             "seen_in_tests"
@@ -616,7 +657,7 @@
           "http_status": 404,
           "message": "The requested resource was not found.",
           "retryable": false,
-          "ui_action": "Say 'not found'; refresh the list.",
+          "ui_action": "Say 'not found or already removed'; refresh the list.",
           "source": [
             "documented",
             "seen_in_tests"
@@ -625,6 +666,18 @@
             "resource"
           ],
           "details_from": "PUT /api/v1/admin/printers/{printer_id}"
+        },
+        {
+          "code": "VALIDATION_ERROR",
+          "http_status": 422,
+          "message": "The request is invalid.",
+          "retryable": false,
+          "ui_action": "Show the field errors (details.fields, or next to details.field) and the message; keep the form.",
+          "source": [
+            "documented"
+          ],
+          "details_fields": [],
+          "details_from": "PUT /api/v1/admin/badge-stations/{station_id}"
         }
       ],
       "parameters": [
@@ -687,7 +740,7 @@
           "http_status": 409,
           "message": "This approval request was already decided.",
           "retryable": false,
-          "ui_action": "Show the message and refresh the affected data (another terminal changed it).",
+          "ui_action": "Show the message: the record's current state or a hospital rule refuses this. Read the record again (it may have changed on another terminal) and offer the next step the message or details.next_step names; never retry automatically.",
           "source": [
             "documented"
           ],
@@ -699,7 +752,7 @@
           "http_status": 403,
           "message": "The second approver must be a different person.",
           "retryable": false,
-          "ui_action": "Explain and hide the action (check x-permissions).",
+          "ui_action": "Show the message: it says who may do this (another person, a role, a registration or a privilege); keep what the user typed. It is not a missing permission: hide an action in advance only from x-permissions.",
           "source": [
             "documented",
             "seen_in_tests"
@@ -712,7 +765,7 @@
           "http_status": 403,
           "message": "You do not have permission to do this.",
           "retryable": false,
-          "ui_action": "Explain and hide the action (check x-permissions).",
+          "ui_action": "Explain; hide the action next time (check x-permissions).",
           "source": [
             "seen_in_tests"
           ],
@@ -727,7 +780,7 @@
           "http_status": 409,
           "message": "The last active Owner keeps the Owner role.",
           "retryable": false,
-          "ui_action": "Show the message and refresh the affected data (another terminal changed it).",
+          "ui_action": "Show the message: the hospital's last active Owner keeps the Owner role. Give the role to another active user first; nothing changed, so there is nothing to refresh.",
           "source": [
             "documented"
           ],
@@ -735,11 +788,25 @@
           "details_from": "PUT /api/v1/admin/users/{user_id}/roles"
         },
         {
+          "code": "REFERENCE_NOT_FOUND",
+          "http_status": 422,
+          "message": "A referenced record does not exist.",
+          "retryable": false,
+          "ui_action": "Show the field errors (details.fields, or next to details.field) and the message; keep the form.",
+          "source": [
+            "documented"
+          ],
+          "details_fields": [
+            "ward_id"
+          ],
+          "details_from": "POST /api/v1/pharmacy/storage-checks"
+        },
+        {
           "code": "SELF_APPROVAL_FORBIDDEN",
           "http_status": 403,
           "message": "You cannot approve your own request.",
           "retryable": false,
-          "ui_action": "Explain and hide the action (check x-permissions).",
+          "ui_action": "Show the request as 'Awaiting another approver' (its self_decision is forbidden) and hide Approve and Reject: its can_decide says so in advance.",
           "source": [
             "documented",
             "seen_in_tests"
@@ -752,7 +819,7 @@
           "http_status": 403,
           "message": "Nobody changes their own roles.",
           "retryable": false,
-          "ui_action": "Explain and hide the action (check x-permissions).",
+          "ui_action": "Show the message: it says who may do this (another person, a role, a registration or a privilege); keep what the user typed. It is not a missing permission: hide an action in advance only from x-permissions.",
           "source": [
             "documented",
             "seen_in_tests"
@@ -765,13 +832,27 @@
           "http_status": 422,
           "message": "The request is invalid.",
           "retryable": false,
-          "ui_action": "Show field errors from details.fields / the message.",
+          "ui_action": "Show the field errors (details.fields, or next to details.field) and the message; keep the form.",
           "source": [
             "documented",
             "seen_in_tests"
           ],
           "details_fields": [],
           "details_from": "PUT /api/v1/admin/badge-stations/{station_id}"
+        },
+        {
+          "code": "WAIVER_NOT_ALLOWED",
+          "http_status": 409,
+          "message": "A waiver is not possible in the ticket's current state.",
+          "retryable": false,
+          "ui_action": "Show the message: the record's current state or a hospital rule refuses this. Read the record again (it may have changed on another terminal) and offer the next step the message or details.next_step names; never retry automatically.",
+          "source": [
+            "documented"
+          ],
+          "details_fields": [
+            "field"
+          ],
+          "details_from": "POST /api/v1/opd-tickets/{ticket_id}/vip-waiver-request"
         }
       ],
       "parameters": [
@@ -836,7 +917,7 @@
             "required": false,
             "nullable": true,
             "description": "Ward indent partial approval: [{\"ward_indent_item_id\": 1, \"qty_approved\": 5}]",
-            "items": "object"
+            "items": "IndentDecisionItemIn"
           }
         ],
         "cross_field_rules": {},
@@ -879,7 +960,7 @@
           "http_status": 409,
           "message": "This approval request was already decided.",
           "retryable": false,
-          "ui_action": "Show the message and refresh the affected data (another terminal changed it).",
+          "ui_action": "Show the message: the record's current state or a hospital rule refuses this. Read the record again (it may have changed on another terminal) and offer the next step the message or details.next_step names; never retry automatically.",
           "source": [
             "documented"
           ],
@@ -887,12 +968,25 @@
           "details_from": null
         },
         {
+          "code": "SELF_APPROVAL_FORBIDDEN",
+          "http_status": 403,
+          "message": "You cannot approve your own request.",
+          "retryable": false,
+          "ui_action": "Show the request as 'Awaiting another approver' (its self_decision is forbidden) and hide Approve and Reject: its can_decide says so in advance.",
+          "source": [
+            "documented"
+          ],
+          "details_fields": [],
+          "details_from": "POST /api/v1/risk/findings/{risk_event_id}/review"
+        },
+        {
           "code": "VALIDATION_ERROR",
           "http_status": 422,
           "message": "The request is invalid.",
           "retryable": false,
-          "ui_action": "Show field errors from details.fields / the message.",
+          "ui_action": "Show the field errors (details.fields, or next to details.field) and the message; keep the form.",
           "source": [
+            "documented",
             "seen_in_tests"
           ],
           "details_fields": [],
@@ -961,7 +1055,7 @@
             "required": false,
             "nullable": true,
             "description": "Ward indent partial approval: [{\"ward_indent_item_id\": 1, \"qty_approved\": 5}]",
-            "items": "object"
+            "items": "IndentDecisionItemIn"
           }
         ],
         "cross_field_rules": {},
@@ -1026,7 +1120,7 @@
         ]
       }
     ],
-    "rule": "Refresh the listed reads when the event arrives (a list without a path id: every time; a detail read: when the payload names the same id). Never poll."
+    "rule": "Re-read the listed reads on the event: a record when the payload names its id or (match) holds the payload's value of those fields, anything else every time. None listed: show the payload. Never poll."
   },
   "handoffs": [
     {
@@ -1076,7 +1170,7 @@
     {
       "call": "POST /approvals/{request_id}/approve",
       "emits": "opd.queue.updated",
-      "audience": "permission opd.queue.view + the assigned doctor",
+      "audience": "permission opd.queue.view + the assigned doctor (a department's queue: its doctors)",
       "reaches_screens": [
         "registration",
         "queue_management",
@@ -1098,6 +1192,7 @@
       "reaches_screens": [
         "eprescription",
         "dispense",
+        "otc",
         "verbal_orders_ward",
         "verbal_orders_er"
       ]
@@ -1186,6 +1281,19 @@
       "audience": "permissions opd.queue.view / opd.ticket.view + assigned doctor",
       "reaches_screens": [
         "queue_management"
+      ]
+    }
+  ],
+  "id_sources": [
+    {
+      "id": "request_id",
+      "source": "this_screen",
+      "call": "GET /approvals",
+      "field": "request_id",
+      "used_by": [
+        "GET /approvals/{request_id}",
+        "POST /approvals/{request_id}/approve",
+        "POST /approvals/{request_id}/reject"
       ]
     }
   ],
@@ -1362,9 +1470,11 @@
       "FORBIDDEN": "You do not have permission to do this.",
       "LAST_OWNER": "The last active Owner keeps the Owner role.",
       "NOT_FOUND": "The requested resource was not found.",
+      "REFERENCE_NOT_FOUND": "A referenced record does not exist.",
       "SELF_APPROVAL_FORBIDDEN": "You cannot approve your own request.",
       "SELF_ROLE_CHANGE_FORBIDDEN": "Nobody changes their own roles.",
-      "VALIDATION_ERROR": "The request is invalid."
+      "VALIDATION_ERROR": "The request is invalid.",
+      "WAIVER_NOT_ALLOWED": "A waiver is not possible in the ticket's current state."
     },
     "wording_quoted_in_rules": [],
     "note": "Server-owned strings only: the error messages (English), the workspace labels (English and Urdu) and the wording the rules quote. The UI's own copy and its Urdu are yours (decision H08)."
@@ -1373,294 +1483,10 @@
   "roles": {
     "full": [],
     "partial": [],
-    "note": "Its endpoints need no permission: see each endpoint's x-access."
-  },
-  "test_plan": {
-    "screen": "charity_approvals",
-    "title": "Charity approvals",
-    "cases": [
-      {
-        "id": "case:GET /approvals",
-        "call": "GET /api/v1/approvals",
-        "summary": "Approval queue visible to me (or my own requests with mine=true)",
-        "denied": {
-          "as_one_of": [],
-          "expect": "403 FORBIDDEN"
-        },
-        "errors_to_handle": [],
-        "as_one_of": [
-          "any logged-in user"
-        ]
-      },
-      {
-        "id": "case:GET /approvals/{request_id}",
-        "call": "GET /api/v1/approvals/{request_id}",
-        "summary": "One approval request",
-        "denied": {
-          "as_one_of": [],
-          "expect": "403 FORBIDDEN"
-        },
-        "errors_to_handle": [
-          "FORBIDDEN",
-          "NOT_FOUND"
-        ],
-        "as_one_of": [
-          "any logged-in user"
-        ]
-      },
-      {
-        "id": "case:POST /approvals/{request_id}/approve",
-        "call": "POST /api/v1/approvals/{request_id}/approve",
-        "summary": "Approve (applies the effect atomically)",
-        "denied": {
-          "as_one_of": [],
-          "expect": "403 FORBIDDEN"
-        },
-        "errors_to_handle": [
-          "APPROVAL_ALREADY_DECIDED",
-          "DUAL_CONTROL_SAME_PERSON",
-          "FORBIDDEN",
-          "LAST_OWNER",
-          "SELF_APPROVAL_FORBIDDEN",
-          "SELF_ROLE_CHANGE_FORBIDDEN",
-          "VALIDATION_ERROR"
-        ],
-        "as_one_of": [
-          "any logged-in user"
-        ]
-      },
-      {
-        "id": "case:POST /approvals/{request_id}/reject",
-        "call": "POST /api/v1/approvals/{request_id}/reject",
-        "summary": "Reject (unfreezes the subject)",
-        "denied": {
-          "as_one_of": [],
-          "expect": "403 FORBIDDEN"
-        },
-        "errors_to_handle": [
-          "VALIDATION_ERROR"
-        ],
-        "as_one_of": [
-          "any logged-in user"
-        ]
-      }
+    "page_for": [
+      "zakat_officer"
     ],
-    "service_cases": [],
-    "delivery_gate": {
-      "required": true,
-      "status": "required",
-      "rule": "A screen or workspace is unfinished until its working UI, F1 contextual help, English/Urdu screen handbook,\nworkspace guide and detailed FAQ for every supported role, bounded 100-250% keyboard zoom, frontend coverage checks,\nand named human review of fresh, newly created data and supported CRUD operations are complete. Follow the workspace review\nchecklist (guide 17). Missing evidence stays pending; seeded-demo browsing, API tests or screenshots alone do not\nestablish completion. Agents propose evidence; only authenticated human review accepts progress.",
-      "compulsory": [
-        {
-          "id": "q:f1_help",
-          "label": "F1 contextual help",
-          "what": "F1 opens the correct permitted help, including from fields/dialogs, preserves unsaved work and restores focus. Visible Help also works; login/locked/kiosk help exposes only public/operator guidance.",
-          "points": 2
-        },
-        {
-          "id": "q:role_faq",
-          "label": "Complete role-specific FAQs",
-          "what": "Every supported role task in this workspace, including shared screens and handovers, has a detailed reviewed English/Urdu FAQ. Follow get_handbook_outline; a generic FAQ or an unreviewed role journey is unfinished.",
-          "points": 3
-        },
-        {
-          "id": "q:zoom",
-          "label": "Keyboard zoom: 100-250% only",
-          "what": "Ctrl++/Ctrl+=, Ctrl+- and Ctrl+0 (Command on macOS), Settings and all enabled zoom routes share one state clamped to 100-250%. Test both bounds, reset, persistence and usable English/Urdu layouts at 250%.",
-          "points": 2
-        },
-        {
-          "id": "q:fresh_data",
-          "label": "Human review with newly created data",
-          "what": "A named human follows guide 17 on this build: creates new synthetic records through the UI and verifies read, update/correction and permitted delete/cancel/deactivate paths, refusal paths and handovers. Read-only screens use fresh upstream records. Record IDs and evidence; pre-existing demo data alone is insufficient.",
-          "points": 4
-        }
-      ],
-      "zoom": {
-        "min_pct": 100,
-        "max_pct": 250,
-        "reset_pct": 100,
-        "keys": [
-          "Ctrl + or Ctrl = (zoom in)",
-          "Ctrl - (zoom out)",
-          "Ctrl 0 (reset to 100 %)",
-          "Command on macOS"
-        ],
-        "one_state": "The keys, the Settings slider and any menu, wheel or pinch zoom move ONE zoom state, clamped to 100.0-250.0 %, saved as ui_scale_pct (PUT /settings/me) and restored at login (/auth/me preferences). Electron: webContents.setZoomFactor(pct / 100)."
-      },
-      "workspace_done_when": "Every screen of the workspace has every compulsory item above, in addition to its endpoints, events and rules: F1 contextual Help, a detailed FAQ for every role of the workspace (English and Urdu), the bounded keyboard zoom and a named human's review with newly created data (get_guide('workspace-review-checklist')). Missing any one, the workspace is NOT done: report it as pending, never as complete.",
-      "read": "get_ui_quality_brief(screen_id=...) or get_ui_quality_brief(workspace=...)"
-    },
-    "handbook_page": "screens/charity_approvals",
-    "workspace_guide": "get_handbook_outline('zakat')",
-    "realtime": [
-      {
-        "event": "approval.requested",
-        "check": "the screen refreshes without polling"
-      },
-      {
-        "event": "approval.resolved",
-        "check": "the screen refreshes without polling"
-      }
-    ],
-    "acceptance_rules": [
-      "The queue holds only the requests this officer may decide (GET /approvals lists by permission): charity and social-welfare overrides.",
-      "Reject requires a note.",
-      "You can never approve your own request (SELF_APPROVAL_FORBIDDEN)."
-    ],
-    "demo_accounts": "demo_accounts() lists a login per role; sandbox_call runs each case on the DEV server"
-  },
-  "handbook": {
-    "page": "screens/charity_approvals",
-    "screen_id": "charity_approvals",
-    "title": "Charity approvals",
-    "purpose": "The Zakat Officer's queue: charity and social-welfare requests from the pharmacy counter, decided with a reason.",
-    "tasks": [
-      {
-        "id": "charity_approvals::GET /approvals",
-        "task": "Approval queue visible to me (or my own requests with mine=true)",
-        "call": "GET /approvals",
-        "is_action": false,
-        "permissions": [],
-        "permissions_mode": "all",
-        "access": "any logged-in user: the pending requests whose required_permission they hold, or their own with mine=true"
-      },
-      {
-        "id": "charity_approvals::GET /approvals/{request_id}",
-        "task": "One approval request",
-        "call": "GET /approvals/{request_id}",
-        "is_action": false,
-        "permissions": [],
-        "permissions_mode": "all",
-        "access": "the request's requester or a holder of its required_permission; anyone else gets FORBIDDEN"
-      },
-      {
-        "id": "charity_approvals::POST /approvals/{request_id}/approve",
-        "task": "Approve (applies the effect atomically)",
-        "call": "POST /approvals/{request_id}/approve",
-        "is_action": true,
-        "permissions": [],
-        "permissions_mode": "all",
-        "access": "the holder of the request's required_permission, never its requester (SELF_APPROVAL_FORBIDDEN)"
-      },
-      {
-        "id": "charity_approvals::POST /approvals/{request_id}/reject",
-        "task": "Reject (unfreezes the subject)",
-        "call": "POST /approvals/{request_id}/reject",
-        "is_action": true,
-        "permissions": [],
-        "permissions_mode": "all",
-        "access": "the holder of the request's required_permission, never its requester (SELF_APPROVAL_FORBIDDEN)"
-      }
-    ],
-    "rules_to_explain": [
-      "The queue holds only the requests this officer may decide (GET /approvals lists by permission): charity and social-welfare overrides.",
-      "Reject requires a note.",
-      "You can never approve your own request (SELF_APPROVAL_FORBIDDEN)."
-    ],
-    "updates_by_itself_on": [
-      "approval.requested",
-      "approval.resolved"
-    ],
-    "errors_the_user_can_meet": [
-      {
-        "code": "APPROVAL_ALREADY_DECIDED",
-        "message": "This approval request was already decided.",
-        "ui_action": "Show the message and refresh the affected data (another terminal changed it)."
-      },
-      {
-        "code": "DUAL_CONTROL_SAME_PERSON",
-        "message": "The second approver must be a different person.",
-        "ui_action": "Explain and hide the action (check x-permissions)."
-      },
-      {
-        "code": "FORBIDDEN",
-        "message": "You do not have permission to do this.",
-        "ui_action": "Explain and hide the action (check x-permissions)."
-      },
-      {
-        "code": "LAST_OWNER",
-        "message": "The last active Owner keeps the Owner role.",
-        "ui_action": "Show the message and refresh the affected data (another terminal changed it)."
-      },
-      {
-        "code": "NOT_FOUND",
-        "message": "The requested resource was not found.",
-        "ui_action": "Say 'not found'; refresh the list."
-      },
-      {
-        "code": "SELF_APPROVAL_FORBIDDEN",
-        "message": "You cannot approve your own request.",
-        "ui_action": "Explain and hide the action (check x-permissions)."
-      },
-      {
-        "code": "SELF_ROLE_CHANGE_FORBIDDEN",
-        "message": "Nobody changes their own roles.",
-        "ui_action": "Explain and hide the action (check x-permissions)."
-      },
-      {
-        "code": "VALIDATION_ERROR",
-        "message": "The request is invalid.",
-        "ui_action": "Show field errors from details.fields / the message."
-      }
-    ],
-    "sections": [
-      "Purpose and audience",
-      "Step by step (one per task, where to click)",
-      "Every control and its effects",
-      "States and feedback",
-      "Messages, mistakes and recovery",
-      "Language and visual examples",
-      "Related help and delivery"
-    ],
-    "requirement_ids": [
-      "S1",
-      "S2",
-      "S3",
-      "S4",
-      "S5",
-      "S6",
-      "S7"
-    ],
-    "delivery": "F1 and contextual screen Help",
-    "requirements": [
-      {
-        "id": "S1",
-        "title": "Purpose and audience",
-        "instruction": "Explain what this screen accomplishes, when to use it, who uses it and how to open it. State the patient, visit,\nshift or other context the user must verify. Name the expected result in staff language."
-      },
-      {
-        "id": "S2",
-        "title": "Step by step (one per task, where to click)",
-        "instruction": "For every supported task give prerequisites, permissions or approvals, exact navigation and control labels,\nwhat to enter or select, validation, the ordered steps and how to recognize completion. Include demo screenshots,\nprinted output and the next task or handover. Link to the corresponding workspace FAQ answer."
-      },
-      {
-        "id": "S3",
-        "title": "Every control and its effects",
-        "instruction": "Maintain a control inventory covering buttons, fields, selectors, tabs, menus, filters, sorting, scanners, shortcuts,\ndialogs and navigation. For each user-facing control explain its label and purpose, when it is available, required\ninput, immediate effect, whether it saves or only changes the view, any confirmation, and what cancellation does.\nDescribe resulting data/state changes, notifications, printed output and consequences for other staff where relevant.\nInclude controls without API calls. Group repeated controls only when their behaviour is genuinely identical."
-      },
-      {
-        "id": "S4",
-        "title": "States and feedback",
-        "instruction": "Explain loading, no results, pending approval, success, stale data, denied actions and unavailable services. Describe\nautomatic realtime updates and how staff recognize that displayed information has changed. Explain disabled controls\nand how to meet their prerequisites. Document only states and effects the implemented UI and backend support."
-      },
-      {
-        "id": "S5",
-        "title": "Messages, mistakes and recovery",
-        "instruction": "Explain the messages staff can encounter, why an action is refused and the permitted next step. Cover corrections,\nduplicate clicks, a lost reply, concurrent changes, leaving unsaved work, session expiry, lost connection and printer\nor scanner problems where applicable. Say what may have been saved, what to check before retrying and whom to contact.\nNever promise unsupported undo or automatic offline submission. Use staff wording, not API paths or JSON."
-      },
-      {
-        "id": "S6",
-        "title": "Language and visual examples",
-        "instruction": "Supply English and Urdu pages matching the app's labels and reading direction, with legible demo-data screenshots\nfor each task and no real patient information. Keep terminology consistent across UI, FAQs and screenshots. Record\ntranslation review status; a draft must not be represented as approved clinical wording."
-      },
-      {
-        "id": "S7",
-        "title": "Related help and delivery",
-        "instruction": "Link to the role's workspace guide, related tasks and handovers. F1 and contextual Help must open this screen's page.\nVerify offline access, search, deep links, print-friendly output and the server's permission filtering. Update the\npage, control inventory and FAQ links in the same release as the UI; retain the review evidence required by Q6."
-      }
-    ],
-    "workspace_guide": "get_handbook_outline('zakat')"
+    "note": "page_for: the roles whose GET /meta/handbook lists this screen (menu entry and F1 page; one role, an employee record, every service Active); in_window_of: role -> the window of its own workspace that lists it. A partial role outside page_for makes some of these calls from its own screens: never offer it this one. A window's menu: GET /meta/handbook?workspace=<its workspace>. Its endpoints need no permission: see each endpoint's x-access."
   },
   "workflows": [
     {
@@ -1670,157 +1496,14 @@
     }
   ],
   "scenarios": [],
-  "decisions": [
-    {
-      "id": "H02",
-      "question": "Digits in the Urdu UI and printouts: Latin 0-9 or Extended Arabic-Indic ۰-۹.",
-      "owner": [
-        "vendor"
-      ],
-      "affects": [
-        "every screen in Urdu"
-      ],
-      "meanwhile": "Latin digits; identifiers, doses and money stay left to right."
-    },
-    {
-      "id": "H03",
-      "question": "How dates and times are shown on screen, and a 12- or 24-hour clock.",
-      "owner": [
-        "vendor",
-        "clinical_lead"
-      ],
-      "affects": [
-        "every screen"
-      ],
-      "meanwhile": "The server's print format (e.g. 27-Sep-2026) and the hospital time zone."
-    },
-    {
-      "id": "H04",
-      "question": "Money on screen: decimals shown, and digit grouping (1,234,567 or 12,34,567).",
-      "owner": [
-        "vendor"
-      ],
-      "affects": [
-        "every screen with money"
-      ],
-      "meanwhile": "The amounts as the API sends them, with the currency setting."
-    },
-    {
-      "id": "H08",
-      "question": "Who writes and signs off the Urdu text of the UI, above all clinical and consent wording.",
-      "owner": [
-        "vendor",
-        "translator",
-        "clinical_lead"
-      ],
-      "affects": [
-        "every screen in Urdu"
-      ],
-      "meanwhile": "Urdu you add is a draft: mark it so (the interview bank's pattern: a draft until a native speaker reviews it)."
-    },
-    {
-      "id": "H09",
-      "question": "One design system shared by every frontend team (who authors and approves it), or each team's own.",
-      "owner": [
-        "vendor",
-        "frontend_lead"
-      ],
-      "affects": [
-        "every screen"
-      ],
-      "meanwhile": "Each team designs within the backend's constraints: themes Light and DarkHighContrast, zoom 100-250 %, Noto Nastaliq Urdu, status shown as text and icon, never colour alone. Follow the vendor's design principles (frontend guide 18, get_design_principles)."
-    },
-    {
-      "id": "H10",
-      "question": "How each realtime event is shown (interrupt, attention, inform, silent), alert sounds and which terminals play them. Only Code Red (interrupt), the licence and maintenance banners and the logout on session.revoked are prescribed (the event catalogue's `presentation`).",
-      "owner": [
-        "clinical_lead",
-        "vendor"
-      ],
-      "affects": [
-        "every screen with realtime events"
-      ],
-      "meanwhile": "Code Red interrupts; every other event updates the screen and, at most, a dismissible notice. `priority` is the delivery urgency, not a presentation rule."
-    },
-    {
-      "id": "H12",
-      "question": "Which workspaces run on web, Android and iOS, which cannot read a MAC address, discover the server by UDP or print silently; or are cash and printing Windows-only.",
-      "owner": [
-        "vendor",
-        "backend"
-      ],
-      "affects": [
-        "my_cash_shift",
-        "registration",
-        "every screen that prints"
-      ],
-      "meanwhile": "The guides describe the Windows (Electron) terminal; tell your developer when a screen needs a capability your platform lacks."
-    },
-    {
-      "id": "H18",
-      "question": "Noto Nastaliq Urdu everywhere, or the more compact Naskh in dense tables.",
-      "owner": [
-        "vendor",
-        "frontend_lead"
-      ],
-      "affects": [
-        "every table in Urdu"
-      ],
-      "meanwhile": "Noto Nastaliq Urdu, as the guides require."
-    },
-    {
-      "id": "H19",
-      "question": "Allergies: the patient record keeps free text, so it cannot tell \"no known allergies\" (asserted by a clinician) from \"not recorded\". Should it?",
-      "owner": [
-        "clinical_lead",
-        "backend"
-      ],
-      "affects": [
-        "every screen with a patient banner"
-      ],
-      "meanwhile": "Show the recorded text as recorded; an empty value is \"not recorded\", never \"none\"."
-    },
-    {
-      "id": "H20",
-      "question": "May unsaved form input be kept on the terminal (which fields, encrypted, for how long)?",
-      "owner": [
-        "vendor",
-        "hospital"
-      ],
-      "affects": [
-        "every form"
-      ],
-      "meanwhile": "In memory only; never a second checker's password."
-    },
-    {
-      "id": "H22",
-      "question": "Which documents may print on an unregistered terminal's default printer (sensitive A4 documents).",
-      "owner": [
-        "hospital",
-        "vendor"
-      ],
-      "affects": [
-        "every screen that prints"
-      ],
-      "meanwhile": "As the printing guide says: the hint, then the default printer."
-    },
-    {
-      "id": "H24",
-      "question": "Who approves frontend performance targets, alert thresholds and escalation timers.",
-      "owner": [
-        "vendor",
-        "clinical_lead"
-      ],
-      "affects": [
-        "every screen"
-      ],
-      "meanwhile": "The server's own settings (e.g. critical_result_communicate_minutes)."
-    }
-  ],
   "examples": {
     "GET /approvals": {
       "request": {
-        "path": "/api/v1/approvals"
+        "path": "/api/v1/approvals",
+        "query": {
+          "mine": "true",
+          "status": "Pending"
+        }
       },
       "response": {
         "status": 200,
@@ -1828,16 +1511,22 @@
           "data": [
             {
               "request_id": 1,
-              "approval_type": "LargeCashDrop",
-              "required_permission": "finance.cash_drop.second_approve",
-              "requester_id": 4,
-              "requester_name": "u6fdafb9454",
-              "subject_type": "cash_drop",
+              "approval_type": "Refund",
+              "required_permission": "approval.refund.approve",
+              "requester_id": 3,
+              "requester_name": "Receptionist",
+              "subject_type": "ticket_refund_request",
               "subject_id": 1,
-              "patient_id": null,
-              "amount": 2000,
-              "summary": "Second approval: cash drop Rs. 2000.00 (shift 1, MainReception)",
-              "payload_jsonb": {},
+              "patient_id": 1,
+              "mrn": "MRN-2026-000001",
+              "patient_name": "Ali Khan",
+              "amount": 1000.0,
+              "summary": "Refund Rs. 1000.00 for ticket OPD-2026-000001 (DoctorUnavailable)",
+              "payload_jsonb": {
+                "note": "doctor called away",
+                "ticket_id": 1,
+                "reason_code": "DoctorUnavailable"
+              },
               "is_elevated": false,
               "status": "Pending",
               "decided_by": null,
@@ -1845,16 +1534,16 @@
               "decided_at": null,
               "decision_note": null,
               "solo_self_approved": false,
-              "requested_at": "2026-10-18T11:19:36.973403+00:00",
-              "can_decide": true,
-              "decide_blocked": null,
-              "self_decision": null
+              "requested_at": "2026-12-19T07:23:20.168813+00:00",
+              "can_decide": false,
+              "decide_blocked": "own_request",
+              "self_decision": "forbidden"
             }
           ],
           "meta": {
-            "server_time": "2026-10-18T11:19:37.021367+00:00"
+            "server_time": "2026-12-19T07:23:20.252252+00:00"
           },
-          "request_id": "fb81a79f101548f58248b706a6a533b7"
+          "request_id": "dc469b8505e5406cb0eb5b6baa262c38"
         }
       }
     },
@@ -1867,18 +1556,21 @@
         "body": {
           "data": {
             "request_id": 1,
-            "approval_type": "VIPWaiverPreConsult",
-            "required_permission": "approval.waiver.approve",
+            "approval_type": "Refund",
+            "required_permission": "approval.refund.approve",
             "requester_id": 3,
             "requester_name": "Receptionist",
-            "subject_type": "vip_waiver_request",
+            "subject_type": "ticket_refund_request",
             "subject_id": 1,
-            "patient_id": 2,
-            "amount": 1000,
-            "summary": "Pre-consult VIP waiver 100% (Rs. 1000.00) for ticket OPD-2026-000002: Trustee relative",
+            "patient_id": 1,
+            "mrn": "MRN-2026-000001",
+            "patient_name": "Ali Khan",
+            "amount": 1000.0,
+            "summary": "Refund Rs. 1000.00 for ticket OPD-2026-000001 (DoctorUnavailable)",
             "payload_jsonb": {
-              "ticket_id": 2,
-              "waiver_pct": "100"
+              "note": "doctor called away",
+              "ticket_id": 1,
+              "reason_code": "DoctorUnavailable"
             },
             "is_elevated": false,
             "status": "Pending",
@@ -1887,15 +1579,15 @@
             "decided_at": null,
             "decision_note": null,
             "solo_self_approved": false,
-            "requested_at": "2026-10-18T11:21:26.291512+00:00",
-            "can_decide": true,
-            "decide_blocked": null,
-            "self_decision": null
+            "requested_at": "2026-12-19T07:23:20.168813+00:00",
+            "can_decide": false,
+            "decide_blocked": "own_request",
+            "self_decision": "forbidden"
           },
           "meta": {
-            "server_time": "2026-10-18T11:21:26.344242+00:00"
+            "server_time": "2026-12-19T07:23:20.258539+00:00"
           },
-          "request_id": "7b60529ee5bf42269627256fdb0dc900"
+          "request_id": "1c95df71189149e590ee106e38272187"
         }
       }
     },
@@ -1912,21 +1604,23 @@
             "approval_type": "WardIndent",
             "required_permission": "approval.ward_indent.approve",
             "requester_id": 12,
-            "requester_name": "uc6a8f1ef7a",
+            "requester_name": "u694555e1b5",
             "subject_type": "ward_indent",
             "subject_id": 1,
             "patient_id": null,
+            "mrn": null,
+            "patient_name": null,
             "amount": null,
             "summary": "Ward indent from General Ward: 1 item(s)",
             "payload_jsonb": {},
             "is_elevated": false,
             "status": "Approved",
             "decided_by": 11,
-            "decided_by_name": "u7bfdac5fe0",
-            "decided_at": "2026-10-18T12:06:35.914622+00:00",
+            "decided_by_name": "u0d1c2c52d2",
+            "decided_at": "2026-12-19T07:57:37.218360+00:00",
             "decision_note": null,
             "solo_self_approved": false,
-            "requested_at": "2026-10-18T12:06:35.837712+00:00",
+            "requested_at": "2026-12-19T07:57:37.157787+00:00",
             "can_decide": false,
             "decide_blocked": "decided",
             "self_decision": null,
@@ -1936,9 +1630,9 @@
             }
           },
           "meta": {
-            "server_time": "2026-10-18T12:06:35.989565+00:00"
+            "server_time": "2026-12-19T07:57:37.262862+00:00"
           },
-          "request_id": "36d21ea5fdbd44f09891295343f31486"
+          "request_id": "d44234020652450488e4e945703c155a"
         }
       }
     },
@@ -1961,7 +1655,9 @@
             "subject_type": "vip_waiver_request",
             "subject_id": 1,
             "patient_id": 1,
-            "amount": 1000,
+            "mrn": "MRN-2026-000001",
+            "patient_name": "Ali Khan",
+            "amount": 1000.0,
             "summary": "Pre-consult VIP waiver 100% (Rs. 1000.00) for ticket OPD-2026-000001: Owner guest",
             "payload_jsonb": {
               "ticket_id": 1,
@@ -1970,11 +1666,11 @@
             "is_elevated": false,
             "status": "Rejected",
             "decided_by": 5,
-            "decided_by_name": "u577c8951e0",
-            "decided_at": "2026-10-18T11:22:13.944869+00:00",
+            "decided_by_name": "udfb70ed2e7",
+            "decided_at": "2026-12-19T07:27:07.916096+00:00",
             "decision_note": "not eligible",
             "solo_self_approved": false,
-            "requested_at": "2026-10-18T11:22:13.844212+00:00",
+            "requested_at": "2026-12-19T07:27:07.741197+00:00",
             "can_decide": false,
             "decide_blocked": "decided",
             "self_decision": null,
@@ -1983,1074 +1679,19 @@
             }
           },
           "meta": {
-            "server_time": "2026-10-18T11:22:13.979062+00:00"
+            "server_time": "2026-12-19T07:27:07.975217+00:00"
           },
-          "request_id": "b61634f88dbd4a90a7d083cbc5ea23fc"
+          "request_id": "423a67300fe74a6b883d4b72c119aeb2"
         }
       }
     }
   },
-  "schemas": {
-    "ApprovalDecisionOut": {
-      "properties": {
-        "request_id": {
-          "type": "integer",
-          "title": "Request Id"
-        },
-        "approval_type": {
-          "type": "string",
-          "enum": [
-            "Refund",
-            "VIPWaiverPreConsult",
-            "VIPWaiverPostConsult",
-            "PatientCredit",
-            "PharmacyCharityOverride",
-            "LargeCashDrop",
-            "WardIndent",
-            "APPayment",
-            "PolicyChange",
-            "PrivilegedAccess"
-          ],
-          "title": "Approval Type"
-        },
-        "required_permission": {
-          "type": "string",
-          "title": "Required Permission",
-          "description": "Who may decide: every holder of this permission sees the request"
-        },
-        "requester_id": {
-          "type": "integer",
-          "title": "Requester Id"
-        },
-        "requester_name": {
-          "type": "string",
-          "title": "Requester Name"
-        },
-        "subject_type": {
-          "type": "string",
-          "title": "Subject Type"
-        },
-        "subject_id": {
-          "type": "integer",
-          "title": "Subject Id"
-        },
-        "patient_id": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Patient Id"
-        },
-        "amount": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Amount"
-        },
-        "summary": {
-          "type": "string",
-          "title": "Summary"
-        },
-        "payload_jsonb": {
-          "additionalProperties": true,
-          "type": "object",
-          "title": "Payload Jsonb",
-          "description": "Type-specific details the approver needs to decide"
-        },
-        "is_elevated": {
-          "type": "boolean",
-          "title": "Is Elevated",
-          "description": "Needs the elevated approver (e.g. a large refund)"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "Pending",
-            "Approved",
-            "Rejected",
-            "Cancelled"
-          ],
-          "title": "Status"
-        },
-        "decided_by": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decided By"
-        },
-        "decided_by_name": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decided By Name"
-        },
-        "decided_at": {
-          "anyOf": [
-            {
-              "type": "string",
-              "format": "date-time"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decided At"
-        },
-        "decision_note": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decision Note"
-        },
-        "solo_self_approved": {
-          "type": "boolean",
-          "title": "Solo Self Approved",
-          "description": "Decided by its own requester, the Owner of a solo practice (audit H-5); a risk item records it"
-        },
-        "requested_at": {
-          "type": "string",
-          "format": "date-time",
-          "title": "Requested At"
-        },
-        "can_decide": {
-          "type": "boolean",
-          "title": "Can Decide",
-          "description": "Whether you may approve or reject it now, by the rule the decision applies: show the buttons only when true (a type's own rule may still refuse, e.g. a large cash drop's decider is never the shift's cashier: DUAL_CONTROL_SAME_PERSON)"
-        },
-        "decide_blocked": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "decided",
-                "missing_permission",
-                "own_request"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decide Blocked",
-          "description": "Why you may not decide it, when can_decide is false; null when you may"
-        },
-        "self_decision": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "forbidden",
-                "allowed_with_note"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Self Decision",
-          "description": "On your own pending request: forbidden, or allowed_with_note for the Owner of a solo practice (solo_practice_mode on, nobody else holds the permission; a note is required and a risk item records it); null on anyone else's request or a decided one"
-        },
-        "effect": {
-          "$ref": "#/components/schemas/ApprovalEffectOut"
-        }
-      },
-      "type": "object",
-      "required": [
-        "request_id",
-        "approval_type",
-        "required_permission",
-        "requester_id",
-        "requester_name",
-        "subject_type",
-        "subject_id",
-        "patient_id",
-        "amount",
-        "summary",
-        "payload_jsonb",
-        "is_elevated",
-        "status",
-        "decided_by",
-        "decided_by_name",
-        "decided_at",
-        "decision_note",
-        "solo_self_approved",
-        "requested_at",
-        "can_decide",
-        "decide_blocked",
-        "self_decision",
-        "effect"
-      ],
-      "title": "ApprovalDecisionOut",
-      "description": "The request after an approve / reject / cancel, with the effect applied in the same transaction."
-    },
-    "ApprovalEffectOut": {
-      "properties": {
-        "refund_disbursement_id": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Refund Disbursement Id",
-          "description": "Refund approved: the cash-out to hand over"
-        },
-        "amount": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Amount",
-          "description": "Refund approved: its amount"
-        },
-        "refund": {
-          "anyOf": [
-            {
-              "type": "string",
-              "const": "not approved"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Refund",
-          "description": "Refund not approved"
-        },
-        "waiver_amount": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Waiver Amount",
-          "description": "Waiver approved"
-        },
-        "cash_back_order": {
-          "anyOf": [
-            {
-              "$ref": "#/components/schemas/WaiverRefundOrderOut"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Post-consultation waiver: cash to hand back"
-        },
-        "waiver": {
-          "anyOf": [
-            {
-              "type": "string",
-              "const": "not approved"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Waiver",
-          "description": "Waiver not approved"
-        },
-        "credit_amount": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Credit Amount",
-          "description": "Credit approved"
-        },
-        "credit": {
-          "anyOf": [
-            {
-              "type": "string",
-              "const": "not authorized"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Credit",
-          "description": "Credit not authorized"
-        },
-        "charity_override": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "approved",
-                "rejected",
-                "cancelled"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Charity Override",
-          "description": "Pharmacy charity override"
-        },
-        "cash_drop": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "approved",
-                "rejected"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Cash Drop",
-          "description": "Large cash drop"
-        },
-        "payable": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "approved",
-                "cancelled"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Payable",
-          "description": "AP payment (not approved: the payable is cancelled)"
-        },
-        "indent": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "approved",
-                "rejected",
-                "cancelled"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Indent",
-          "description": "Ward indent"
-        },
-        "partial": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Partial",
-          "description": "Ward indent approved with less than requested"
-        },
-        "change_request": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "Applied",
-                "Rejected",
-                "Cancelled"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Change Request",
-          "description": "Policy or privileged-access change request"
-        }
-      },
-      "type": "object",
-      "title": "ApprovalEffectOut",
-      "description": "What the decision did. Only the fields of the request's approval type are present."
-    },
-    "ApprovalOut": {
-      "properties": {
-        "request_id": {
-          "type": "integer",
-          "title": "Request Id"
-        },
-        "approval_type": {
-          "type": "string",
-          "enum": [
-            "Refund",
-            "VIPWaiverPreConsult",
-            "VIPWaiverPostConsult",
-            "PatientCredit",
-            "PharmacyCharityOverride",
-            "LargeCashDrop",
-            "WardIndent",
-            "APPayment",
-            "PolicyChange",
-            "PrivilegedAccess"
-          ],
-          "title": "Approval Type"
-        },
-        "required_permission": {
-          "type": "string",
-          "title": "Required Permission",
-          "description": "Who may decide: every holder of this permission sees the request"
-        },
-        "requester_id": {
-          "type": "integer",
-          "title": "Requester Id"
-        },
-        "requester_name": {
-          "type": "string",
-          "title": "Requester Name"
-        },
-        "subject_type": {
-          "type": "string",
-          "title": "Subject Type"
-        },
-        "subject_id": {
-          "type": "integer",
-          "title": "Subject Id"
-        },
-        "patient_id": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Patient Id"
-        },
-        "amount": {
-          "anyOf": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Amount"
-        },
-        "summary": {
-          "type": "string",
-          "title": "Summary"
-        },
-        "payload_jsonb": {
-          "additionalProperties": true,
-          "type": "object",
-          "title": "Payload Jsonb",
-          "description": "Type-specific details the approver needs to decide"
-        },
-        "is_elevated": {
-          "type": "boolean",
-          "title": "Is Elevated",
-          "description": "Needs the elevated approver (e.g. a large refund)"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "Pending",
-            "Approved",
-            "Rejected",
-            "Cancelled"
-          ],
-          "title": "Status"
-        },
-        "decided_by": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decided By"
-        },
-        "decided_by_name": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decided By Name"
-        },
-        "decided_at": {
-          "anyOf": [
-            {
-              "type": "string",
-              "format": "date-time"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decided At"
-        },
-        "decision_note": {
-          "anyOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decision Note"
-        },
-        "solo_self_approved": {
-          "type": "boolean",
-          "title": "Solo Self Approved",
-          "description": "Decided by its own requester, the Owner of a solo practice (audit H-5); a risk item records it"
-        },
-        "requested_at": {
-          "type": "string",
-          "format": "date-time",
-          "title": "Requested At"
-        },
-        "can_decide": {
-          "type": "boolean",
-          "title": "Can Decide",
-          "description": "Whether you may approve or reject it now, by the rule the decision applies: show the buttons only when true (a type's own rule may still refuse, e.g. a large cash drop's decider is never the shift's cashier: DUAL_CONTROL_SAME_PERSON)"
-        },
-        "decide_blocked": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "decided",
-                "missing_permission",
-                "own_request"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Decide Blocked",
-          "description": "Why you may not decide it, when can_decide is false; null when you may"
-        },
-        "self_decision": {
-          "anyOf": [
-            {
-              "type": "string",
-              "enum": [
-                "forbidden",
-                "allowed_with_note"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Self Decision",
-          "description": "On your own pending request: forbidden, or allowed_with_note for the Owner of a solo practice (solo_practice_mode on, nobody else holds the permission; a note is required and a risk item records it); null on anyone else's request or a decided one"
-        }
-      },
-      "type": "object",
-      "required": [
-        "request_id",
-        "approval_type",
-        "required_permission",
-        "requester_id",
-        "requester_name",
-        "subject_type",
-        "subject_id",
-        "patient_id",
-        "amount",
-        "summary",
-        "payload_jsonb",
-        "is_elevated",
-        "status",
-        "decided_by",
-        "decided_by_name",
-        "decided_at",
-        "decision_note",
-        "solo_self_approved",
-        "requested_at",
-        "can_decide",
-        "decide_blocked",
-        "self_decision"
-      ],
-      "title": "ApprovalOut",
-      "description": "An approval request (service.APPROVAL_COLS)."
-    },
-    "DecisionIn": {
-      "properties": {
-        "note": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 1000
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Note",
-          "description": "Required when rejecting"
-        },
-        "items": {
-          "anyOf": [
-            {
-              "items": {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Items",
-          "description": "Ward indent partial approval: [{\"ward_indent_item_id\": 1, \"qty_approved\": 5}]"
-        }
-      },
-      "type": "object",
-      "title": "DecisionIn"
-    },
-    "Envelope_ApprovalDecisionOut_": {
-      "properties": {
-        "data": {
-          "$ref": "#/components/schemas/ApprovalDecisionOut"
-        },
-        "meta": {
-          "$ref": "#/components/schemas/Meta"
-        },
-        "request_id": {
-          "type": "string",
-          "title": "Request Id"
-        }
-      },
-      "type": "object",
-      "required": [
-        "data",
-        "meta",
-        "request_id"
-      ],
-      "title": "Envelope[ApprovalDecisionOut]"
-    },
-    "Envelope_ApprovalOut_": {
-      "properties": {
-        "data": {
-          "$ref": "#/components/schemas/ApprovalOut"
-        },
-        "meta": {
-          "$ref": "#/components/schemas/Meta"
-        },
-        "request_id": {
-          "type": "string",
-          "title": "Request Id"
-        }
-      },
-      "type": "object",
-      "required": [
-        "data",
-        "meta",
-        "request_id"
-      ],
-      "title": "Envelope[ApprovalOut]"
-    },
-    "Envelope_list_ApprovalOut__": {
-      "properties": {
-        "data": {
-          "items": {
-            "$ref": "#/components/schemas/ApprovalOut"
-          },
-          "type": "array",
-          "title": "Data"
-        },
-        "meta": {
-          "$ref": "#/components/schemas/Meta"
-        },
-        "request_id": {
-          "type": "string",
-          "title": "Request Id"
-        }
-      },
-      "type": "object",
-      "required": [
-        "data",
-        "meta",
-        "request_id"
-      ],
-      "title": "Envelope[list[ApprovalOut]]"
-    },
-    "HTTPValidationError": {
-      "properties": {
-        "detail": {
-          "items": {
-            "$ref": "#/components/schemas/ValidationError"
-          },
-          "type": "array",
-          "title": "Detail"
-        }
-      },
-      "type": "object",
-      "title": "HTTPValidationError"
-    },
-    "Meta": {
-      "properties": {
-        "server_time": {
-          "type": "string",
-          "title": "Server Time",
-          "description": "Server clock (UTC). Use it to detect terminal clock skew."
-        },
-        "page": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Page"
-        },
-        "page_size": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Page Size"
-        },
-        "total_count": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Total Count"
-        },
-        "next_cursor": {
-          "title": "Next Cursor"
-        }
-      },
-      "type": "object",
-      "required": [
-        "server_time"
-      ],
-      "title": "Meta"
-    },
-    "ValidationError": {
-      "properties": {
-        "loc": {
-          "items": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              }
-            ]
-          },
-          "type": "array",
-          "title": "Location"
-        },
-        "msg": {
-          "type": "string",
-          "title": "Message"
-        },
-        "type": {
-          "type": "string",
-          "title": "Error Type"
-        },
-        "input": {
-          "title": "Input"
-        },
-        "ctx": {
-          "type": "object",
-          "title": "Context"
-        }
-      },
-      "type": "object",
-      "required": [
-        "loc",
-        "msg",
-        "type"
-      ],
-      "title": "ValidationError"
-    },
-    "WaiverRefundOrderOut": {
-      "properties": {
-        "waiver_refund_order_id": {
-          "type": "integer",
-          "title": "Waiver Refund Order Id"
-        },
-        "waiver_request_id": {
-          "type": "integer",
-          "title": "Waiver Request Id"
-        },
-        "ticket_id": {
-          "type": "integer",
-          "title": "Ticket Id"
-        },
-        "refund_amount": {
-          "type": "number",
-          "title": "Refund Amount"
-        },
-        "status": {
-          "type": "string",
-          "enum": [
-            "PendingDispensation",
-            "Dispensed",
-            "Cancelled"
-          ],
-          "title": "Status"
-        },
-        "shift_id": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Shift Id"
-        },
-        "dispensed_by": {
-          "anyOf": [
-            {
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Dispensed By"
-        },
-        "dispensed_at": {
-          "anyOf": [
-            {
-              "type": "string",
-              "format": "date-time"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "title": "Dispensed At"
-        },
-        "row_version": {
-          "type": "integer",
-          "title": "Row Version"
-        }
-      },
-      "type": "object",
-      "required": [
-        "waiver_refund_order_id",
-        "waiver_request_id",
-        "ticket_id",
-        "refund_amount",
-        "status",
-        "shift_id",
-        "dispensed_by",
-        "dispensed_at",
-        "row_version"
-      ],
-      "title": "WaiverRefundOrderOut",
-      "description": "Cash to hand back after an approved post-consultation waiver (reception confirms the dispensation)."
-    }
-  },
-  "unknowns": [
-    {
-      "what": "decision H02",
-      "owner": [
-        "vendor"
-      ],
-      "question": "Digits in the Urdu UI and printouts: Latin 0-9 or Extended Arabic-Indic ۰-۹.",
-      "affects": [
-        "every screen in Urdu"
-      ],
-      "meanwhile": "Latin digits; identifiers, doses and money stay left to right."
-    },
-    {
-      "what": "decision H03",
-      "owner": [
-        "vendor",
-        "clinical_lead"
-      ],
-      "question": "How dates and times are shown on screen, and a 12- or 24-hour clock.",
-      "affects": [
-        "every screen"
-      ],
-      "meanwhile": "The server's print format (e.g. 27-Sep-2026) and the hospital time zone."
-    },
-    {
-      "what": "decision H04",
-      "owner": [
-        "vendor"
-      ],
-      "question": "Money on screen: decimals shown, and digit grouping (1,234,567 or 12,34,567).",
-      "affects": [
-        "every screen with money"
-      ],
-      "meanwhile": "The amounts as the API sends them, with the currency setting."
-    },
-    {
-      "what": "decision H08",
-      "owner": [
-        "vendor",
-        "translator",
-        "clinical_lead"
-      ],
-      "question": "Who writes and signs off the Urdu text of the UI, above all clinical and consent wording.",
-      "affects": [
-        "every screen in Urdu"
-      ],
-      "meanwhile": "Urdu you add is a draft: mark it so (the interview bank's pattern: a draft until a native speaker reviews it)."
-    },
-    {
-      "what": "decision H09",
-      "owner": [
-        "vendor",
-        "frontend_lead"
-      ],
-      "question": "One design system shared by every frontend team (who authors and approves it), or each team's own.",
-      "affects": [
-        "every screen"
-      ],
-      "meanwhile": "Each team designs within the backend's constraints: themes Light and DarkHighContrast, zoom 100-250 %, Noto Nastaliq Urdu, status shown as text and icon, never colour alone. Follow the vendor's design principles (frontend guide 18, get_design_principles)."
-    },
-    {
-      "what": "decision H10",
-      "owner": [
-        "clinical_lead",
-        "vendor"
-      ],
-      "question": "How each realtime event is shown (interrupt, attention, inform, silent), alert sounds and which terminals play them. Only Code Red (interrupt), the licence and maintenance banners and the logout on session.revoked are prescribed (the event catalogue's `presentation`).",
-      "affects": [
-        "every screen with realtime events"
-      ],
-      "meanwhile": "Code Red interrupts; every other event updates the screen and, at most, a dismissible notice. `priority` is the delivery urgency, not a presentation rule."
-    },
-    {
-      "what": "decision H12",
-      "owner": [
-        "vendor",
-        "backend"
-      ],
-      "question": "Which workspaces run on web, Android and iOS, which cannot read a MAC address, discover the server by UDP or print silently; or are cash and printing Windows-only.",
-      "affects": [
-        "my_cash_shift",
-        "registration",
-        "every screen that prints"
-      ],
-      "meanwhile": "The guides describe the Windows (Electron) terminal; tell your developer when a screen needs a capability your platform lacks."
-    },
-    {
-      "what": "decision H18",
-      "owner": [
-        "vendor",
-        "frontend_lead"
-      ],
-      "question": "Noto Nastaliq Urdu everywhere, or the more compact Naskh in dense tables.",
-      "affects": [
-        "every table in Urdu"
-      ],
-      "meanwhile": "Noto Nastaliq Urdu, as the guides require."
-    },
-    {
-      "what": "decision H19",
-      "owner": [
-        "clinical_lead",
-        "backend"
-      ],
-      "question": "Allergies: the patient record keeps free text, so it cannot tell \"no known allergies\" (asserted by a clinician) from \"not recorded\". Should it?",
-      "affects": [
-        "every screen with a patient banner"
-      ],
-      "meanwhile": "Show the recorded text as recorded; an empty value is \"not recorded\", never \"none\"."
-    },
-    {
-      "what": "decision H20",
-      "owner": [
-        "vendor",
-        "hospital"
-      ],
-      "question": "May unsaved form input be kept on the terminal (which fields, encrypted, for how long)?",
-      "affects": [
-        "every form"
-      ],
-      "meanwhile": "In memory only; never a second checker's password."
-    },
-    {
-      "what": "decision H22",
-      "owner": [
-        "hospital",
-        "vendor"
-      ],
-      "question": "Which documents may print on an unregistered terminal's default printer (sensitive A4 documents).",
-      "affects": [
-        "every screen that prints"
-      ],
-      "meanwhile": "As the printing guide says: the hint, then the default printer."
-    },
-    {
-      "what": "decision H24",
-      "owner": [
-        "vendor",
-        "clinical_lead"
-      ],
-      "question": "Who approves frontend performance targets, alert thresholds and escalation timers.",
-      "affects": [
-        "every screen"
-      ],
-      "meanwhile": "The server's own settings (e.g. critical_result_communicate_minutes)."
-    }
-  ]
+  "unknowns": [],
+  "omitted_sections": [
+    "test_plan",
+    "handbook",
+    "decisions",
+    "schemas"
+  ],
+  "next": "Request omitted sections separately with max_chars=200000; for an oversized endpoints/schemas section use get_endpoint / get_schema for each operation/type."
 }

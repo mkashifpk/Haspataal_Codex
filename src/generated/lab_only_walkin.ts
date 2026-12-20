@@ -254,7 +254,7 @@ export interface PaymentOut {
   collected_at: string;
 }
 
-/** An invoice with its lines and what is still due (billing.invoice_with_lines). */
+/** An invoice with its patient, its lines and what is still due (billing.invoice_with_lines). */
 export interface InvoiceDetailOut {
   invoice_id: number;
   invoice_no: string;
@@ -283,6 +283,10 @@ export interface InvoiceDetailOut {
   business_date: string;
   created_at: string;
   row_version: number;
+  /** The patient's MRN, the master's after a merge; null without a patient (a walk-in's sale: walkin_customer_name and walkin_customer_mobile) */
+  mrn: string | null;
+  /** The patient's full name, the master's after a merge; null without a patient */
+  patient_name: string | null;
   lines: InvoiceLineOut[];
   balance_due: number;
 }

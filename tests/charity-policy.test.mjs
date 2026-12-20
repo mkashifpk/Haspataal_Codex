@@ -31,6 +31,8 @@ const a = () => ({
   subject_type: "prescription",
   subject_id: 1,
   patient_id: 2,
+  mrn: "MRN-2026-000002",
+  patient_name: "Synthetic Welfare Patient",
   status: "Approved",
   payload_jsonb: { fund_type: "Zakat" },
 });

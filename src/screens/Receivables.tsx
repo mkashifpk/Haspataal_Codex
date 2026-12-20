@@ -19,6 +19,7 @@ import {
   type ReceivableOut,
   type ReceivableQueueItemOut,
 } from "../generated/receivables";
+import { formatInvoiceBillingParty } from "../patient-identity";
 import { tr } from "../i18n";
 import { api } from "../bridge";
 import { decimalAmount } from "../ticket-policy";
@@ -559,6 +560,8 @@ export function Receivables({
                 <option value="Lab">{tr("Lab")}</option>
                 <option value="Imaging">{tr("Imaging")}</option>
                 <option value="OT">OT</option>
+                <option value="OTC">OTC</option>
+                <option value="Other">{tr("Other")}</option>
               </select>
             </Field>
           </div>
@@ -573,6 +576,7 @@ export function Receivables({
                 <thead>
                   <tr>
                     <th>{tr("Invoice #")}</th>
+                    <th>{tr("Patient / Customer")}</th>
                     <th>{tr("Type")}</th>
                     <th>{tr("Net payable")}</th>
                     <th>{tr("Paid")}</th>
@@ -583,7 +587,9 @@ export function Receivables({
                   </tr>
                 </thead>
                 <tbody>
-                  {invoicesReq.data.map((inv) => (
+                  {invoicesReq.data.map((inv) => {
+                    const party = formatInvoiceBillingParty(inv);
+                    return (
                     <tr key={inv.invoice_id}>
                       <td>
                         <button
@@ -593,6 +599,12 @@ export function Receivables({
                         >
                           <bdi>{inv.invoice_no}</bdi>
                         </button>
+                      </td>
+                      <td>
+                        <div><strong>{party.primary === "Walk-in" || party.primary === "Patient" ? tr(party.primary) : party.primary}</strong></div>
+                        {party.mrn && <div className="fine muted">MRN: <bdi>{party.mrn}</bdi></div>}
+                        {party.mobile && <div className="fine muted"><bdi>{party.mobile}</bdi></div>}
+                        {party.fallbackLabel && <div className="fine muted">{tr(party.fallbackLabel)}</div>}
                       </td>
                       <td>{inv.invoice_type}</td>
                       <td><bdi>{formatMoney(inv.net_payable)}</bdi></td>
@@ -627,7 +639,8 @@ export function Receivables({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -836,12 +849,21 @@ export function Receivables({
       )}
 
       {/* Invoice Detail Modal */}
-      {viewInvoice && (
+      {viewInvoice && (() => {
+        const party = formatInvoiceBillingParty(viewInvoice);
+        return (
         <Modal
           title={tr(`Invoice Details — ${viewInvoice.invoice_no}`)}
           onClose={() => setViewInvoice(null)}
         >
           <div>
+            <p>
+              <strong>{tr("Patient / Customer")}:</strong>{" "}
+              {party.primary === "Walk-in" || party.primary === "Patient" ? tr(party.primary) : party.primary}
+              {party.mrn && <> · MRN: <bdi>{party.mrn}</bdi></>}
+              {party.mobile && <> · <bdi>{party.mobile}</bdi></>}
+              {party.fallbackLabel && <> · {tr(party.fallbackLabel)}</>}
+            </p>
             <div className="form-grid" style={{ marginBottom: "1rem" }}>
               <div><strong>{tr("Type")}:</strong> {viewInvoice.invoice_type}</div>
               <div><strong>{tr("Status")}:</strong> {tr(viewInvoice.status)}</div>
@@ -889,7 +911,8 @@ export function Receivables({
             </div>
           </div>
         </Modal>
-      )}
+        );
+      })()}
 
       {/* Collect Invoice Payment Modal */}
       {payInvoice && (
@@ -922,6 +945,20 @@ export function Receivables({
             <div>
               <p>
                 {tr("Invoice")}: <bdi><strong>{payInvoice.invoice_no}</strong></bdi> ({payInvoice.invoice_type})
+              </p>
+              <p>
+                {tr("Patient / Customer")}:{" "}
+                {(() => {
+                  const party = formatInvoiceBillingParty(payInvoice);
+                  return (
+                    <strong>
+                      {party.primary === "Walk-in" || party.primary === "Patient" ? tr(party.primary) : party.primary}
+                      {party.mrn && <> · MRN: <bdi>{party.mrn}</bdi></>}
+                      {party.mobile && <> · <bdi>{party.mobile}</bdi></>}
+                      {party.fallbackLabel && <> · {tr(party.fallbackLabel)}</>}
+                    </strong>
+                  );
+                })()}
               </p>
               <p>
                 {tr("Balance Due")}: <strong><bdi>{formatMoney(payInvoice.balance_due)}</bdi></strong>

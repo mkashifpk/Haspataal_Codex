@@ -5,6 +5,10 @@ import { tr } from "../i18n";
 import { formatHospitalTime } from "../hospital-time";
 import { queueActions } from "../ticket-policy";
 import {
+  formatCashBackRow,
+  formatQueueBoardEntry,
+} from "../patient-identity";
+import {
   CashBackModal,
   DeskLoading,
   TicketLookup,
@@ -216,7 +220,13 @@ export function QueueManagement({
             record={desk.record}
             permissions={permissions}
             readOnly={readOnly || desk.loading || !!desk.error}
-            reload={desk.reload}
+            reload={async () => {
+              await Promise.all([
+                desk.reload(),
+                board.reload(),
+                doctorQueue.reload(),
+              ]);
+            }}
             onShift={onShift}
           />
         </>
@@ -284,14 +294,17 @@ export function QueueManagement({
                     {tr("Waiting")}: {q.waiting} · {tr("In consultation")}:{" "}
                     {q.in_consultation}
                   </p>
-                  {q.entries.map((e) => (
+                  {q.entries.map((e) => {
+                    const row = formatQueueBoardEntry(e);
+                    return (
                     <article className="card" key={e.queue_id}>
                       <bdi>
-                        {e.token_no} · {e.ticket_number}
+                        {row.tokenNo} · {row.ticketNumber}
                       </bdi>
                       <p>
-                        {e.patient_name} · {tr(e.status)} ·{" "}
-                        {tr(e.payment_status)} · {tr(e.approval_lock)}
+                        {row.patientName} · <bdi>{row.mrn}</bdi> ·{" "}
+                        {tr(e.status)} · {tr(e.payment_status)} ·{" "}
+                        {tr(e.approval_lock)}
                       </p>
                       {canTicket && (
                         <button
@@ -303,7 +316,8 @@ export function QueueManagement({
                         </button>
                       )}
                     </article>
-                  ))}
+                    );
+                  })}
                 </section>
               ))
             )}
@@ -342,12 +356,13 @@ export function QueueManagement({
             {board.data?.cash_back_prompts.length === 0 && (
               <Empty>{tr("No cash-back waiting.")}</Empty>
             )}
-            {board.data?.cash_back_prompts.map((p) => (
+            {board.data?.cash_back_prompts.map((p) => {
+              const row = formatCashBackRow(p, currency);
+              return (
               <p key={`${p.kind}:${p.id}`}>
-                <bdi>
-                  {p.ticket_number} · {p.amount}
-                </bdi>{" "}
-                {tr(p.kind)}{" "}
+                <bdi>{row.ticketNumber}</bdi> · {row.patientName} ·{" "}
+                <bdi>{row.mrn}</bdi> · <bdi>{row.amountText}</bdi> ·{" "}
+                {tr(row.kind)}{" "}
                 {canTicket && (
                   <button
                     data-help="queue.open"
@@ -358,7 +373,8 @@ export function QueueManagement({
                   </button>
                 )}
               </p>
-            ))}
+              );
+            })}
           </section>
         </>
       )}

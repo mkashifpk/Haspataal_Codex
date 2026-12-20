@@ -10763,7 +10763,7 @@ consents_doctor: {
       "Use Search to find debtors by patient name, MRN, mobile, panel or invoice number. Use the Receivable type and Status selectors to narrow the view, or click Show all to reset.",
       "To settle an outstanding debt, click Settle. Enter the amount to pay (defaults to the full balance) and select Cash, Card or Bank transfer. Cash collection requires an open cash shift. Confirming records the settlement and issues an official receipt.",
       "Write off (with its mandatory reason of 5–500 characters) is restricted to finance.ar.write_off (Owner and Hospital Admin). Cashiers collect and settle but never write off. Read the confirmed cumulative write-off, remaining balance and status: a partial write-off leaves debt outstanding; a full write-off removes it from this queue.",
-      "In the Invoices & direct payments tab, filter invoices by status or type. Click an invoice number to inspect its itemized lines, or click Collect payment to receive money against an open bill.",
+      "In the Invoices & direct payments tab, filter invoices by status or type (including OTC). Every row, the opened invoice and the payment dialog show the patient's name and MRN (the master's after a merge) or the walk-in's name and mobile (or Walk-in when omitted). Click an invoice number to inspect its itemized lines, or click Collect payment to receive money against an open bill.",
       "F1 or Help opens this page, retains all input and returns focus when closed. Shared zoom stays 100–250% across all themes and languages."
     ],
     stepsUr: [
@@ -10771,7 +10771,7 @@ consents_doctor: {
       "مریض کے نام، ایم آر این، موبائل، پینل یا انوائس سے تلاش کریں۔ قسم اور حالت سے فلٹر کریں، یا تمام دکھائیں دبائیں۔",
       "قرض ادا کرنے کے لیے ادا کریں دبائیں۔ رقم درج کریں اور نقد، کارڈ یا بینک ٹرانسفر چنیں۔ نقد کے لیے کھلی کیش شفٹ لازم ہے۔ تصدیق پر رسید جاری ہوتی ہے۔",
       "قرض معاف کرنا (۵ تا ۵۰۰ حروف کی لازمی وجہ کے ساتھ) صرف مالک اور ہسپتال ایڈمن کا اختیار ہے۔ کیشیئر وصول کرتا ہے مگر معاف نہیں کر سکتا۔ تصدیق شدہ نتیجے میں کل معاف رقم، باقی بقایا اور حالت دیکھیں۔ جزوی معافی کے بعد باقی قرض واجب الادا ہے؛ مکمل معافی سے یہ قطار سے نکل جاتا ہے۔",
-      "انوائسز ٹیب میں انوائسز دیکھیں، تفصیلات پڑھیں اور براہ راست رقم وصول کریں۔",
+      "انوائسز ٹیب میں انوائسز کو حالت یا قسم (بشمول او ٹی سی) سے فلٹر کریں۔ ہر قطار، کھلی ہوئی انوائس اور ادائیگی کے مکالمے میں مریض کا نام اور ایم آر این (ضم ہونے پر اصل ریکارڈ کا) یا بغیر پیشگی اندراج گاہک کا نام اور موبائل (یا صرف بغیر پیشگی اندراج) دکھتا ہے۔ تفصیلات پڑھنے کے لیے انوائس نمبر پر کلک کریں یا رقم وصول کریں۔",
       "ایف۱ یا مدد کا بٹن معلومات کو محفوظ رکھتا ہے۔ زوم ۱۰۰ تا ۲۵۰ فیصد برقرار رہتا ہے۔"
     ],
     faq: [
@@ -10783,6 +10783,10 @@ consents_doctor: {
       [
         "Why is the Write off action disabled or missing?",
         "Under hospital rules (rule:61ddcf1727), a cashier collects and settles dues but never writes off. Only the Owner and Hospital Admin with permission finance.ar.write_off can write off debt."
+      ],
+      [
+        "Whose name and MRN appear on a merged patient's invoice or a walk-in OTC sale?",
+        "The server returns the master patient's name and MRN after a merge; do not rely on the raw patient ID. For an OTC sale without a patient, the invoice shows the walk-in customer's name and mobile, or Walk-in when either is missing."
       ],
       [
         "What happens if my network disconnects during a settlement?",
@@ -10798,6 +10802,10 @@ consents_doctor: {
       [
         "قرض معاف کرنے کا بٹن غیر فعال کیوں ہے؟",
         "ہسپتال کے اصول کے مطابق کیشیئر صرف وصول کرتا ہے، معاف نہیں کر سکتا۔ صرف مالک اور ہسپتال ایڈمن ہی قرض معاف کر سکتے ہیں۔"
+      ],
+      [
+        "ضم شدہ مریض کی انوائس یا بغیر اندراج او ٹی سی فروخت پر کس کا نام آتا ہے؟",
+        "ضم ہونے کے بعد سرور اصل ریکارڈ کا نام اور ایم آر این بھیجتا ہے؛ صرف خام مریض نمبر پر انحصار نہ کریں۔ بغیر مریض او ٹی سی فروخت پر گاہک کا نام اور موبائل، یا معلومات نہ ہونے پر بغیر پیشگی اندراج دکھتا ہے۔"
       ],
       [
         "ادائیگی کے دوران انٹرنیٹ منقطع ہو جائے تو کیا ہو گا؟",
@@ -10881,14 +10889,14 @@ consents_doctor: {
     purposeUr:
       "استقبالیہ ڈاکٹر اور شعبے کی اصل قطار دیکھتا اور مجاز پرچی مؤخر، بحال یا غیر ادا منسوخ کرتا ہے۔",
     steps: [
-      "Open Queue management. Refresh queues reads actual data; live events and reconnect update it without polling. All queues includes department queues, while Doctor queue reads one real doctor's calling order.",
+      "Open Queue management. Refresh queues reads actual data; live events (including refund.ready and waiver.refund_order.ready) and reconnect update the board without polling. Every queue entry and cash-back row shows patient_name and mrn beside the ticket number (and the cash-back amount). All queues includes department queues, while Doctor queue reads one real doctor's calling order.",
       "Scan the physical OPD barcode then Enter/Open slip, or Open slip from a queue, Deferred slips or Awaiting approval. Verify patient, MRN, ticket, token, payment, validity and Status history before acting.",
       "Defer slip requires a factual reason and keeps the slip without refund. Reactivate slip retains its token with no new payment while valid. Cancel unpaid slip is only for an eligible unpaid, unlocked visit. Review the patient and Confirm ticket action; Close leaves the reason unsaved.",
       "Expired — new visit needs a new slip means never reactivate or charge the old token. Pending approval locks the visit. A cash-back prompt blocks other work until its separate authorized handover; follow the Cash-back guide.",
       "A lost answer blocks new work. Check latest slip/history. Only an idempotent original action may explicitly retry the same key within24 hours; deferral never replays. Close reviewed action requires your own review and asserts no success. F1 preserves the reason and restores focus; English/Urdu zoom remains100–250%.",
     ],
     stepsUr: [
-      "قطاروں کا انتظام کھولیں۔ تازہ کریں اصل سرور پڑھتا ہے؛ واقعات اور دوبارہ رابطہ خود تازہ کرتے ہیں۔ تمام قطاروں میں شعبہ بھی، ڈاکٹر چننے سے اس کی اصل ترتیب آتی ہے۔",
+      "قطاروں کا انتظام کھولیں۔ تازہ کریں اصل سرور پڑھتا ہے؛ حقیقی واقعات (بشمول رقم واپسی تیار اور رعایت کی واپسی تیار) اور دوبارہ رابطہ بغیر پولنگ بورڈ تازہ کرتے ہیں۔ ہر قطار کے اندراج اور نقد واپسی کی قطار میں پرچی نمبر کے ساتھ مریض کا نام اور ایم آر این (اور واپسی کی رقم) دکھتی ہے۔ تمام قطاروں میں شعبہ بھی، ڈاکٹر چننے سے اس کی اصل ترتیب آتی ہے۔",
       "اصل او پی ڈی بارکوڈ اسکین اور انٹر یا پرچی کھولیں دبائیں، یا قطار، مؤخر یا منظوری والے اندراج سے کھولیں۔ مریض، ایم آر این، نمبر، ٹوکن، ادائیگی، میعاد اور تاریخ دیکھیں۔",
       "مؤخر کرنے کی حقیقی وجہ دیں؛ پرچی رہتی، ریفنڈ نہیں۔ جائز میعاد میں بحالی اصل ٹوکن اور بغیر نئی ادائیگی ہے۔ غیر ادا غیر بند وزٹ ہی منسوخ ہو سکتا ہے۔ مریض دیکھ کر تصدیق کریں؛ بند کرنے سے وجہ غیر محفوظ رہتی ہے۔",
       "میعاد ختم پر نیا وزٹ نئی پرچی مانگتا ہے، پرانے ٹوکن کو وصولی یا بحالی نہ دیں۔ منظوری وزٹ بند کرتی ہے۔ واپسی کی لازمی اطلاع پر الگ مجاز نقد عمل مکمل کریں۔",
@@ -11318,14 +11326,14 @@ consents_doctor: {
       "درخواست کنندہ اور منظوری دینے والے کے لیے: منتظر کام دیکھیں اور باخبر فیصلہ درج کریں۔",
     steps: [
       "Choose Pending, Approved, Rejected or Cancelled. My requests shows your own requests and their awaiting-approval state.",
-      "Select a request to load its current details. Read the requester, amount and payload. Policy and access requests show current and requested values.",
+      "Select a request to load its current details. Read the requester, amount, payload and (only when patient_id is set) the patient's name and MRN beside the summary and amount. Cash drops, payables, ward indents and policy changes have no patient. Policy and access requests show current and requested values.",
       "Read the server decision eligibility. Approve and Reject are shown only when can_decide is true. Reject and Cancel require a note in this UI; an allowed solo-practice self-decision also requires a note.",
       "Review the confirmation dialog. Confirm sends the decision; success shows the effects returned by the server. Another person may already have decided: reload and inspect the current state.",
       "Your own request usually awaits another approver. The server may allow a solo-practice self-decision with a note. No co-signer is entered in this queue; the server enforces type-specific separation of duties.",
     ],
     stepsUr: [
       "منتظر، منظور، مسترد یا منسوخ حالت منتخب کریں۔ میری درخواستیں آپ کے اپنے کام کی حالت دکھاتی ہیں۔",
-      "درخواست کھول کر درخواست کنندہ، رقم اور تفصیل پڑھیں۔ پالیسی اور رسائی کی درخواست میں موجودہ اور مطلوبہ قدر دیکھیں۔",
+      "درخواست کھول کر درخواست کنندہ، رقم، تفصیل اور (صرف مریض سے متعلق درخواست پر) خلاصے اور رقم کے ساتھ مریض کا نام اور ایم آر این پڑھیں۔ کیش ڈراپ، واجبات، وارڈ انڈینٹ اور پالیسی تبدیلی میں مریض نہیں ہوتا۔ پالیسی اور رسائی کی درخواست میں موجودہ اور مطلوبہ قدر دیکھیں۔",
       "سرور کی بتائی اہلیت دیکھیں۔ اجازت ہونے پر ہی منظور اور مسترد کے بٹن دکھتے ہیں۔ مسترد، منسوخ اور مجاز تنہا پریکٹس میں اپنے فیصلے کے لیے نوٹ لازم ہے۔",
       "تصدیق کے مکالمے کا جائزہ لیں۔ کامیابی پر سرور کے بتائے اثرات دکھتے ہیں۔ پہلے فیصلہ ہو چکا ہو تو تازہ حالت دیکھیں۔",
       "اپنی درخواست عموماً دوسرے منظوری کنندہ کی منتظر ہوتی ہے۔ سرور مخصوص تنہا پریکٹس میں نوٹ کے ساتھ اجازت دے سکتا ہے۔ اس قطار میں شریک دستخط کنندہ درج نہیں ہوتا؛ الگ ذمہ داری کے قواعد سرور نافذ کرتا ہے۔",
@@ -11336,6 +11344,10 @@ consents_doctor: {
         "Ordinarily no. Only when the server returns can_decide and self_decision allowed_with_note may a solo-practice requester decide with a note. The decision is audited. Otherwise wait for another approver.",
       ],
       [
+        "Why do some approval requests show no patient name or MRN?",
+        "Only requests with a patient (refund, waiver, credit or charity) show patient_name and mrn. Requests about no patient (such as a large cash drop or accounts payable) intentionally show none.",
+      ],
+      [
         "What if a decision response is lost?",
         "Read the request again before another action. A decision is not undone by closing the dialog.",
       ],
@@ -11344,6 +11356,10 @@ consents_doctor: {
       [
         "کیا اپنی درخواست منظور کر سکتا ہوں؟",
         "عام طور پر نہیں۔ صرف سرور کی واضح اجازت اور تنہا پریکٹس میں نوٹ کی شرط کے ساتھ اپنی درخواست پر فیصلہ ہو سکتا ہے۔ فیصلے کا آڈٹ ہوتا ہے۔ ورنہ دوسرے منظوری کنندہ کا انتظار کریں۔",
+      ],
+      [
+        "کچھ منظوری درخواستوں میں مریض کا نام اور ایم آر این کیوں نہیں دکھتا؟",
+        "صرف مریض سے متعلق درخواستوں (واپسی، رعایت، ادھار یا فلاحی منظوری) میں نام اور ایم آر این دکھتا ہے۔ بڑے کیش ڈراپ یا واجبات جیسی غیر مریض درخواستوں میں یہ معلومات نہیں ہوتیں۔",
       ],
       [
         "فیصلے کا جواب نہ ملے تو؟",
@@ -11360,12 +11376,12 @@ consents_doctor: {
       "فلاحی افسر کے لیے: مجاز فلاحی درخواست کا جائزہ لے کر فیصلہ درج کریں۔",
     steps: [
       "Open Charity approvals in your workspace. The queue is limited to charity override requests you may decide.",
-      "Select a request, read its details, add a note and Approve or Reject. A rejection needs a note.",
+      "Select a request, read its details including the patient's name and MRN beside the summary and amount when patient_id is set, add a note and Approve or Reject. A rejection needs a note.",
       "Confirm the decision and read the server-confirmed effect. Never decide your own request.",
     ],
     stepsUr: [
       "اپنے کام کی جگہ میں فلاحی منظوری کھولیں۔ قطار میں مجاز فلاحی درخواستیں ہیں۔",
-      "درخواست کی تفصیل پڑھیں، نوٹ لکھیں اور منظور یا مسترد کریں۔ مسترد کرنے کے لیے نوٹ لازم ہے۔",
+      "درخواست کی تفصیل (بشمول مریض سے متعلق درخواست پر نام اور ایم آر این) پڑھیں، نوٹ لکھیں اور منظور یا مسترد کریں۔ مسترد کرنے کے لیے نوٹ لازم ہے۔",
       "فیصلے کی تصدیق اور سرور کا نتیجہ پڑھیں۔ اپنی درخواست کا فیصلہ نہ کریں۔",
     ],
     faq: [

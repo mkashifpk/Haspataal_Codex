@@ -68,6 +68,10 @@ test("payment binds exact Lab invoice and patient, refuses locked/closed/unrelat
   const i = {
     invoice_id: 7,
     patient_id: 8,
+    mrn: "MRN-2026-000008",
+    patient_name: "Synthetic Lab Patient",
+    walkin_customer_name: null,
+    walkin_customer_mobile: null,
     invoice_type: "Lab",
     status: "Open",
     balance_due: 300,

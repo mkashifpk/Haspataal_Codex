@@ -184,11 +184,15 @@ export interface QueueBoardOut {
   entries: QueueBoardEntryOut[];
 }
 
+/** A ticket in a live queue, named by its patient's name and MRN (the master's after a merge). */
 export interface QueueBoardEntryOut {
   queue_id: number;
   ticket_id: number;
   ticket_number: string;
   token_no: number;
+  /** The patient's record, the master's after a merge (GET /patients/{patient_id}) */
+  patient_id: number;
+  mrn: string;
   patient_name: string;
   /** The ticket's status */
   status: "Issued" | "Waiting" | "InConsultation" | "Examined" | "Completed" | "Deferred" | "Expired" | "Forfeited" | "Refunded" | "Void" | "Cancelled";
@@ -242,10 +246,16 @@ export interface OpdTicketOut {
   row_version: number;
 }
 
+/** Cash the desk must hand back now (an approved refund or post-consultation waiver not yet dispensed), with the patient to hand it to: name and MRN, the master's after a merge (backend issue #97). */
 export interface ReceptionCashBackOut {
   ticket_id: number;
   ticket_number: string;
+  /** The patient's record, the master's after a merge (GET /patients/{patient_id}) */
+  patient_id: number;
+  mrn: string;
+  patient_name: string;
   kind: "Refund" | "WaiverRefund";
+  /** The refund disbursement or waiver refund order to confirm */
   id: number;
   amount: number;
 }

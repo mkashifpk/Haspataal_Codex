@@ -4073,16 +4073,16 @@ export const controlGuides: Record<string, ControlGuide> = {
     ["receivables"],
     ["Inspect invoice and itemized lines", "انوائس اور اس کی مدات کی تفصیل دیکھیں"],
     [
-      "Invoices & direct payments tab: view invoices, net payable, amount paid, credit amount, and balance due. Click an invoice number to inspect its itemized lines, quantity, unit price, and discount. This view is read-only and does not modify the invoice or balances. If no invoices match, choose All statuses and All types, or refresh. Loading and failed reads hide old invoices; Try again repeats the read.",
-      "انوائسز اور براہ راست ادائیگی ٹیب: انوائسز، قابل ادائیگی رقم، ادا شدہ رقم، ادھار رقم اور باقی واجبات دیکھیں۔ انوائس نمبر پر کلک کر کے اس کی تفصیلی مدات، مقدار اور قیمت دیکھیں۔ یہ صرف پڑھنے کے لیے ہے اور انوائس کو تبدیل نہیں کرتا۔ بل نہ ملے تو تمام حالتیں اور تمام اقسام چنیں یا تازہ کریں۔ لوڈنگ یا خرابی پر پرانے بل چھپتے ہیں؛ دوبارہ کوشش صرف پڑھتی ہے۔",
+      "Invoices & direct payments tab: view invoices with the patient's name and MRN (the master's after a merge) or the walk-in customer's name and mobile (or Walk-in when omitted), net payable, amount paid, credit amount, and balance due. Do not identify a merged patient by patient_id. Click an invoice number to inspect its billed party, itemized lines, quantity, unit price, and discount. This view is read-only and does not modify the invoice or balances. If no invoices match, choose All statuses and All types, or refresh. Loading and failed reads hide old invoices; Try again repeats the read.",
+      "انوائسز اور براہ راست ادائیگی ٹیب: انوائسز میں مریض کا نام اور ایم آر این (ضم ہونے پر اصل ریکارڈ کا) یا بغیر پیشگی اندراج گاہک کا نام اور موبائل (یا صرف بغیر پیشگی اندراج)، قابل ادائیگی رقم، ادا شدہ رقم، ادھار رقم اور باقی واجبات دیکھیں۔ انوائس نمبر پر کلک کر کے بل کی تفصیلی مدات، مقدار اور قیمت دیکھیں۔ یہ صرف پڑھنے کے لیے ہے اور انوائس کو تبدیل نہیں کرتا۔ بل نہ ملے تو تمام حالتیں اور تمام اقسام چنیں یا تازہ کریں۔ لوڈنگ یا خرابی پر پرانے بل چھپتے ہیں؛ دوبارہ کوشش صرف پڑھتی ہے۔",
     ],
   ),
   "receivables.payment": g(
     ["receivables"],
     ["Collect direct payment against invoice", "انوائس کی براہ راست رقم وصول کریں"],
     [
-      "Cashier: collect payment directly against an unpaid or partially paid invoice. Enter the amount (defaults to balance due), select payment method (Cash, Card, BankTransfer), and enter transaction reference for non-cash. Requires an open cash shift. Confirmation records the payment, issues a receipt number, and updates the invoice balance. After an unknown result the exact financial draft is frozen and cannot close or change. Retry original financial action reuses its original key/body/actor within24hours; it never collects cash again. Outside retention ask IT to reconcile. Only a definite refusal releases it. Current balances/locks/permissions and your own assigned open cash drawer are checked before a new Cash write. F1 keeps the draft; cancelling an unsent draft asks first. A failed follow-up read never repeats a confirmed payment.",
-      "کیشیئر: غیر ادا یا جزوی ادا شدہ انوائس پر براہ راست رقم وصول کریں۔ رقم درج کریں، طریقہ ادائیگی منتخب کریں اور نقد کے علاوہ ٹرانزیکشن حوالہ دیں۔ کھلی کیش شفٹ لازم ہے۔ تصدیق پر رسید جاری ہوتی ہے اور انوائس کا بقایا اپ ڈیٹ ہوتا ہے۔ غیر یقینی نتیجے پر اصل مالی مسودہ مقفل ہے؛ تبدیلی یا بند نہیں ہوتا۔ اصل مالی عمل کی دوبارہ کوشش وہی کلید، معلومات اور فرد ۲۴ گھنٹے میں بھیجتی ہے، نقد دوبارہ نہیں لیا جاتا۔ وقت ختم ہو تو آئی ٹی سے اصل نتیجہ چیک کرائیں۔ صرف قطعی انکار سے نئی کوشش ملتی ہے۔ اصل بقایا، اجازت اور نقد کے لیے اپنی مقررہ کھلی دراز چیک ہوتی ہے۔ ایف۱ مسودہ رکھتا ہے؛ غیر ارسال مسودہ چھوڑنے کی تصدیق لازم ہے۔",
+      "Cashier: verify the billed party (patient name and MRN, or walk-in customer name and mobile / Walk-in) and collect payment directly against an unpaid or partially paid invoice. Enter the amount (defaults to balance due), select payment method (Cash, Card, BankTransfer), and enter transaction reference for non-cash. Requires an open cash shift. Confirmation records the payment, issues a receipt number, and updates the invoice balance. After an unknown result the exact financial draft is frozen and cannot close or change. Retry original financial action reuses its original key/body/actor within24hours; it never collects cash again. Outside retention ask IT to reconcile. Only a definite refusal releases it. Current balances/locks/permissions and your own assigned open cash drawer are checked before a new Cash write. F1 keeps the draft; cancelling an unsent draft asks first. A failed follow-up read never repeats a confirmed payment.",
+      "کیشیئر: بل پر نام اور ایم آر این (یا بغیر پیشگی اندراج گاہک کا نام اور موبائل) کی تصدیق کر کے غیر ادا یا جزوی ادا شدہ انوائس پر براہ راست رقم وصول کریں۔ رقم درج کریں، طریقہ ادائیگی منتخب کریں اور نقد کے علاوہ ٹرانزیکشن حوالہ دیں۔ کھلی کیش شفٹ لازم ہے۔ تصدیق پر رسید جاری ہوتی ہے اور انوائس کا بقایا اپ ڈیٹ ہوتا ہے۔ غیر یقینی نتیجے پر اصل مالی مسودہ مقفل ہے؛ تبدیلی یا بند نہیں ہوتا۔ اصل مالی عمل کی دوبارہ کوشش وہی کلید، معلومات اور فرد ۲۴ گھنٹے میں بھیجتی ہے، نقد دوبارہ نہیں لیا جاتا۔ وقت ختم ہو تو آئی ٹی سے اصل نتیجہ چیک کرائیں۔ صرف قطعی انکار سے نئی کوشش ملتی ہے۔ اصل بقایا، اجازت اور نقد کے لیے اپنی مقررہ کھلی دراز چیک ہوتی ہے۔ ایف۱ مسودہ رکھتا ہے؛ غیر ارسال مسودہ چھوڑنے کی تصدیق لازم ہے۔",
     ],
   ),
 
@@ -4123,8 +4123,8 @@ export const controlGuides: Record<string, ControlGuide> = {
     ["queue_management"],
     ["Refresh queues", "قطاریں تازہ کریں"],
     [
-      "Reads the dashboard, chosen doctor's queue, selected slip and history. Live events and reconnect refresh them without polling. A failed read shows an error, never a fabricated empty queue. No queue edit or cash movement occurs.",
-      "ڈیش بورڈ، منتخب ڈاکٹر، پرچی اور تاریخ دوبارہ پڑھتا ہے۔ حقیقی واقعات اور دوبارہ رابطہ انہیں تازہ کرتے ہیں۔ خرابی خالی کامیابی نہیں۔ قطار یا رقم نہیں بدلتی۔",
+      "Reads the dashboard, chosen doctor's queue, selected slip and history. Live events (including refund.ready and waiver.refund_order.ready) and reconnect refresh them without polling. Every queue entry and cash-back row shows patient_name and mrn directly beside the ticket number (and cash-back amount). A failed read shows an error, never a fabricated empty queue. No queue edit or cash movement occurs.",
+      "ڈیش بورڈ، منتخب ڈاکٹر، پرچی اور تاریخ دوبارہ پڑھتا ہے۔ حقیقی واقعات (بشمول رقم واپسی تیار اور رعایت کی واپسی تیار) اور دوبارہ رابطہ انہیں تازہ کرتے ہیں۔ ہر قطار کے اندراج اور نقد واپسی کی قطار میں پرچی نمبر کے ساتھ مریض کا نام اور ایم آر این (اور واپسی کی رقم) براہ راست دکھتی ہے۔ خرابی خالی کامیابی نہیں۔ قطار یا رقم نہیں بدلتی۔",
     ],
   ),
   "queue.filter": g(
@@ -4596,8 +4596,8 @@ export const controlGuides: Record<string, ControlGuide> = {
     approvalScreens,
     ["Request row / Decision note", "درخواست کی سطر / فیصلے کا نوٹ"],
     [
-      "Open a request and verify its number, requester, frozen facts, amount and consequences. Decision note records your reason (maximum 1000 characters); rejection and withdrawal require it. Eligible solo self-decisions also require a note. Editing the note does not save a decision. Opening another request discards the note only after your confirmation.",
-      "درخواست کھول کر نمبر، بھیجنے والے، مقفل حقائق، رقم اور اثرات دیکھیں۔ فیصلے کا نوٹ وجہ درج کرتا ہے (زیادہ سے زیادہ ۱۰۰۰ حروف)؛ انکار اور واپسی میں لازم ہے۔ مجاز اکیلے اپنے فیصلے کے لیے بھی نوٹ لازم ہے۔ نوٹ لکھنے سے فیصلہ محفوظ نہیں ہوتا۔ دوسری درخواست کھولنے سے پہلے نوٹ چھوڑنے کی تصدیق ہوتی ہے۔",
+      "Open a request and verify its number, requester, patient name and MRN (when patient_id is set; cash drops and payables have none), frozen facts, amount and consequences. Decision note records your reason (maximum 1000 characters); rejection and withdrawal require it. Eligible solo self-decisions also require a note. Editing the note does not save a decision. Opening another request discards the note only after your confirmation.",
+      "درخواست کھول کر نمبر، بھیجنے والے، (مریض سے متعلق ہونے پر) مریض کا نام اور ایم آر این، مقفل حقائق، رقم اور اثرات دیکھیں۔ فیصلے کا نوٹ وجہ درج کرتا ہے (زیادہ سے زیادہ ۱۰۰۰ حروف)؛ انکار اور واپسی میں لازم ہے۔ مجاز اکیلے اپنے فیصلے کے لیے بھی نوٹ لازم ہے۔ نوٹ لکھنے سے فیصلہ محفوظ نہیں ہوتا۔ دوسری درخواست کھولنے سے پہلے نوٹ چھوڑنے کی تصدیق ہوتی ہے۔",
     ],
   ),
   "approval.decide": g(

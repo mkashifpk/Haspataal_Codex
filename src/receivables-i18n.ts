@@ -32,6 +32,7 @@ export const receivablesUr: Record<string, string> = {
   "Settle": "واجبات وصول کریں",
   "Write off": "قرض معاف کریں",
   "Walk-in": "بغیر پیشگی اندراج",
+  "Patient / Customer": "مریض / گاہک",
   "Invoice status": "بل کی حالت",
   "Invoice type": "بل کی قسم",
   "Credit authorized": "ادھار منظور شدہ",

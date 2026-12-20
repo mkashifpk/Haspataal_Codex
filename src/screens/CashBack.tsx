@@ -1,5 +1,6 @@
 import { Empty, LoadState, useLoad } from "../components";
 import { receptionDashboard } from "../generated/queue_management";
+import { formatCashBackRow } from "../patient-identity";
 import { tr } from "../i18n";
 import type { DeskProps } from "./QueueManagement";
 import {
@@ -67,7 +68,9 @@ export function CashBack({
             record={desk.record}
             permissions={permissions}
             readOnly={readOnly || desk.loading || !!desk.error}
-            reload={desk.reload}
+            reload={async () => {
+              await Promise.all([desk.reload(), dashboard.reload()]);
+            }}
             onShift={onShift}
           />
         </>
@@ -79,12 +82,13 @@ export function CashBack({
           {dashboard.data?.cash_back_prompts.length === 0 && (
             <Empty>{tr("No cash-back waiting.")}</Empty>
           )}
-          {dashboard.data?.cash_back_prompts.map((p) => (
+          {dashboard.data?.cash_back_prompts.map((p) => {
+            const row = formatCashBackRow(p, currency);
+            return (
             <p key={`${p.kind}:${p.id}`}>
-              <bdi>
-                {p.ticket_number} · {p.amount}
-              </bdi>{" "}
-              · {tr(p.kind)}{" "}
+              <bdi>{row.ticketNumber}</bdi> · {row.patientName} ·{" "}
+              <bdi>{row.mrn}</bdi> · <bdi>{row.amountText}</bdi> ·{" "}
+              {tr(row.kind)}{" "}
               <button
                 data-help="cashback.open"
                 disabled={locked}
@@ -93,7 +97,8 @@ export function CashBack({
                 {tr("Open slip")}
               </button>
             </p>
-          ))}
+            );
+          })}
         </section>
       )}
     </div>

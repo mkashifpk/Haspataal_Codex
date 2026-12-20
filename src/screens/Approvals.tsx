@@ -1,4 +1,5 @@
 import { approvalControls } from "../approval-policy";
+import { formatApprovalPatient } from "../patient-identity";
 import { tr } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import * as approvals from "../generated/approval_queue";
@@ -182,7 +183,9 @@ export function Approvals({
       )}
       <div className="split">
         <div>
-          {rows?.map((a) => (
+          {rows?.map((a) => {
+            const patient = formatApprovalPatient(a);
+            return (
             <button
               data-help="approval.review"
               className={
@@ -195,25 +198,43 @@ export function Approvals({
             >
               <span className="badge">{a.approval_type}</span>
               <strong>{a.summary}</strong>
+              {patient && (
+                <span className="approval-patient">
+                  {patient.patientName}
+                  {patient.mrn ? <> · <bdi>{patient.mrn}</bdi></> : null}
+                </span>
+              )}
               <span>
-                {a.requester_name} · {a.amount ?? "—"}
+                {a.requester_name} · <bdi>{a.amount ?? "—"}</bdi>
               </span>
               <small>
                 #{a.request_id} ·{" "}
                 {tr(a.status === "Pending" ? "Awaiting approval" : a.status)}
               </small>
             </button>
-          ))}
+            );
+          })}
         </div>
-        {selected && (
+        {selected && (() => {
+          const selectedPatient = formatApprovalPatient(selected);
+          return (
           <section className="card">
             <h2>{selected.summary}</h2>
+            {selectedPatient && (
+              <p>
+                <strong>{tr("Patient")}:</strong>{" "}
+                {selectedPatient.patientName}
+                {selectedPatient.mrn && (
+                  <> · MRN: <bdi>{selectedPatient.mrn}</bdi></>
+                )}
+              </p>
+            )}
             {detailBusy && (
               <p role="status">{tr("Refreshing approval eligibility…")}</p>
             )}
             <p>
-              {tr("Requested by")}
-              {selected.requester_name}
+              {tr("Requested by")}: {selected.requester_name} · {tr("Amount")}:{" "}
+              <bdi>{selected.amount ?? "—"}</bdi>
             </p>
             <Details value={selected.payload_jsonb} />
             <Field
@@ -280,7 +301,8 @@ export function Approvals({
               </>
             )}
           </section>
-        )}
+          );
+        })()}
       </div>
       {confirm && (
         <Modal
@@ -290,6 +312,18 @@ export function Approvals({
           onClose={() => !busy && setConfirm(undefined)}
         >
           <p>{selected?.summary}</p>
+          {selected && (() => {
+            const confirmPatient = formatApprovalPatient(selected);
+            return confirmPatient ? (
+              <p>
+                <strong>{tr("Patient")}:</strong>{" "}
+                {confirmPatient.patientName}
+                {confirmPatient.mrn && (
+                  <> · MRN: <bdi>{confirmPatient.mrn}</bdi></>
+                )}
+              </p>
+            ) : null;
+          })()}
           <p>{note || "No decision note."}</p>
           <p>{tr("This applies the decision on the hospital server.")}</p>
           <div className="actions">

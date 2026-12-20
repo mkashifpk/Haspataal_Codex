@@ -75,7 +75,7 @@ export interface OpdQueueEntryOut {
   rerouted_from_queue_id: number | null;
 }
 
-/** An invoice with its lines and what is still due (billing.invoice_with_lines). */
+/** An invoice with its patient, its lines and what is still due (billing.invoice_with_lines). */
 export interface InvoiceDetailOut {
   invoice_id: number;
   invoice_no: string;
@@ -104,6 +104,10 @@ export interface InvoiceDetailOut {
   business_date: string;
   created_at: string;
   row_version: number;
+  /** The patient's MRN, the master's after a merge; null without a patient (a walk-in's sale: walkin_customer_name and walkin_customer_mobile) */
+  mrn: string | null;
+  /** The patient's full name, the master's after a merge; null without a patient */
+  patient_name: string | null;
   lines: InvoiceLineOut[];
   balance_due: number;
 }
@@ -163,7 +167,12 @@ export interface ApprovalOut {
   requester_name: string;
   subject_type: string;
   subject_id: number;
+  /** The patient the request concerns; null for one about no patient (a cash drop, a payable, a ward indent, a policy change) */
   patient_id: number | null;
+  /** The patient's MRN, the master's after a merge; null without a patient */
+  mrn: string | null;
+  /** The patient's full name, the master's after a merge; null without a patient */
+  patient_name: string | null;
   amount: number | null;
   summary: string;
   /** Type-specific details the approver needs to decide */
@@ -180,9 +189,9 @@ export interface ApprovalOut {
   requested_at: string;
   /** Whether you may approve or reject it now, by the rule the decision applies: show the buttons only when true (a type's own rule may still refuse, e.g. a large cash drop's decider is never the shift's cashier: DUAL_CONTROL_SAME_PERSON) */
   can_decide: boolean;
-  /** Why you may not decide it, when can_decide is false; null when you may */
+  /** Why you may not decide it, when can_decide is false; null when you may: own_request on your own pending request, whether or not you hold the permission (it awaits another approver), missing_permission on someone else's request you may not decide, decided once it is decided */
   decide_blocked: "decided" | "missing_permission" | "own_request" | null;
-  /** On your own pending request: forbidden, or allowed_with_note for the Owner of a solo practice (solo_practice_mode on, nobody else holds the permission; a note is required and a risk item records it); null on anyone else's request or a decided one */
+  /** On your own pending request: forbidden (whether or not you hold the permission), or allowed_with_note for the Owner of a solo practice (solo_practice_mode on, nobody else holds the permission; a note is required and a risk item records it); null on anyone else's request or a decided one */
   self_decision: "forbidden" | "allowed_with_note" | null;
 }
 

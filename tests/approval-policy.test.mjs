@@ -4,9 +4,26 @@ import { approvalControls } from "../src/approval-policy.ts";
 const pending = {
   status: "Pending",
   requester_id: 2,
+  patient_id: 12,
+  mrn: "MRN-2026-000012",
+  patient_name: "Synthetic Patient",
   can_decide: true,
   self_decision: null,
 };
+test("non-patient pending request keeps patient identity fields null", () => {
+  const cashDrop = {
+    ...pending,
+    approval_type: "LargeCashDrop",
+    patient_id: null,
+    mrn: null,
+    patient_name: null,
+  };
+  const actions = approvalControls(cashDrop, 1, "");
+  assert(actions.canApprove);
+  assert.equal(cashDrop.patient_id, null);
+  assert.equal(cashDrop.mrn, null);
+  assert.equal(cashDrop.patient_name, null);
+});
 test("server eligibility permits an ordinary or AP decision without a client co-signer block", () => {
   const actions = approvalControls(pending, 1, "");
   assert(actions.canApprove);

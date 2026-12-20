@@ -13,7 +13,13 @@ const ticket = () => ({
   approval_lock: "None",
   valid_until: "2026-10-23T12:00:00Z",
   cash_back_prompts: [],
-  invoice: { amount_paid: 1000, amount_refunded: 0, balance_due: 0 },
+  invoice: {
+    amount_paid: 1000,
+    amount_refunded: 0,
+    balance_due: 0,
+    mrn: "MRN-2026-000010",
+    patient_name: "Synthetic Patient",
+  },
 });
 const p = ["opd.ticket.defer", "opd.ticket.reactivate", "opd.ticket.cancel"];
 test("queue writes require permissions and unlocked eligible lifecycle", () => {
@@ -28,7 +34,18 @@ test("queue writes require permissions and unlocked eligible lifecycle", () => {
   t.approval_lock = "RefundPending";
   assert.equal(queueActions(t, p, now).defer, false);
   t.approval_lock = "None";
-  t.cash_back_prompts = [{ kind: "Refund", id: 1 }];
+  t.cash_back_prompts = [
+    {
+      ticket_id: 1,
+      ticket_number: "OPD-2026-000001",
+      patient_id: 10,
+      mrn: "MRN-2026-000010",
+      patient_name: "Synthetic Patient",
+      kind: "Refund",
+      id: 1,
+      amount: 500,
+    },
+  ];
   assert.equal(queueActions(t, p, now).defer, false);
 });
 test("expiry uses supplied server clock, and unknown clock cannot reactivate", () => {
