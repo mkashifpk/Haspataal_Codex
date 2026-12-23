@@ -1,3 +1,4 @@
+import { WorkspaceIcon } from "./WorkspaceIcon";
 import { RecordReviewWorklist } from "./screens/RecordReviewWorklist";
 import { RecordDeficiencies, canReadDeficiencies, deficiencyLimit, isDeficiencyScreen } from "./screens/RecordDeficiencies";
 import { deficiencies as readDeficiencies } from "./generated/record_deficiencies";
@@ -1435,7 +1436,7 @@ export function App() {
                   key={id}
                   onClick={() => navigate(id)}
                 >
-                  <span aria-hidden="true">{navigationLabel(id, 2)}</span>
+                  <span aria-hidden="true">{<WorkspaceIcon screen={id} />}</span>
                   {navigationLabel(id, ur ? 1 : 0)}
                   {id === "my_actions" && ownedActions.data && <b>{ownedActions.data.length===1000?"1000+":ownedActions.data.length}</b>}
                   {isDeficiencyScreen(id) && deficiencyCount !== undefined && <b aria-label={t("Open deficiencies", "کھلی کمیاں")}>{deficiencyCount === deficiencyLimit ? `${deficiencyLimit}+` : deficiencyCount}</b>}
@@ -1613,7 +1614,7 @@ export function App() {
                           onClick={() => navigate(id)}
                           key={id}
                         >
-                          <span className="home-icon">{navigationLabel(id, 2)}</span>
+                          <span className="home-icon" aria-hidden="true">{<WorkspaceIcon screen={id} />}</span>
                           <h2>{navigationLabel(id, ur ? 1 : 0)}</h2>
                           <span>
                             {id === "notifications" && unread !== undefined

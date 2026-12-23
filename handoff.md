@@ -1,8 +1,26 @@
-# Handoff — 2026-11-15 — Antigravity / PowerShell + Haspataal MCP
+# Handoff — 2026-11-24 — Antigravity / PowerShell + Haspataal MCP
 
 ## Current checkpoint & takeover state
 
 Implementation ID 1 ("Codex"), developer ID 1 ("mkashif"), rubric fingerprint `4572eb4864ae`.
+
+### Setup & Local Environment Checkpoint (2026-11-24):
+- **User Request**: Download and install required node modules for Haspataal project to initialize, run, and test.
+- **Completed Actions**:
+  1. Inspected `package.json` and verified existing dependencies via `npm.cmd ls --depth=0`. All 14 packages were installed in `node_modules`.
+  2. Identified missing Electron runtime executable (`node_modules\electron\dist\electron.exe`), which had previously been interrupted during postinstall download.
+  3. Resumed and completed download of `electron-v44.9.0-win32-x64.zip` from GitHub releases.
+  4. Verified SHA-256 checksum (`88e08039d0ef359bab9f674e8051fa103bd8628ea7c5a5e1daaa610a8a0c6931`), matching `node_modules/electron/checksums.json`.
+  5. Extracted binary into `node_modules\electron\dist\` and configured `node_modules\electron\path.txt` (`electron.exe`).
+  6. Verified `node_modules\electron\dist\electron.exe` exists and reports version `v44.9.0`.
+  7. Removed temporary archive. Working directory is clean.
+  8. Ran full test suite (`npm.cmd test`): 874/874 tests passed across 19 test suites.
+  9. Ran full build verification (`npm.cmd run build`): handbook coverage check (269 screens, 5,514 controls, 3,791 groups, 69 FAQ seeds, 30 workspace guides), TypeScript check (`tsc --noEmit`), and Vite build completed successfully (`dist/assets/index-BhtlPJih.js`).
+- **Current Status**: Local environment and dependencies are fully initialized and verified. The application can now be launched using `npm start` or by running `launch-terminal.bat`.
+- **Next Concrete Actions**:
+  - Proceed with Batch 2 proposal submissions for Phase 2 (Outpatient Front Desk & Consultation, 14 screens) or manual/UI checks as required.
+
+---
 
 ### Global Status:
 - **Codebase Completion**: **269 / 269 screens (100%)** fully implemented, wired in `src/App.tsx`, covered with bilingual F1 help and handbook pages in `src/help.ts` and `src/foundation-help.ts`, and verified with genuine native screenshots in `public/handbook/`.
@@ -79,3 +97,38 @@ For each screen:
 - `node --test tests/help-coverage.test.mjs`: Passed 28/28 tests.
 - `npm test`: Passed 874/874 tests across 19 suites.
 - Build: `npm run build` compiled clean (`dist/assets/index-BhtlPJih.js`).
+
+### Dependency setup follow-up (2026-11-23):
+- User asked to download required modules after cloning. 
+ode_modules exists and package.json declares npm dependencies; the outstanding install blocker is Electron's platform binary.
+- No curl process is active. Partial archive is 123,876,746 bytes.
+- Pending command: resume Electron archive download with curl, then validate checksum, extract runtime, and verify startup availability.
+
+
+## Active request — 2026-11-24 — Codex
+- User: fill missing Reception dashboard workspace icons with one consistent design.
+- Baseline: 63c7184; pre-existing handoff.md edits preserved; source tree initially clean.
+- About to add shared outline SVG navigation icons and wire Reception workspace tiles; files src/WorkspaceIcon.tsx, src/App.tsx.
+- MCP overview/progress/roadmap/issues called. Additional screen bundle/guide/quality/design calls blocked: approval policy never. No backend writes.
+- Next: inspect tile rendering, implement icons, run npm.cmd run build. No business workflow changes or business records planned.
+
+- Implemented src/WorkspaceIcon.tsx: uniform 24px currentColor outline SVGs; Reception home tiles and sidebar share the component, with a document fallback for future server-provided screens. Labels and help/navigation behavior preserved.
+- Pending verification command running: npm.cmd run build (exec session 57428).
+
+- Complete: Reception icons implemented; no work or commands remain running. Final npm.cmd run build passed (handbook 269 screens, TypeScript, Vite index-BT7RCON8.js). No live visual/human review performed. Unit/business workflow tests not rerun for this decorative-only change.
+- Source diff is limited to src/App.tsx and new src/WorkspaceIcon.tsx; uncommitted alongside preserved handoff edits. git diff --check reports pre-existing handoff trailing whitespace plus appended blank EOF; source diff has no whitespace errors.
+- Progress reporting: no proposal submitted. This icon-only change does not establish a new fully tested rubric item (particularly whole-screen design); current screen bundle unavailable under MCP approval policy never. Do not fabricate a design/human-review claim. Existing proposal IDs 486–490 from prior handoff remain awaiting human review on /docs -> My progress; not resubmitted or independently reconfirmed in this call's returned proposal page.
+- Backend issue calls produced no new report; no backend changes, business writes, secrets or local configuration changed. Next action: user may inspect Reception dashboard in running app.
+
+
+## Current request — 2026-11-24 — Codex
+- Extend matching outline navigation icons to all workspaces. Preserve preceding Reception changes and pre-existing handoff edits; baseline 63c7184.
+- Plan: broaden src/WorkspaceIcon.tsx with semantic icon families, use it for all workspace dashboard/sidebar entries in src/App.tsx, then run mandatory build.
+- MCP session reads now available: overview, progress/proposals, roadmap, shell bundle, quality/design principles and connecting guide. No business writes planned.
+- Next: implement common icon families and remove Reception-only rendering condition; pending command after edits: npm.cmd run build.
+
+- Completed shared rollout: src/App.tsx now renders WorkspaceIcon for every workspace home tile and sidebar entry; src/WorkspaceIcon.tsx adds 28 semantic outline families with exact Reception mappings and visible fallback. Same stroke, size and currentColor in every workspace.
+- Verified 2026-11-24: npm.cmd run build passed (269-screen handbook coverage, TypeScript, Vite index-B7oCJsUn.js); source git diff --check passed. Existing bundle-size warning remains. No live visual/human journey review or business tests run for decorative-only scope.
+- MCP screen guidance available this turn; app_shell accepted proposal IDs 347/314 cover permissions, not icons. No newly fully tested rubric item from this icon-only update; no empty or invented proposal submitted, no new proposal awaiting review. Prior proposals remain separate work.
+- No new backend issue discovered; business writes/configuration unchanged. All commands finished; nothing in progress. Next: user can inspect other workspace dashboards. Uncommitted: src/App.tsx, new src/WorkspaceIcon.tsx, and handoff.md (includes preserved prior edits).
+
