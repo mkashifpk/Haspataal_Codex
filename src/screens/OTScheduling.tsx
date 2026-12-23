@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
@@ -347,7 +349,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-gray-50 p-4 space-y-4">
+    <div className="clinical-form-screen">
       {/* Header */}
       <header className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-200">
         <div className="flex items-center space-x-3">
@@ -360,7 +362,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
           </button>
           <div>
             <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-              <span>📅</span>
+              <span><UiIcon name="calendar" /></span>
               <span>OT Request Queue & Calendar</span>
               <span className="text-sm font-normal text-gray-500 font-urdu">
                 (او ٹی شیڈولنگ اور کیلنڈر)
@@ -425,12 +427,12 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
             <p className="text-sm font-semibold">{errorBanner.en}</p>
             <p className="text-xs font-urdu">{errorBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="ot_scheduling.dismiss_alert_button"
             onClick={() => setErrorBanner(null)}
             className="text-rose-500 hover:text-rose-700 font-bold px-2 py-1 text-sm"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -441,20 +443,21 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
             <p className="text-sm font-semibold">{successBanner.en}</p>
             <p className="text-xs font-urdu">{successBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="ot_scheduling.dismiss_alert_button"
             onClick={() => setSuccessBanner(null)}
             className="text-emerald-500 hover:text-emerald-700 font-bold px-2 py-1 text-sm"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex border-b border-gray-200 bg-white px-4 pt-2 rounded-t-xl">
+      <div className="toolbar theatre-tabs">
         <button
           data-help="ot_scheduling.tab_calendar"
+          aria-pressed={activeTab === "calendar"}
           onClick={() => setActiveTab("calendar")}
           className={`px-4 py-2 text-sm font-medium border-b-2 transition ${
             activeTab === "calendar"
@@ -462,12 +465,13 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          📅 Schedule Calendar / کیلنڈر
+          <UiIcon name="calendar" /> Schedule Calendar / کیلنڈر
         </button>
 
         {canManage && (
           <button
             data-help="ot_scheduling.tab_queue"
+          aria-pressed={activeTab === "queue"}
             onClick={() => setActiveTab("queue")}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition flex items-center gap-1.5 ${
               activeTab === "queue"
@@ -475,7 +479,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
                 : "border-transparent text-gray-500 hover:text-gray-700"
             }`}
           >
-            <span>⏳ Unscheduled Queue / انتظار کی فہرست</span>
+            <span><UiIcon name="clock" /> Unscheduled Queue / انتظار کی فہرست</span>
             {queueItems.length > 0 && (
               <span className="px-1.5 py-0.5 text-xs bg-amber-500 text-white rounded-full font-bold">
                 {queueItems.length}
@@ -486,6 +490,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
 
         <button
           data-help="ot_scheduling.tab_bookings"
+          aria-pressed={activeTab === "bookings"}
           onClick={() => setActiveTab("bookings")}
           className={`px-4 py-2 text-sm font-medium border-b-2 transition ${
             activeTab === "bookings"
@@ -493,11 +498,12 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          📋 All Bookings / تمام بکنگز
+          <UiIcon name="clipboard" /> All Bookings / تمام بکنگز
         </button>
 
         <button
           data-help="ot_scheduling.tab_theaters"
+          aria-pressed={activeTab === "theaters"}
           onClick={() => setActiveTab("theaters")}
           className={`px-4 py-2 text-sm font-medium border-b-2 transition ${
             activeTab === "theaters"
@@ -505,22 +511,22 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-700"
           }`}
         >
-          🏥 Theatres & Readiness / تھیٹرز کی حالت
+          <UiIcon name="hospital" /> Theatres & Readiness / تھیٹرز کی حالت
         </button>
       </div>
 
       {/* Main Content Areas */}
-      <main className="flex-1 overflow-auto bg-white p-4 rounded-b-xl shadow-sm border border-gray-200">
+      <section className="card">
         {/* TAB 1: CALENDAR */}
         {activeTab === "calendar" && (
           <div className="space-y-4">
             {/* Filter Bar */}
             <div className="flex flex-wrap items-center gap-4 bg-gray-50 p-3 rounded-lg border border-gray-200">
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-gray-700">Date / تاریخ:</label>
+                <label className="text-xs font-semibold" htmlFor="ot-calendar-date">{symbolLabel("Date", "تاریخ")}</label>
                 <input
                   type="date"
-                  data-help="ot_scheduling.filter_date_input"
+                  id="ot-calendar-date" data-help="ot_scheduling.filter_date_input"
                   value={selectedDate}
                   onChange={(e) => setSelectedDate(e.target.value)}
                   className="px-2.5 py-1 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 bg-white"
@@ -528,9 +534,9 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
               </div>
 
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-gray-700">Filter OT / تھیٹر:</label>
+                <label className="text-xs font-semibold" htmlFor="ot-calendar-theatre">{symbolLabel("Theatre", "تھیٹر")}</label>
                 <select
-                  data-help="ot_scheduling.filter_theater_select"
+                  id="ot-calendar-theatre" data-help="ot_scheduling.filter_theater_select"
                   value={filterOtId ?? ""}
                   onChange={(e) => setFilterOtId(e.target.value ? Number(e.target.value) : null)}
                   className="px-2.5 py-1 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 bg-white"
@@ -590,7 +596,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
                       <p className="text-xs text-gray-600">Surgeon: {block.surgeon_name}</p>
 
                       <div className="mt-3 pt-2 border-t border-gray-100 text-xs text-gray-500 flex justify-between">
-                        <span>🕒 {new Date(block.scheduled_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(block.scheduled_end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span><UiIcon name="clock" /> {new Date(block.scheduled_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - {new Date(block.scheduled_end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                         <span className="font-mono text-gray-400">#{block.booking_number}</span>
                       </div>
 
@@ -692,9 +698,9 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
             {/* Filters */}
             <div className="flex flex-wrap items-center gap-4 bg-gray-50 p-3 rounded-lg border border-gray-200">
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-gray-700">Status / صورتحال:</label>
+                <label className="text-xs font-semibold" htmlFor="ot-booking-status">{symbolLabel("Booking status", "بکنگ کی حالت")}</label>
                 <select
-                  data-help="ot_scheduling.filter_status_select"
+                  id="ot-booking-status" data-help="ot_scheduling.filter_status_select"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                   className="px-2.5 py-1 text-sm border border-gray-300 rounded-md focus:ring-1 focus:ring-blue-500 bg-white"
@@ -723,7 +729,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
             </div>
 
             {/* Bookings Table */}
-            <div className="overflow-x-auto border border-gray-200 rounded-lg">
+            <div className="table-wrap ward-data-table" role="region" aria-label={symbolLabel("Theatre bookings", "تھیٹر بکنگز")} tabIndex={0}>
               <table className="w-full text-left text-xs text-gray-700">
                 <thead className="bg-gray-100 text-gray-800 uppercase font-semibold">
                   <tr>
@@ -819,7 +825,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
             </div>
           </div>
         )}
-      </main>
+      </section>
 
       {/* MODAL 1: NEW BOOKING REQUEST */}
       {showNewBookingModal && (
@@ -827,12 +833,12 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
           <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b pb-2">
               <h2 className="text-lg font-bold text-gray-900">Request Surgical Slot (نئی بکنگ)</h2>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="ot_scheduling.close_modal_button"
                 onClick={() => setShowNewBookingModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -953,12 +959,12 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
               <h2 className="text-lg font-bold text-gray-900">
                 Schedule Booking #{selectedBookingNumber} (شیڈول الاٹ کریں)
               </h2>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="ot_scheduling.close_modal_button"
                 onClick={() => setShowScheduleModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1014,7 +1020,7 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
               {slotConflict && (
                 <div className="p-3 bg-amber-50 border border-amber-300 rounded-lg text-xs text-amber-900 space-y-2">
                   <p className="font-bold flex items-center gap-1 text-amber-800">
-                    <span>⚠️</span>
+                    <span><UiIcon name="alert" /></span>
                     <span>Slot Overlap Detected (وقت کا تصادم)</span>
                   </p>
                   <p>
@@ -1072,12 +1078,12 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b pb-2">
               <h2 className="text-lg font-bold text-gray-900">Cancel Booking #{selectedBookingNumber}</h2>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="ot_scheduling.close_modal_button"
                 onClick={() => setShowCancelModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1126,12 +1132,12 @@ export const OTScheduling: React.FC<OTSchedulingProps> = ({
               <h2 className="text-lg font-bold text-gray-900">
                 Change Theatre Service State: {selectedTheaterForState.name}
               </h2>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="ot_scheduling.close_modal_button"
                 onClick={() => setShowTheaterStateModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

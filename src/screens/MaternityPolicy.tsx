@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Empty,
@@ -506,11 +507,11 @@ export function MaternityPolicy({
 
           <div className="flex items-center gap-4 text-xs font-medium">
             <span className={compliance.hasOwnPatients ? "text-green-600" : "text-gray-400"}>
-              {compliance.hasOwnPatients ? "✓ " : "✗ "}
+              {compliance.hasOwnPatients ? <UiIcon name="check" label={t("Check mark", "تصدیق کا نشان")} /> : <UiIcon name="close" label={t("Cross mark", "ضرب کا نشان")} />}
               {t("Patients Told (Board/Banner/Brochure/Website)", "مریضوں کو آگاہی")}
             </span>
             <span className={compliance.hasReferrers ? "text-green-600" : "text-amber-600"}>
-              {compliance.hasReferrers ? "✓ " : "✗ "}
+              {compliance.hasReferrers ? <UiIcon name="check" label={t("Check mark", "تصدیق کا نشان")} /> : <UiIcon name="close" label={t("Cross mark", "ضرب کا نشان")} />}
               {t("Referrers Told (Letters/Meetings)", "ریفررز کو آگاہی (خطوط/میٹنگز)")}
             </span>
           </div>
@@ -821,7 +822,7 @@ export function MaternityPolicy({
                       .filter((c) => c.is_active && c.provision === "Managed")
                       .map((c) => (
                         <li key={c.condition_id} className="flex items-center gap-2">
-                          <span className="text-green-600 font-bold">✓</span>
+                          <span className="text-green-600 font-bold"><UiIcon name="check" label={t("Check mark", "تصدیق کا نشان")} /></span>
                           <span>{c.name}</span>
                         </li>
                       ))}

@@ -1,3 +1,5 @@
+import type { EstablishmentOut } from "./generated/workspace_picker";
+
 // Leave Approvals domain policies, capability views, validations, and bilingual helpers
 // Phase 8 Screen 153: leave_approvals (Leave requests & manager approvals)
 
@@ -14,16 +16,15 @@ export interface LeaveApprovalsCapabilityView {
 }
 
 export function getLeaveApprovalsCapabilityView(
-  establishment?: any,
-  userPermissions?: string[],
-  userRole?: string
+  establishment?: Pick<EstablishmentOut, "views">,
+  userPermissions?: string[]
 ): LeaveApprovalsCapabilityView {
   const perms = new Set(userPermissions || []);
-  const isHrAdmin = perms.has("hr.leave.manage") || perms.has("*") || ["hospital_admin", "clinic_director", "hospital_director", "owner"].includes(userRole || "");
+  const isHrAdmin = perms.has("hr.leave.manage") || perms.has("*");
   const canApprove = perms.has("hr.leave.approve") || isHrAdmin;
-  const canView = canApprove || perms.has("hr.leave.view");
+  const canView = canApprove;
 
-  if (establishment?.views?.screens && !establishment.views.screens.includes("leave_approvals")) {
+  if (establishment?.views?.screens.some(screen => screen.screen_id === "leave_approvals" && screen.view === "hidden")) {
     return {
       mode: "hidden",
       reason: "Leave approvals inbox is not enabled for this facility profile.",
@@ -33,7 +34,7 @@ export function getLeaveApprovalsCapabilityView(
     };
   }
 
-  const mode: LeaveApprovalsMode = canApprove ? "full" : canView ? "records" : "hidden";
+  const mode: LeaveApprovalsMode = canApprove ? "full" : "hidden";
 
   return {
     mode,

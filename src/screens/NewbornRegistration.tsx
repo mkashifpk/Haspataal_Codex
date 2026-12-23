@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Empty,
@@ -325,12 +326,12 @@ export function NewbornRegistration({
   };
 
   return (
-    <section className="p-4 max-w-7xl mx-auto space-y-4">
+    <section className="ward-form-screen">
       {/* Header and Capability Status */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-700 pb-3">
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2 text-gray-900 dark:text-gray-100">
-            <span>👶</span>
+            <span><UiIcon name="user" /></span>
             <span>{t("Newborn Registration & Identification", "نوزائیدہ کا اندراج اور کلائی بینڈ")}</span>
             <span className="text-xs px-2 py-0.5 rounded font-mono font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
               MSDS Cat I 30, II C 69
@@ -361,7 +362,7 @@ export function NewbornRegistration({
             className="px-3 py-1.5 text-xs bg-purple-50 dark:bg-purple-950 hover:bg-purple-100 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 rounded border border-purple-200 dark:border-purple-800 flex items-center gap-1.5 font-medium"
             data-help="newborn_registration.btn_open_verify_modal"
           >
-            <span>🔍</span>
+            <span><UiIcon name="search" /></span>
             <span>{t("Scan / Verify Band", "کلائی بینڈ اسکین کریں")}</span>
           </button>
 
@@ -370,7 +371,7 @@ export function NewbornRegistration({
             className="px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded border border-gray-300 dark:border-gray-600 flex items-center gap-1.5"
             data-help="newborn_registration.refresh_btn"
           >
-            <span>🔄</span>
+            <span><UiIcon name="refresh" /></span>
             <span>{t("Refresh", "تازہ کریں")}</span>
           </button>
         </div>
@@ -410,9 +411,10 @@ export function NewbornRegistration({
               ? "border-purple-600 text-purple-700 dark:text-purple-300 font-bold"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400"
           }`}
+          aria-pressed={activeTab === "register"}
           data-help="newborn_registration.tab_register_btn"
         >
-          <span>🍼</span>
+          <span><UiIcon name="heart" /></span>
           <span>{t("Bedside Newborn Registration", "بیڈ سائیڈ نوزائیدہ اندراج")}</span>
         </button>
 
@@ -423,9 +425,10 @@ export function NewbornRegistration({
               ? "border-purple-600 text-purple-700 dark:text-purple-300 font-bold"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400"
           }`}
+          aria-pressed={activeTab === "register_log"}
           data-help="newborn_registration.tab_register_log_btn"
         >
-          <span>📋</span>
+          <span><UiIcon name="clipboard" /></span>
           <span>{t("Newborns Register Log", "نوزائیدہ بچوں کا رجسٹر")}</span>
           {newbornsLoad.data && newbornsLoad.data.length > 0 && (
             <span className="px-1.5 py-0.2 text-xs bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-full">
@@ -443,7 +446,7 @@ export function NewbornRegistration({
             <div className="p-4 bg-green-50 dark:bg-green-950/40 border-2 border-green-500 rounded-lg space-y-3 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-green-200 dark:border-green-800 pb-2">
                 <div className="flex items-center gap-2 text-green-900 dark:text-green-200 font-bold text-sm">
-                  <span>🎉</span>
+                  <span><UiIcon name="spark" /></span>
                   <span>{t("Newborn Successfully Registered!", "نوزائیدہ بچہ کامیابی سے رجسٹر ہو گیا!")}</span>
                 </div>
                 <button
@@ -451,7 +454,7 @@ export function NewbornRegistration({
                   className="text-xs text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
                   data-help="newborn_registration.btn_dismiss_success"
                 >
-                  ✕ {t("Dismiss", "بند کریں")}
+                  <UiIcon name="close" /> {t("Dismiss", "بند کریں")}
                 </button>
               </div>
 
@@ -481,7 +484,7 @@ export function NewbornRegistration({
               {/* Immediate Wristband Ready-to-Print Notice */}
               <div className="p-3 bg-white dark:bg-gray-900 rounded border border-green-300 dark:border-green-800 flex flex-wrap items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2">
-                  <span className="text-xl">🏷️</span>
+                  <span className="text-xl"><UiIcon name="flag" /></span>
                   <div>
                     <div className="font-bold text-gray-900 dark:text-gray-100">
                       {t("Identity Wristband Issued on Mother's Admission", "والدہ کے داخلے پر شناختی کلائی بینڈ جاری ہو گیا")}
@@ -498,7 +501,7 @@ export function NewbornRegistration({
                     className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded shadow-sm flex items-center gap-1.5 cursor-pointer"
                     data-help="newborn_registration.btn_print_issued_band"
                   >
-                    <span>🖨️</span>
+                    <span><UiIcon name="printer" /></span>
                     <span>{t("Print Band Now", "کلائی بینڈ پرنٹ کریں")}</span>
                   </button>
 
@@ -508,7 +511,7 @@ export function NewbornRegistration({
                       className="px-3 py-2 bg-purple-600 hover:bg-purple-700 text-white font-medium rounded text-xs flex items-center gap-1.5"
                       data-help="newborn_registration.btn_goto_labour_register"
                     >
-                      <span>📜</span>
+                      <span><UiIcon name="document" /></span>
                       <span>{t("Labour Register (rule:55a7f06927)", "لیبر رجسٹر کھولیں")}</span>
                     </button>
                   )}
@@ -520,7 +523,7 @@ export function NewbornRegistration({
           {/* MOTHER ADMISSION SELECTION */}
           <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-3">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-              <span>👩</span>
+              <span><UiIcon name="user" /></span>
               <span>{t("Mother's Current Admission & Bed Context", "والدہ کا داخلہ اور بیڈ کی تفصیل")}</span>
             </h3>
 
@@ -615,7 +618,7 @@ export function NewbornRegistration({
           {/* BIRTH REGISTRATION FORM (rule:c4dcf395e2) */}
           <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-4">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-              <span>⏱️</span>
+              <span><UiIcon name="timer" /></span>
               <span>{t("Birth Details (Mandatory)", "پیدائش کی تفصیلات (لازمی)")}</span>
             </h3>
 
@@ -642,7 +645,7 @@ export function NewbornRegistration({
                     }`}
                     data-help="newborn_registration.gender_btn_female"
                   >
-                    👧 {t("Female", "لڑکی")}
+                    <UiIcon name="user" /> {t("Female", "لڑکی")}
                   </button>
                   <button
                     type="button"
@@ -654,7 +657,7 @@ export function NewbornRegistration({
                     }`}
                     data-help="newborn_registration.gender_btn_male"
                   >
-                    👦 {t("Male", "لڑکا")}
+                    <UiIcon name="user" /> {t("Male", "لڑکا")}
                   </button>
                   <button
                     type="button"
@@ -704,7 +707,7 @@ export function NewbornRegistration({
                 className="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
                 data-help="newborn_registration.submit_newborn_btn"
               >
-                <span>🏷️</span>
+                <span><UiIcon name="flag" /></span>
                 <span>{write.busy ? t("Registering Baby...", "اندراج جاری ہے...") : t("Register Baby & Print Band", "بچہ رجسٹر کریں اور بینڈ پرنٹ کریں")}</span>
               </button>
             </div>
@@ -718,7 +721,7 @@ export function NewbornRegistration({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-                <span>📋</span>
+                <span><UiIcon name="clipboard" /></span>
                 <span>{t("Hospital Newborns Delivery Register", "ہسپتال کا نوزائیدہ بچوں کا رجسٹر")}</span>
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
@@ -788,7 +791,7 @@ export function NewbornRegistration({
               {t("No newborns recorded for the selected period.", "منتخب مدت کے دوران کوئی نوزائیدہ بچہ ریکارڈ نہیں ہوا۔")}
             </Empty>
           ) : (
-            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg">
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Newborn register", "نوزائیدہ بچوں کا رجسٹر")} tabIndex={0}>
               <table className="w-full text-left text-xs">
                 <thead className="bg-gray-50 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300">
                   <tr>
@@ -826,7 +829,7 @@ export function NewbornRegistration({
                           className="px-2.5 py-1 text-xs bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-200 hover:bg-amber-100 rounded border border-amber-300 dark:border-amber-800 font-medium disabled:opacity-50"
                           data-help="newborn_registration.btn_replace_band"
                         >
-                          🏷️ {t("New Band (rule:695cc4d1de)", "نیا بینڈ")}
+                          <UiIcon name="flag" /> {t("New Band (rule:695cc4d1de)", "نیا بینڈ")}
                         </button>
                       </td>
                     </tr>
@@ -948,7 +951,7 @@ export function NewbornRegistration({
                   : "bg-red-50 dark:bg-red-950/40 border-red-500 text-red-900 dark:text-red-200"
               }`}>
                 <div className="flex items-center gap-2 font-bold text-sm mb-2">
-                  <span>{verifyResult.match ? "✅" : "⚠️"}</span>
+                  <span>{verifyResult.match ? <UiIcon name="check" /> : <UiIcon name="alert" />}</span>
                   <span>{verifyResult.match ? t("Identity Verified - Correct Patient Match!", "شناخت درست ہے - مریض کا صحیح میچ!") : t("Discrepancy Detected - Scanned Patient Does Not Match!", "شناخت میں فرق - اسکین شدہ مریض مماثل نہیں ہے!")}</span>
                 </div>
 

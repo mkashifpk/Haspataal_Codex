@@ -15,11 +15,14 @@ test('Quality PDFs admit only documented paths and canonical date queries',()=>{
   assert(!allowed('/consent-policy/pdf?scope=all'));
   assert(allowed('/incidents/8/adr-report/pdf'));
   assert(allowed('/blood/reactions/17/pdf'));
-  for (const p of ['/tariff/pricing-policy/pdf', '/tariff/pdf', '/medication-safety/policy/pdf']) {
+  for (const p of ['/tariff/pricing-policy/pdf', '/tariff/pdf', '/medication-safety/policy/pdf', '/medication-safety/high-alert-list/pdf', '/pharmacy/storage-checks/register/pdf']) {
     assert(allowed(p));
     assert(!allowed(p + '?scope=all'));
     assert(!allowed(p + '/extra'));
   }
+  assert(allowed('/pharmacy/storage-checks/register/pdf?date_from=2026-12-01&date_to=2026-12-20'));
+  assert(allowed('/pharmacy/storage-checks/register/pdf?date_from=2026-12-01'));
+  assert(allowed('/pharmacy/storage-checks/register/pdf?date_to=2026-12-20'));
   assert(allowed('/quality/record-reviews/2/report/pdf'));
   assert(allowed('/committee-meetings/1/pdf'));
   assert(!allowed('/committee-meetings/01/pdf'));

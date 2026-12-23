@@ -1,4 +1,5 @@
-import { useEffect, useState, useCallback, useMemo } from "react";
+import { UiIcon } from "../UiIcon";
+import { useEffect, useId, useRef, useState, useCallback, useMemo } from "react";
 import { api, ApiError } from "../bridge";
 import {
   Details,
@@ -32,9 +33,11 @@ export function MedicationOrdersDoctor({
   connected,
   stream,
   timeZone,
+  availableScreens,
   initialPrescriptionId,
   onRoute,
 }: MedicationOrdersDoctorProps) {
+  const formUid = useId();
   const can = (permission: string) => user.permissions.includes(permission);
   const canCreate = can("prescription.create");
   const canCancel = can("prescription.cancel");
@@ -70,6 +73,7 @@ export function MedicationOrdersDoctor({
   const [answerText, setAnswerText] = useState("");
   const [answerSubmitting, setAnswerSubmitting] = useState(false);
   const [answerError, setAnswerError] = useState<string | null>(null);
+  const [queryRxDetail, setQueryRxDetail] = useState<m.PrescriptionDetailOut | null>(null);
 
   // Stop Item Dialog State (for Changed queries or explicit stop)
   const [stopItemTarget, setStopItemTarget] = useState<{
@@ -137,25 +141,8 @@ export function MedicationOrdersDoctor({
     reload: reloadWorklist,
   } = useLoad(loadWorklist, [loadWorklist, refreshTick]);
 
-  // Realtime updates subscription
-  useEffect(() => {
-    if (!stream) return;
-    try {
-      const parts = stream.split(":");
-      const eventType = parts[0];
-      if (eventType === "medication.order.updated" || eventType === "notification.created") {
-        setRefreshTick((t) => t + 1);
-        if (detailPrescriptionId) {
-          fetchPrescriptionDetail(detailPrescriptionId);
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }, [stream, detailPrescriptionId]);
-
   // Fetch single prescription detail
-  const fetchPrescriptionDetail = async (rxId: number) => {
+  const fetchPrescriptionDetail = useCallback(async (rxId: number) => {
     setDetailPrescriptionId(rxId);
     setDetailLoading(true);
     setDetailError(null);
@@ -167,7 +154,50 @@ export function MedicationOrdersDoctor({
     } finally {
       setDetailLoading(false);
     }
-  };
+  }, []);
+
+  const detailIdRef = useRef<number | null>(detailPrescriptionId);
+  detailIdRef.current = detailPrescriptionId;
+  const queryRxIdRef = useRef<number | null>(queryTarget?.prescription_id ?? null);
+  queryRxIdRef.current = queryTarget?.prescription_id ?? null;
+
+  useEffect(() => {
+    if (!queryTarget?.prescription_id || !canView) {
+      setQueryRxDetail(null);
+      return;
+    }
+    let cancelled = false;
+    void m
+      .getPrescription(queryTarget.prescription_id)
+      .then((res) => {
+        if (!cancelled) setQueryRxDetail(res);
+      })
+      .catch(() => {
+        if (!cancelled) setQueryRxDetail(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [queryTarget?.query_id, queryTarget?.prescription_id, refreshTick, canView]);
+
+  useEffect(() => {
+    if (!window.terminal?.subscribe) return;
+    return window.terminal.subscribe((event: { event_type?: string }) => {
+      if (
+        event?.event_type === "medication.order.updated" ||
+        event?.event_type === "notification.created" ||
+        event?.event_type === "resync"
+      ) {
+        setRefreshTick((t) => t + 1);
+        if (detailIdRef.current) {
+          void fetchPrescriptionDetail(detailIdRef.current);
+        }
+        if (queryRxIdRef.current && canView) {
+          void m.getPrescription(queryRxIdRef.current).then(setQueryRxDetail).catch(() => {});
+        }
+      }
+    });
+  }, [fetchPrescriptionDetail, canView]);
 
   // Execute Countersign
   const handleExecuteCountersign = async () => {
@@ -209,19 +239,29 @@ export function MedicationOrdersDoctor({
     }
   };
 
+  const isQueriedItemStopped =
+    !!queryTarget?.prescription_item_id &&
+    (stoppedItemIds.has(queryTarget.prescription_item_id) ||
+      !!queryRxDetail?.items.some(
+        (it) =>
+          it.prescription_item_id === queryTarget.prescription_item_id &&
+          it.item_status === "Stopped"
+      ));
+
+  const canOpenEprescription =
+    !!onRoute && (!availableScreens || availableScreens.includes("eprescription"));
+
   // Execute Answer Query
   const handleExecuteAnswerQuery = async () => {
-    if (!queryTarget || !answerText.trim() || !canCreate) return;
+    if (!queryTarget || !answerText.trim() || !canCreate || answerSubmitting) return;
 
-    // Rule aac4a043c3 check
     if (answerOutcome === "Changed") {
       const itemId = queryTarget.prescription_item_id;
-      if (itemId && !stoppedItemIds.has(itemId)) {
-        // Warning: must stop line first
+      if (itemId && !isQueriedItemStopped) {
         setAnswerError(
           t(
-            "Rule: To answer 'Changed', the queried medication line must be stopped first. Please click 'Stop Queried Line' before submitting your answer.",
-            "قاعدہ: 'تبدیل شدہ' جواب کے لیے متعلقہ دوا کی سطر پہلے روکنا ضروری ہے۔ برائے مہربانی جواب جمع کرانے سے پہلے 'سطر روکیں' پر کلک کریں۔"
+            "To answer 'Changed', the queried medication line must be stopped first. Click 'Stop Queried Line Now' before submitting.",
+            "'تبدیل شدہ' جواب کے لیے متعلقہ دوا کی سطر پہلے روکنا ضروری ہے۔ جواب جمع کرانے سے پہلے 'متعلقہ دوا کی سطر ابھی روکیں' پر کلک کریں۔"
           )
         );
         return;
@@ -285,93 +325,85 @@ export function MedicationOrdersDoctor({
   }, [worklist, search]);
 
   return (
-    <section className="space-y-6 p-4 max-w-7xl mx-auto">
+    <section className="doctor-form-screen">
       {/* Header */}
-      <header className="border-b pb-4">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {t("Verbal orders to countersign and pharmacy queries", "زبانی احکامات کی توثیق اور فارمیسی کے سوالات")}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t(
-            "Countersign my verbal and telephone orders; answer the pharmacist's queries on my orders.",
-            "اپنے زبانی اور ٹیلی فونک احکامات کی توثیق کریں اور فارماسسٹ کے سوالات کے جوابات دیں۔"
-          )}
-        </p>
+      <header className="section-heading">
+        <div>
+          <h1>
+            {t("Verbal orders to countersign and pharmacy queries", "زبانی احکامات کی توثیق اور فارمیسی کے سوالات")}
+          </h1>
+          <p className="muted">
+            {t(
+              "Countersign my verbal and telephone orders; answer the pharmacist's queries on my orders.",
+              "اپنے زبانی اور ٹیلی فونک احکامات کی توثیق کریں اور فارماسسٹ کے سوالات کے جوابات دیں۔"
+            )}
+          </p>
+        </div>
+        {canOpenEprescription && (
+          <button
+            type="button"
+            data-help="medication.doctor.detail"
+            onClick={() => onRoute("eprescription")}
+          >
+            {t("Open E-prescription", "ای نسخہ کھولیں")}
+          </button>
+        )}
       </header>
 
-      {/* Navigation Tabs and Global Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-muted/40 p-3 rounded-lg border">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="panel stack">
+        <div className="toolbar tabs" role="tablist" aria-label={t("Medication order views", "دوا کے احکامات کے حصے")}>
           <button
             type="button"
             data-help="medication.doctor.verbal"
-            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-              tab === "verbal" ? "bg-primary text-primary-foreground shadow" : "bg-background hover:bg-muted"
-            }`}
+            aria-pressed={tab === "verbal"}
+            className={tab === "verbal" ? "primary" : ""}
             onClick={() => setTab("verbal")}
           >
             {t("Verbal Orders", "زبانی احکامات")}
-            {verbalOrders && (
-              <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-primary-foreground/20">
-                {verbalOrders.length}
-              </span>
-            )}
+            {verbalOrders && <span className="badge">{verbalOrders.length}</span>}
           </button>
 
           <button
             type="button"
             data-help="medication.doctor.queries"
-            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-              tab === "queries" ? "bg-primary text-primary-foreground shadow" : "bg-background hover:bg-muted"
-            }`}
+            aria-pressed={tab === "queries"}
+            className={tab === "queries" ? "primary" : ""}
             onClick={() => setTab("queries")}
           >
             {t("Pharmacy Queries", "فارمیسی سوالات")}
-            {queries && (
-              <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-primary-foreground/20">
-                {queries.length}
-              </span>
-            )}
+            {queries && <span className="badge">{queries.length}</span>}
           </button>
 
           <button
             type="button"
             data-help="medication.doctor.worklist"
-            className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-              tab === "worklist" ? "bg-primary text-primary-foreground shadow" : "bg-background hover:bg-muted"
-            }`}
+            aria-pressed={tab === "worklist"}
+            className={tab === "worklist" ? "primary" : ""}
             onClick={() => setTab("worklist")}
           >
             {t("Safety Worklist", "حفاظتی فہرست")}
-            {worklist && (
-              <span className="ml-2 px-1.5 py-0.5 text-xs rounded-full bg-primary-foreground/20">
-                {worklist.length}
-              </span>
-            )}
+            {worklist && <span className="badge">{worklist.length}</span>}
           </button>
         </div>
 
-        {/* Filters */}
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+        <div className="toolbar">
+          <label className="check">
             <input
               type="checkbox"
               data-help="medication.doctor.worklist"
               checked={mineOnly}
               onChange={(e) => setMineOnly(e.target.checked)}
-              className="rounded border-gray-300"
             />
             {t("My orders only", "صرف میرے احکام")}
           </label>
 
           {tab === "verbal" && (
-            <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+            <label className="check">
               <input
                 type="checkbox"
                 data-help="medication.doctor.verbal"
                 checked={pendingOnly}
                 onChange={(e) => setPendingOnly(e.target.checked)}
-                className="rounded border-gray-300"
               />
               {t("Pending countersign only", "صرف زیر التواء توثیق")}
             </label>
@@ -379,10 +411,10 @@ export function MedicationOrdersDoctor({
 
           {tab === "queries" && (
             <select
+              aria-label={t("Query status filter", "سوال کی حالت فلٹر")}
               data-help="medication.doctor.queries"
               value={queryStatus}
               onChange={(e) => setQueryStatus(e.target.value as any)}
-              className="text-xs px-2 py-1.5 rounded border bg-background"
             >
               <option value="Open">{t("Open Queries", "کھلے سوالات")}</option>
               <option value="Answered">{t("Answered", "جواب شدہ")}</option>
@@ -393,18 +425,17 @@ export function MedicationOrdersDoctor({
 
           <input
             type="search"
+            aria-label={t("Filter by patient name, MRN, or prescription number", "نام، ایم آر این یا نسخہ نمبر سے تلاش کریں")}
             data-help="medication.doctor.worklist"
             placeholder={t("Filter by name, MRN, Rx...", "نام، ایم آر این یا نسخہ سے تلاش...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="text-xs px-2.5 py-1.5 rounded border bg-background w-48"
           />
 
           <button
             type="button"
             data-help="medication.doctor.worklist"
             onClick={() => setRefreshTick((t) => t + 1)}
-            className="text-xs px-3 py-1.5 rounded border bg-background hover:bg-muted"
           >
             {t("Refresh", "تازہ کریں")}
           </button>
@@ -429,31 +460,25 @@ export function MedicationOrdersDoctor({
               return (
                 <article
                   key={order.prescription_id}
-                  className={`border rounded-lg p-4 transition-shadow bg-card flex flex-col md:flex-row justify-between gap-4 ${
-                    isOverdue && !isCountersigned ? "border-red-500 bg-red-50/20 dark:bg-red-950/20" : ""
-                  }`}
+                  className="card"
+                  style={isOverdue && !isCountersigned ? { borderInlineStart: "4px solid var(--danger-ink)" } : undefined}
                 >
-                  <div className="space-y-2 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-base">{order.patient_name}</span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-muted font-mono">{order.mrn}</span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200">
-                        {order.prescription_number}
-                      </span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                        {order.order_mode}
-                      </span>
+                  <div className="stack">
+                    <div className="toolbar">
+                      <strong>{order.patient_name}</strong>
+                      <span className="badge"><bdi>{order.mrn}</bdi></span>
+                      <span className="badge badge-info"><bdi>{order.prescription_number}</bdi></span>
+                      <span className="badge badge-warning">{order.order_mode}</span>
 
-                      {/* Overdue indicator (Rule 15dd98f03c) */}
                       {isOverdue && !isCountersigned && (
-                        <span className="text-xs px-2 py-0.5 rounded bg-red-600 text-white font-medium flex items-center gap-1">
-                          ⚠️ {t("Overdue", "زائد المیعاد")}
+                        <span className="badge badge-critical">
+                          <UiIcon name="alert" /> {t("Overdue", "زائد المیعاد")}
                         </span>
                       )}
 
                       {isCountersigned && (
-                        <span className="text-xs px-2 py-0.5 rounded bg-emerald-600 text-white font-medium flex items-center gap-1">
-                          ✔️ {t("Countersigned", "توثیق شدہ")}
+                        <span className="badge badge-info">
+                          <UiIcon name="check" /> {t("Countersigned", "توثیق شدہ")}
                           {order.countersigned_late && ` (${t("Late", "تاخیر سے")})`}
                         </span>
                       )}
@@ -498,13 +523,13 @@ export function MedicationOrdersDoctor({
                     {!isCountersigned && canCreate && (
                       <button
                         type="button"
+                        className="primary"
                         data-help="medication.doctor.countersign"
                         onClick={() => {
                           setCountersignTarget(order);
                           setReadbackConfirmed(false);
                           setCountersignError(null);
                         }}
-                        className="px-4 py-2 text-sm font-semibold rounded bg-emerald-600 hover:bg-emerald-700 text-white shadow"
                       >
                         {t("Read Back & Countersign", "دہرا کر تصدیق کریں")}
                       </button>
@@ -514,7 +539,6 @@ export function MedicationOrdersDoctor({
                       type="button"
                       data-help="medication.doctor.detail"
                       onClick={() => fetchPrescriptionDetail(order.prescription_id)}
-                      className="px-3 py-1.5 text-xs font-medium rounded border bg-background hover:bg-muted"
                     >
                       {t("View Prescription", "نسخہ دیکھیں")}
                     </button>
@@ -540,32 +564,27 @@ export function MedicationOrdersDoctor({
               return (
                 <article
                   key={qRow.query_id}
-                  className={`border rounded-lg p-4 transition-shadow bg-card flex flex-col md:flex-row justify-between gap-4 ${
-                    isOpen ? "border-amber-500/80 bg-amber-50/15 dark:bg-amber-950/15" : ""
-                  }`}
+                  className="card"
+                  style={isOpen ? { borderInlineStart: "4px solid var(--warning-ink)" } : undefined}
                 >
-                  <div className="space-y-2 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold text-base">{qRow.patient_name}</span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-muted font-mono">{qRow.mrn}</span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200">
-                        {qRow.prescription_number}
-                      </span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200 font-medium">
-                        {qRow.reason}
-                      </span>
+                  <div className="stack">
+                    <div className="toolbar">
+                      <strong>{qRow.patient_name}</strong>
+                      <span className="badge"><bdi>{qRow.mrn}</bdi></span>
+                      <span className="badge badge-info"><bdi>{qRow.prescription_number}</bdi></span>
+                      <span className="badge badge-info">{qRow.reason}</span>
 
                       <span
-                        className={`text-xs px-2 py-0.5 rounded font-medium ${
+                        className={`badge ${
                           isOpen
-                            ? "bg-amber-600 text-white"
+                            ? "badge-warning"
                             : qRow.status === "Answered"
-                            ? "bg-emerald-600 text-white"
-                            : "bg-gray-500 text-white"
+                            ? "badge-info"
+                            : ""
                         }`}
                       >
-                        {qRow.status === "Open" && "⏳ "}
-                        {qRow.status === "Answered" && "✔️ "}
+                        {qRow.status === "Open" && <UiIcon name="clock" />}
+                        {qRow.status === "Answered" && <UiIcon name="check" />}
                         {qRow.status}
                       </span>
                     </div>
@@ -583,39 +602,32 @@ export function MedicationOrdersDoctor({
                       )}
                     </div>
 
-                    {/* Question */}
-                    <div className="bg-amber-100/40 dark:bg-amber-900/30 p-2.5 rounded border border-amber-200 dark:border-amber-800 text-sm">
-                      <p className="font-medium text-amber-900 dark:text-amber-200">
-                        "{qRow.question}"
-                      </p>
-                      <p className="text-xs text-amber-700 dark:text-amber-400 mt-1">
+                    <div className="notice">
+                      <p>"{qRow.question}"</p>
+                      <p className="fine">
                         {t("Raised by:", "سائل:")} {qRow.raised_by_name} (
                         {formatTime(qRow.raised_at)})
                       </p>
                     </div>
 
-                    {/* Answer if answered */}
                     {qRow.answer && (
-                      <div className="bg-emerald-50 dark:bg-emerald-950/40 p-2.5 rounded border border-emerald-200 dark:border-emerald-800 text-sm">
-                        <div className="flex items-center gap-2 font-semibold text-emerald-800 dark:text-emerald-300">
-                          <span>{t("Outcome:", "نتیجہ:")}</span>
-                          <span className="underline">{qRow.outcome}</span>
-                        </div>
-                        <p className="mt-1 text-emerald-900 dark:text-emerald-200">{qRow.answer}</p>
+                      <div className="panel">
+                        <p>
+                          <strong>{t("Outcome:", "نتیجہ:")}</strong> {qRow.outcome}
+                        </p>
+                        <p>{qRow.answer}</p>
                         {qRow.answer_stamp && (
-                          <p className="text-xs text-emerald-700 dark:text-emerald-400 mt-1">
-                            {qRow.answer_stamp.text}
-                          </p>
+                          <p className="fine muted">{qRow.answer_stamp.text}</p>
                         )}
                       </div>
                     )}
                   </div>
 
-                  {/* Actions */}
-                  <div className="flex md:flex-col justify-end gap-2 self-center md:self-start">
+                  <div className="toolbar">
                     {isOpen && canCreate && (
                       <button
                         type="button"
+                        className="primary"
                         data-help="medication.doctor.answer"
                         onClick={() => {
                           setQueryTarget(qRow);
@@ -623,7 +635,6 @@ export function MedicationOrdersDoctor({
                           setAnswerText("");
                           setAnswerError(null);
                         }}
-                        className="px-4 py-2 text-sm font-semibold rounded bg-primary text-primary-foreground hover:bg-primary/90 shadow"
                       >
                         {t("Answer Query", "سوال کا جواب دیں")}
                       </button>
@@ -633,7 +644,6 @@ export function MedicationOrdersDoctor({
                       type="button"
                       data-help="medication.doctor.detail"
                       onClick={() => fetchPrescriptionDetail(qRow.prescription_id)}
-                      className="px-3 py-1.5 text-xs font-medium rounded border bg-background hover:bg-muted"
                     >
                       {t("View Prescription", "نسخہ دیکھیں")}
                     </button>
@@ -656,35 +666,33 @@ export function MedicationOrdersDoctor({
             {filteredWorklist.map((item, idx) => (
               <article
                 key={idx}
-                className={`border rounded-lg p-3 bg-card flex items-center justify-between gap-4 ${
-                  item.is_overdue ? "border-red-500 bg-red-50/20 dark:bg-red-950/20" : ""
-                }`}
+                className="card"
+                style={item.is_overdue ? { borderInlineStart: "4px solid var(--danger-ink)" } : undefined}
               >
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-sm">{item.title}</span>
-                    <span className="text-xs px-2 py-0.5 rounded bg-muted">{item.kind}</span>
+                  <div className="toolbar">
+                    <strong>{item.title}</strong>
+                    <span className="badge">{item.kind}</span>
                     {item.is_overdue && (
-                      <span className="text-xs px-2 py-0.5 rounded bg-red-600 text-white font-medium">
-                        ⚠️ {t("Overdue", "زائد المیعاد")}
+                      <span className="badge badge-critical">
+                        <UiIcon name="alert" /> {t("Overdue", "زائد المیعاد")}
                       </span>
                     )}
                   </div>
-                  {item.detail && <p className="text-xs text-muted-foreground mt-0.5">{item.detail}</p>}
+                  {item.detail && <p className="fine muted">{item.detail}</p>}
                   {item.patient_name && (
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {item.patient_name} ({item.mrn}) | Ward: {item.ward_name || "N/A"}, Bed: {item.bed_label || "N/A"}
+                    <p className="fine muted">
+                      {item.patient_name} (<bdi>{item.mrn}</bdi>) · Ward: {item.ward_name || "N/A"} · Bed: {item.bed_label || "N/A"}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="toolbar">
                   {item.prescription_id && (
                     <button
                       type="button"
                       data-help="medication.doctor.detail"
                       onClick={() => fetchPrescriptionDetail(item.prescription_id!)}
-                      className="px-3 py-1.5 text-xs font-medium rounded border bg-background hover:bg-muted"
                     >
                       {t("Inspect Rx", "نسخہ چیک کریں")}
                     </button>
@@ -730,17 +738,15 @@ export function MedicationOrdersDoctor({
               </ul>
             </div>
 
-            {/* Read-back confirmation checkbox */}
-            <div className="border p-3 rounded bg-amber-50/50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-800">
-              <label className="flex items-start gap-2.5 cursor-pointer text-sm">
+            <div className="notice">
+              <label className="check">
                 <input
                   type="checkbox"
                   data-help="medication.doctor.countersign"
                   checked={readbackConfirmed}
                   onChange={(e) => setReadbackConfirmed(e.target.checked)}
-                  className="mt-1 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
                 />
-                <span className="font-medium text-amber-950 dark:text-amber-100">
+                <span>
                   {t(
                     "I confirm that this verbal/telephone order was read back accurately and I verify that the medicine, dose, route, and frequency match my instructions.",
                     "میں تصدیق کرتا ہوں کہ یہ زبانی/ٹیلی فونک حکم مجھے بالکل درست پڑھ کر سنایا گیا تھا اور ادویات، مقدار، راستہ اور تکرار میری ہدایات کے عین مطابق ہیں۔"
@@ -751,22 +757,21 @@ export function MedicationOrdersDoctor({
 
             {countersignError && <ErrorBox error={new Error(countersignError)} />}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="modal-actions">
               <button
                 type="button"
                 data-help="medication.doctor.countersign"
                 onClick={() => setCountersignTarget(null)}
-                className="px-4 py-2 text-sm rounded border bg-background hover:bg-muted"
                 disabled={countersignSubmitting}
               >
                 {t("Cancel", "منسوخ")}
               </button>
               <button
                 type="button"
+                className="primary"
                 data-help="medication.doctor.countersign"
                 onClick={handleExecuteCountersign}
                 disabled={!readbackConfirmed || countersignSubmitting}
-                className="px-4 py-2 text-sm font-semibold rounded bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
               >
                 {countersignSubmitting ? t("Submitting...", "جمع ہو رہا ہے...") : t("Confirm Countersignature", "توثیق کی تصدیق کریں")}
               </button>
@@ -795,11 +800,10 @@ export function MedicationOrdersDoctor({
               </p>
             </div>
 
-            {/* Outcome choices */}
-            <div className="space-y-2">
-              <label className="text-sm font-semibold block">{t("Answer Outcome:", "جواب کا نتیجہ:")}</label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="flex items-center gap-2 p-2.5 rounded border cursor-pointer hover:bg-muted/50">
+            <fieldset className="stack">
+              <legend>{t("Answer Outcome:", "جواب کا نتیجہ:")}</legend>
+              <div className="split">
+                <label className="check card">
                   <input
                     type="radio"
                     data-help="medication.doctor.answer"
@@ -808,13 +812,14 @@ export function MedicationOrdersDoctor({
                     checked={answerOutcome === "ConfirmedAsWritten"}
                     onChange={() => setAnswerOutcome("ConfirmedAsWritten")}
                   />
-                  <div>
-                    <p className="text-sm font-medium">{t("Confirmed As Written", "جیسا لکھا ہے درست ہے")}</p>
-                    <p className="text-xs text-muted-foreground">{t("Order stands unchanged", "حکم برقرار رہے گا")}</p>
-                  </div>
+                  <span>
+                    <strong>{t("Confirmed As Written", "جیسا لکھا ہے درست ہے")}</strong>
+                    <br />
+                    <small className="muted">{t("Order stands unchanged", "حکم برقرار رہے گا")}</small>
+                  </span>
                 </label>
 
-                <label className="flex items-center gap-2 p-2.5 rounded border cursor-pointer hover:bg-muted/50">
+                <label className="check card">
                   <input
                     type="radio"
                     data-help="medication.doctor.answer"
@@ -823,32 +828,35 @@ export function MedicationOrdersDoctor({
                     checked={answerOutcome === "Changed"}
                     onChange={() => setAnswerOutcome("Changed")}
                   />
-                  <div>
-                    <p className="text-sm font-medium">{t("Changed", "تبدیل شدہ")}</p>
-                    <p className="text-xs text-muted-foreground">
+                  <span>
+                    <strong>{t("Changed", "تبدیل شدہ")}</strong>
+                    <br />
+                    <small className="muted">
                       {t("Stop line & prescribe replacement", "سطر روکیں اور متبادل دیں")}
-                    </p>
-                  </div>
+                    </small>
+                  </span>
                 </label>
               </div>
-            </div>
+            </fieldset>
 
-            {/* If Changed: Stop line rule enforcement */}
             {answerOutcome === "Changed" && queryTarget.prescription_item_id && (
-              <div className="border border-amber-300 bg-amber-50/50 dark:bg-amber-950/20 p-3 rounded text-xs space-y-2">
-                <p className="font-semibold text-amber-900 dark:text-amber-200">
-                  {t(
-                    "Rule: To answer 'Changed', the queried medication line must be stopped first.",
-                    "قاعدہ: 'تبدیل شدہ' کے انتخاب کی صورت میں دوا کی سطر پہلے روکنا ضروری ہے۔"
-                  )}
+              <div className="notice stack">
+                <p>
+                  <strong>
+                    {t(
+                      "To answer 'Changed', the queried medication line must be stopped first.",
+                      "'تبدیل شدہ' کے انتخاب کی صورت میں دوا کی سطر پہلے روکنا ضروری ہے۔"
+                    )}
+                  </strong>
                 </p>
-                {stoppedItemIds.has(queryTarget.prescription_item_id) ? (
-                  <p className="text-emerald-700 dark:text-emerald-400 font-medium">
-                    ✔️ {t("Queried line is stopped. You can now submit your answer.", "دوا کی سطر روک دی گئی ہے۔ اب آپ جواب جمع کر سکتے ہیں۔")}
+                {isQueriedItemStopped ? (
+                  <p>
+                    <UiIcon name="check" /> {t("Queried line is stopped. You can now submit your answer.", "دوا کی سطر روک دی گئی ہے۔ اب آپ جواب جمع کر سکتے ہیں۔")}
                   </p>
                 ) : (
                   <button
                     type="button"
+                    className="btn-danger"
                     data-help="medication.doctor.stop"
                     onClick={() =>
                       setStopItemTarget({
@@ -857,20 +865,32 @@ export function MedicationOrdersDoctor({
                         drugName: queryTarget.drug_name || "Queried item",
                       })
                     }
-                    className="px-3 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white font-medium text-xs"
                   >
                     {t("Stop Queried Line Now", "متعلقہ دوا کی سطر ابھی روکیں")}
+                  </button>
+                )}
+                {canOpenEprescription && (
+                  <button
+                    type="button"
+                    data-help="medication.doctor.answer"
+                    onClick={() => {
+                      const ticketId = queryRxDetail?.ticket_id ?? undefined;
+                      setQueryTarget(null);
+                      onRoute("eprescription", ticketId);
+                    }}
+                  >
+                    {t("Open E-prescription", "ای نسخہ کھولیں")}
                   </button>
                 )}
               </div>
             )}
 
-            {/* Answer Text input */}
-            <div className="space-y-1">
-              <label className="text-sm font-semibold block">
+            <div className="field">
+              <label htmlFor={`${formUid}-query-answer`}>
                 {t("Doctor's Explanation / Answer:", "ڈاکٹر کی وضاحت / جواب:")}
               </label>
               <textarea
+                id={`${formUid}-query-answer`}
                 data-help="medication.doctor.answer"
                 rows={3}
                 placeholder={t(
@@ -879,9 +899,8 @@ export function MedicationOrdersDoctor({
                 )}
                 value={answerText}
                 onChange={(e) => setAnswerText(e.target.value)}
-                className="w-full text-sm p-2 rounded border bg-background"
               />
-              <p className="text-xs text-muted-foreground">
+              <p className="fine muted">
                 {t(
                   "Your PMDC stamp and timestamp will be attached to this official answer.",
                   "اس سرکاری جواب کے ساتھ آپ کا پی ایم ڈی سی مہر اور وقت درج کیا جائے گا۔"
@@ -891,22 +910,21 @@ export function MedicationOrdersDoctor({
 
             {answerError && <ErrorBox error={new Error(answerError)} />}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="modal-actions">
               <button
                 type="button"
                 data-help="medication.doctor.answer"
                 onClick={() => setQueryTarget(null)}
-                className="px-4 py-2 text-sm rounded border bg-background hover:bg-muted"
                 disabled={answerSubmitting}
               >
                 {t("Cancel", "منسوخ")}
               </button>
               <button
                 type="button"
+                className="primary"
                 data-help="medication.doctor.answer"
                 onClick={handleExecuteAnswerQuery}
                 disabled={!answerText.trim() || answerSubmitting}
-                className="px-4 py-2 text-sm font-semibold rounded bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
               >
                 {answerSubmitting ? t("Submitting...", "جمع ہو رہا ہے...") : t("Submit Answer", "جواب جمع کریں")}
               </button>
@@ -927,36 +945,35 @@ export function MedicationOrdersDoctor({
               <strong className="text-red-600">{stopItemTarget.drugName}</strong>
             </p>
 
-            <div className="space-y-1">
-              <label className="text-sm font-semibold block">{t("Reason for stopping:", "روکنے کی وجہ:")}</label>
+            <div className="field">
+              <label htmlFor={`${formUid}-stop-reason`}>{t("Reason for stopping:", "روکنے کی وجہ:")}</label>
               <input
+                id={`${formUid}-stop-reason`}
                 type="text"
                 data-help="medication.doctor.stop"
                 placeholder={t("e.g. Ineffective, Changed by query, Adverse effect...", "مثلاً: غیر مؤثر، سوال پر تبدیلی، الرجی...")}
                 value={stopReason}
                 onChange={(e) => setStopReason(e.target.value)}
-                className="w-full text-sm p-2 rounded border bg-background"
               />
             </div>
 
             {stopError && <ErrorBox error={new Error(stopError)} />}
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="modal-actions">
               <button
                 type="button"
                 data-help="medication.doctor.stop"
                 onClick={() => setStopItemTarget(null)}
-                className="px-4 py-2 text-sm rounded border bg-background hover:bg-muted"
                 disabled={stopSubmitting}
               >
                 {t("Cancel", "منسوخ")}
               </button>
               <button
                 type="button"
+                className="btn-danger"
                 data-help="medication.doctor.stop"
                 onClick={handleExecuteStopItem}
                 disabled={!stopReason.trim() || stopSubmitting}
-                className="px-4 py-2 text-sm font-semibold rounded bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
               >
                 {stopSubmitting ? t("Stopping...", "روکا جا رہا ہے...") : t("Confirm Stop Line", "سطر روکنے کی تصدیق کریں")}
               </button>
@@ -1011,7 +1028,7 @@ export function MedicationOrdersDoctor({
                           </p>
                           {item.item_status === "Stopped" && (
                             <p className="text-xs text-red-600 font-semibold mt-0.5">
-                              🛑 Stopped: {item.stop_reason}
+                              <UiIcon name="stop" /> Stopped: {item.stop_reason}
                             </p>
                           )}
                         </div>
@@ -1019,6 +1036,7 @@ export function MedicationOrdersDoctor({
                         {item.item_status !== "Stopped" && canCancel && (
                           <button
                             type="button"
+                            className="btn-danger btn-sm"
                             data-help="medication.doctor.stop"
                             onClick={() =>
                               setStopItemTarget({
@@ -1027,7 +1045,6 @@ export function MedicationOrdersDoctor({
                                 drugName: item.drug_name || "Prescribed drug",
                               })
                             }
-                            className="px-2.5 py-1 text-xs rounded border border-red-300 text-red-600 hover:bg-red-50"
                           >
                             {t("Stop Line", "سطر روکیں")}
                           </button>
@@ -1037,12 +1054,24 @@ export function MedicationOrdersDoctor({
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-2">
+                <div className="modal-actions">
+                  {canOpenEprescription && (
+                    <button
+                      type="button"
+                      data-help="medication.doctor.detail"
+                      onClick={() => {
+                        const ticketId = detailData.ticket_id ?? undefined;
+                        setDetailPrescriptionId(null);
+                        onRoute("eprescription", ticketId);
+                      }}
+                    >
+                      {t("Open E-prescription", "ای نسخہ کھولیں")}
+                    </button>
+                  )}
                   <button
                     type="button"
                     data-help="medication.doctor.detail"
                     onClick={() => setDetailPrescriptionId(null)}
-                    className="px-4 py-2 text-sm rounded border bg-background hover:bg-muted"
                   >
                     {t("Close", "بند کریں")}
                   </button>

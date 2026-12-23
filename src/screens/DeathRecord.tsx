@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import {ConsentScanUpload} from "./ConsentScanUpload";
 import {DirectoryPicker} from "../DirectoryPicker";
 import React, { useEffect, useState, useMemo,useRef } from "react";
@@ -427,7 +428,7 @@ export function DeathRecord({
       {/* Retiring / Service View Banner (rule:81b46f9cf6) */}
       {view.banner && (
         <div className="alert alert-warning d-flex align-items-center mb-3" role="alert">
-          <span className="me-2" style={{ fontSize: "1.2rem" }}>⚠️</span>
+          <span className="me-2" style={{ fontSize: "1.2rem" }}><UiIcon name="alert" /></span>
           <div>{t(view.banner, "اس سروس کے تحت نئے ریکارڈ بند ہیں؛ موجودہ ریکارڈز کی تکمیل جاری ہے۔")}</div>
         </div>
       )}
@@ -462,7 +463,7 @@ export function DeathRecord({
               onClick={() => reloadRegister()}
               data-help="death_record.btn_refresh"
             >
-              🔄 {t("Refresh", "تازہ کریں")}
+              <UiIcon name="refresh" /> {t("Refresh", "تازہ کریں")}
             </button>
             {view.canRecordNew && canRecord && (
               <button
@@ -705,7 +706,7 @@ export function DeathRecord({
                     disabled={loadingPrint}
                     data-help="death_record.btn_print"
                   >
-                    🖨️ {t("Print Certificate (A4)", "سرٹیفکیٹ پرنٹ کریں")}
+                    <UiIcon name="printer" /> {t("Print Certificate (A4)", "سرٹیفکیٹ پرنٹ کریں")}
                   </button>
                   <button
                     type="button"
@@ -721,7 +722,7 @@ export function DeathRecord({
                 {/* Medico-Legal Hazard Banner (rule:0cf8a9f905) */}
                 {detailData.death.mlc_number && (
                   <div className="alert alert-danger d-flex align-items-center mb-3 fw-bold" role="alert">
-                    <span className="me-2" style={{ fontSize: "1.4rem" }}>⚖️</span>
+                    <span className="me-2" style={{ fontSize: "1.4rem" }}><UiIcon name="clipboard" /></span>
                     <div>
                       {t(
                         `MEDICO-LEGAL DEATH (${detailData.death.mlc_number}): A medico-legal death has a post-mortem ordered by the police, not a clinical autopsy.`,
@@ -777,7 +778,7 @@ export function DeathRecord({
                   <div className="card bg-info bg-opacity-10 border-info mb-3">
                     <div className="card-body p-2">
                       <small className="fw-bold text-dark d-block mb-1">
-                        💡 {t("Suggested Conditions from Inpatient/Visit Charts (Click to assign to line)", "مریض کے حالیہ علاج سے تجویز کردہ تشخیص (لائن میں شامل کرنے کے لیے کلک کریں)")}:
+                        <UiIcon name="light" /> {t("Suggested Conditions from Inpatient/Visit Charts (Click to assign to line)", "مریض کے حالیہ علاج سے تجویز کردہ تشخیص (لائن میں شامل کرنے کے لیے کلک کریں)")}:
                       </small>
                       <div className="d-flex flex-wrap gap-1">
                         {detailData.suggested.conditions.map((cond, idx) => (
@@ -864,7 +865,7 @@ export function DeathRecord({
                                 onClick={() => setIcdPickerTarget("a")}
                                 data-help="death_record.btn_pick_icd_a"
                               >
-                                🔍 {t("Pick", "منتخب")}
+                                <UiIcon name="search" /> {t("Pick", "منتخب")}
                               </button>
                             )}
                           </div>
@@ -920,7 +921,7 @@ export function DeathRecord({
                                 onClick={() => setIcdPickerTarget("b")}
                                 data-help="death_record.btn_pick_icd_b"
                               >
-                                🔍 {t("Pick", "منتخب")}
+                                <UiIcon name="search" /> {t("Pick", "منتخب")}
                               </button>
                             )}
                           </div>
@@ -976,7 +977,7 @@ export function DeathRecord({
                                 onClick={() => setIcdPickerTarget("c")}
                                 data-help="death_record.btn_pick_icd_c"
                               >
-                                🔍 {t("Pick", "منتخب")}
+                                <UiIcon name="search" /> {t("Pick", "منتخب")}
                               </button>
                             )}
                           </div>
@@ -1032,7 +1033,7 @@ export function DeathRecord({
                                 onClick={() => setIcdPickerTarget("d")}
                                 data-help="death_record.btn_pick_icd_d"
                               >
-                                🔍 {t("Pick", "منتخب")}
+                                <UiIcon name="search" /> {t("Pick", "منتخب")}
                               </button>
                             )}
                           </div>
@@ -1305,7 +1306,7 @@ export function DeathRecord({
                     <div className="d-flex justify-content-between align-items-center">
                       <div>
                         <h6 className="fw-bold text-success mb-1">
-                          ✓ {t("Certified Cause of Death", "مصدقہ سبب وفات")}
+                          <UiIcon name="check" /> {t("Certified Cause of Death", "مصدقہ سبب وفات")}
                         </h6>
                         <div className="small">
                           <strong>{t("Certified by", "مصدقہ معالج")}:</strong> {detailData.death.certifier_name} ({detailData.death.certifier_license || "PMDC Registered"})
@@ -1325,7 +1326,7 @@ export function DeathRecord({
                           }}
                           data-help="death_record.btn_open_correction"
                         >
-                          ✏️ {t("Add Correction", "درستگی کا اندراج کریں")}
+                          <UiIcon name="edit" /> {t("Add Correction", "درستگی کا اندراج کریں")}
                         </button>
                       )}
                     </div>
@@ -1373,7 +1374,7 @@ export function DeathRecord({
                         disabled={write.busy}
                         data-help="death_record.btn_save_draft"
                       >
-                        💾 {t("Save Draft", "مسودہ محفوظ کریں")}
+                        <UiIcon name="save" /> {t("Save Draft", "مسودہ محفوظ کریں")}
                       </button>
                       {canRecord && (
                         <button
@@ -1383,7 +1384,7 @@ export function DeathRecord({
                           disabled={write.busy}
                           data-help="death_record.btn_certify"
                         >
-                          ✓ {t("Certify Cause of Death", "سبب وفات کی باضابطہ تصدیق کریں")}
+                          <UiIcon name="check" /> {t("Certify Cause of Death", "سبب وفات کی باضابطہ تصدیق کریں")}
                         </button>
                       )}
                     </div>
@@ -1450,7 +1451,7 @@ export function DeathRecord({
                                     data-help="death_record.btn_open_autopsy_rep"
                                     disabled={detailLoading||!!detailError||detailData.death.death_id!==selectedDeathId||write.blocked||!connected||!view.canRequestAutopsy||detailData.autopsy.status!=='Authorized'}
                                   >
-                                    📝 {t("Record Autopsy Report", "آٹوپسی رپورٹ درج کریں")}
+                                    <UiIcon name="edit" /> {t("Record Autopsy Report", "آٹوپسی رپورٹ درج کریں")}
                                   </button>
                                   <button
                                     type="button"
@@ -2079,7 +2080,7 @@ export function DeathRecord({
                   onClick={() => window.print()}
                   data-help="death_record.btn_print_action"
                 >
-                  🖨️ {t("Print / Save as PDF", "پرنٹ کریں / پی ڈی ایف محفوظ کریں")}
+                  <UiIcon name="printer" /> {t("Print / Save as PDF", "پرنٹ کریں / پی ڈی ایف محفوظ کریں")}
                 </button>
               </div>
             </div>

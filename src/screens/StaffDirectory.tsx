@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 /**
  * Screen 145: staff_directory
  * "Staff directory & records"
@@ -522,7 +524,7 @@ export const StaffDirectory: React.FC<StaffDirectoryProps> = ({
                 data-help="staff_directory.org_chart.expand_toggle"
                 title={isExpanded ? "Collapse branch" : "Expand branch"}
               >
-                {isExpanded ? "▼" : "▶"}
+                {isExpanded ? <UiIcon name="chevronDown" /> : <UiIcon name="play" />}
               </button>
             )}
             {!hasChildren && <span className="text-muted ms-3">•</span>}
@@ -634,7 +636,7 @@ export const StaffDirectory: React.FC<StaffDirectoryProps> = ({
           {/* Search & Filter Toolbar */}
           <div className="card shadow-sm mb-3">
             <div className="card-body p-3">
-              <div className="row g-2 align-items-end">
+              <div className="row staff-directory-filters align-items-end">
                 <div className="col-12 col-md-4">
                   <label htmlFor="staffSearchInput" className="form-label small fw-bold mb-1">
                     Search Name / CNIC / Emp # / Mobile
@@ -897,12 +899,12 @@ export const StaffDirectory: React.FC<StaffDirectoryProps> = ({
       {/* MODAL 1: FULL EMPLOYEE PROFILE DRAWER / MODAL                  */}
       {/* ============================================================== */}
       {selectedEmployeeId && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="StaffDirectory-dialog-title-1" onClose={closeProfileModal}>
           <div className="modal-dialog modal-xl modal-dialog-scrollable">
             <div className="modal-content" data-help="staff_directory.profile_modal">
               <div className="modal-header bg-light">
                 <div>
-                  <h5 className="modal-title mb-0">
+                  <h5 id="StaffDirectory-dialog-title-1" className="modal-title mb-0">
                     {employeeDetail?.full_name || `Employee #${selectedEmployeeId}`}
                     {employeeDetail && (
                       <span className="ms-2 font-monospace fs-6 text-muted">
@@ -1307,19 +1309,19 @@ export const StaffDirectory: React.FC<StaffDirectoryProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ============================================================== */}
       {/* MODAL 2: STATUS CHANGE ACTION MODAL                            */}
       {/* ============================================================== */}
       {statusModalEmployee && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="StaffDirectory-dialog-title-2" onClose={closeStatusModal} closable={!(submittingStatus)}>
           <div className="modal-dialog">
             <div className="modal-content" data-help="staff_directory.status_modal">
               <form onSubmit={handleStatusSubmit}>
                 <div className="modal-header bg-light">
-                  <h5 className="modal-title mb-0">
+                  <h5 id="StaffDirectory-dialog-title-2" className="modal-title mb-0">
                     Change Employment Status
                   </h5>
                   <button
@@ -1494,19 +1496,19 @@ export const StaffDirectory: React.FC<StaffDirectoryProps> = ({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ============================================================== */}
       {/* MODAL 3: ANNUAL LEAVE BALANCES MODAL                           */}
       {/* ============================================================== */}
       {leaveModalEmployee && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="StaffDirectory-dialog-title-3" onClose={closeLeaveModal} closable={!(submittingBalance)}>
           <div className="modal-dialog modal-lg">
             <div className="modal-content" data-help="staff_directory.leave_modal">
               <div className="modal-header bg-light">
                 <div>
-                  <h5 className="modal-title mb-0">Annual Leave Balances</h5>
+                  <h5 id="StaffDirectory-dialog-title-3" className="modal-title mb-0">Annual Leave Balances</h5>
                   <div className="text-muted small">
                     {leaveModalEmployee.full_name} ({leaveModalEmployee.emp_number})
                   </div>
@@ -1719,7 +1721,7 @@ export const StaffDirectory: React.FC<StaffDirectoryProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

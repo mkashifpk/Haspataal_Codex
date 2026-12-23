@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { LoadState, useLoad } from "../components";
 import { bilingual as t } from "../i18n";
 import {canReadDirectory} from "../DirectoryPicker";
@@ -602,7 +603,7 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
               className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold shadow-sm"
               data-help="ops_console.btn_open_clean_bed"
             >
-              ✓ Clean Bed
+              <UiIcon name="check" /> Clean Bed
             </button>
           )}
 
@@ -634,8 +635,8 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
             <strong>Error: </strong>
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-red-500 font-bold ml-4" data-help="ops_console.btn_dismiss_alert">
-            ✕
+          <button aria-label={t("Close", "بند کریں")} onClick={() => setError(null)} className="text-red-500 font-bold ml-4" data-help="ops_console.btn_dismiss_alert">
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -646,8 +647,8 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
             <strong>Success: </strong>
             <span>{successMessage}</span>
           </div>
-          <button onClick={() => setSuccessMessage(null)} className="text-emerald-500 font-bold ml-4" data-help="ops_console.btn_dismiss_alert">
-            ✕
+          <button aria-label={t("Close", "بند کریں")} onClick={() => setSuccessMessage(null)} className="text-emerald-500 font-bold ml-4" data-help="ops_console.btn_dismiss_alert">
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -663,7 +664,7 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
           }`}
           data-help="ops_console.tab_pane_work_orders"
         >
-          <span>🛠</span> Pane 1: Work Orders & Triage ({workOrders.length})
+          <span><UiIcon name="tool" /></span> Pane 1: Work Orders & Triage ({workOrders.length})
         </button>
 
         <button
@@ -675,7 +676,7 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
           }`}
           data-help="ops_console.tab_pane_assets_utilities"
         >
-          <span>🏢</span> Pane 2: Assets & Overhead Utilities
+          <span><UiIcon name="building" /></span> Pane 2: Assets & Overhead Utilities
         </button>
 
         <button
@@ -687,7 +688,7 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
           }`}
           data-help="ops_console.tab_pane_live_feed"
         >
-          <span>📡</span> Pane 3: Live Facility Feed & Staff Lookup
+          <span><UiIcon name="globe" /></span> Pane 3: Live Facility Feed & Staff Lookup
         </button>
       </div>
 
@@ -720,7 +721,7 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
                 data-help="ops_console.select_wo_priority"
               >
                 <option value="All">All Priorities</option>
-                <option value="Emergency">🚨 Emergency Only</option>
+                <option value="Emergency"><UiIcon name="siren" /> Emergency Only</option>
                 <option value="High">High</option>
                 <option value="Normal">Normal</option>
                 <option value="Low">Low</option>
@@ -786,7 +787,7 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
                           </span>
                         </td>
                         <td className="px-3 py-2.5 text-slate-700">
-                          {wo.vendor_name ? `🏢 ${wo.vendor_name}` : wo.assigned_employee_name ? `👤 ${wo.assigned_employee_name}` : "—"}
+                          {wo.vendor_name ? <><UiIcon name="building" /> {wo.vendor_name}</> : wo.assigned_employee_name ? <><UiIcon name="user" /> {wo.assigned_employee_name}</> : "—"}
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono">
                           {wo.final_cost ? `Rs. ${Number(wo.final_cost).toLocaleString()}` : wo.estimated_cost ? `~Rs. ${Number(wo.estimated_cost).toLocaleString()}` : "—"}
@@ -885,12 +886,12 @@ export const OpsConsole: React.FC<OpsConsoleProps> = ({
                     );
                   })()}
                 </div>
-                <button
+                <button aria-label={t("Close", "بند کریں")}
                   onClick={() => setSelectedWo(null)}
                   className="text-slate-400 hover:text-slate-600 font-bold"
                   data-help="ops_console.btn_close_wo_detail"
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
 

@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState } from "react";
 import {
   Empty,
@@ -249,7 +250,7 @@ export function WardTransfer({
     <section className="screen-container ward-transfer-screen">
       {/* Header */}
       <header className="screen-header">
-        <div className="header-title-row">
+        <div className="section-heading">
           <div>
             <h1>{t("Move a Patient to Another Bed or Ward", "مریض کو دوسرے بستر یا وارڈ میں منتقل کریں")}</h1>
             <p className="screen-subtitle">
@@ -296,13 +297,13 @@ export function WardTransfer({
         {realtimeNotice && (
           <div className="alert-banner alert-info dismissible" role="status">
             <span>{realtimeNotice}</span>
-            <button
+            <button aria-label={t("Close", "بند کریں")}
               type="button"
               data-help="ward_transfer.btn_dismiss_realtime"
               className="btn-link"
               onClick={() => setRealtimeNotice(null)}
             >
-              ✕
+              <UiIcon name="close" />
             </button>
           </div>
         )}
@@ -311,20 +312,20 @@ export function WardTransfer({
       {/* Admission Selection Bar */}
       <div className="card admission-selector-card">
         <form onSubmit={handleLoadAdmission} className="admission-selector-form">
-          <div className="form-group inline-group">
-            <label htmlFor="admission-id-input">
-              {t("Current ward and bed", "موجودہ وارڈ اور بستر")}
+          <div className="field-action-row">
+            <label className="field" htmlFor="admission-id-input">
+              <span>{t("Current ward and bed", "موجودہ وارڈ اور بستر")}</span>
+              <select id="admission-id-input" data-help="ward_transfer.search_admission"
+                value={admissionIdInput} onChange={e => setAdmissionIdInput(e.target.value)}
+                disabled={matrixLoad.loading || Boolean(matrixLoad.error)}>
+                <option value="">{t("Choose an occupied bed", "زیر استعمال بستر چنیں")}</option>
+                {occupiedBeds.map(bed => (
+                  <option key={bed.bed_id} value={bed.admission_id ?? ""}>
+                    {matrixData?.wards.find(ward => ward.ward_id === bed.ward_id)?.name} · {bed.label}
+                  </option>
+                ))}
+              </select>
             </label>
-            <select id="admission-id-input" className="input-field" data-help="ward_transfer.search_admission"
-              value={admissionIdInput} onChange={e => setAdmissionIdInput(e.target.value)}
-              disabled={matrixLoad.loading || Boolean(matrixLoad.error)}>
-              <option value="">{t("Choose an occupied bed", "زیر استعمال بستر چنیں")}</option>
-              {occupiedBeds.map(bed => (
-                <option key={bed.bed_id} value={bed.admission_id ?? ""}>
-                  {matrixData?.wards.find(ward => ward.ward_id === bed.ward_id)?.name} · {bed.label}
-                </option>
-              ))}
-            </select>
             <button
               type="submit"
               data-help="ward_transfer.search_btn"
@@ -387,10 +388,11 @@ export function WardTransfer({
       </div>
 
       {/* Tabs Navigation */}
-      <nav className="tabs-nav" aria-label="Ward Transfer Tabs">
+      <nav className="tabs-nav" aria-label={t("Ward transfer views", "وارڈ منتقلی کے منظر")}>
         <button
           type="button"
           data-help="ward_transfer.tab_transfer"
+          aria-pressed={activeTab === "transfer"}
           className={`tab-btn ${activeTab === "transfer" ? "active" : ""}`}
           onClick={() => setActiveTab("transfer")}
         >
@@ -399,6 +401,7 @@ export function WardTransfer({
         <button
           type="button"
           data-help="ward_transfer.tab_history"
+          aria-pressed={activeTab === "history"}
           className={`tab-btn ${activeTab === "history" ? "active" : ""}`}
           onClick={() => setActiveTab("history")}
         >
@@ -408,6 +411,7 @@ export function WardTransfer({
         <button
           type="button"
           data-help="ward_transfer.tab_matrix"
+          aria-pressed={activeTab === "matrix"}
           className={`tab-btn ${activeTab === "matrix" ? "active" : ""}`}
           onClick={() => setActiveTab("matrix")}
         >
@@ -529,7 +533,7 @@ export function WardTransfer({
                                   handleSelectBed(bed);
                                 }}
                               >
-                                {isSelected ? t("✓ Selected", "✓ منتخب شدہ") : t("Select Bed", "منتخب کریں")}
+                                {isSelected ? <><UiIcon name="check" /> {t("Selected", "منتخب شدہ")}</> : t("Select Bed", "منتخب کریں")}
                               </button>
                             </div>
                           </div>
@@ -568,7 +572,7 @@ export function WardTransfer({
                   {/* Tariff & Rate Notice (rule:dfe411b7e9, MSDS PRE 79) */}
                   {selectedBed && (
                     <div className="rate-notice-banner alert-info">
-                      <div className="rate-icon">💳</div>
+                      <div className="rate-icon"><UiIcon name="card" /></div>
                       <div className="rate-content">
                         <strong>{t("Tariff & Rate Review (MSDS PRE 79):", "ٹیرف اور ریٹ جائزہ:")}</strong>
                         <p>
@@ -690,7 +694,7 @@ export function WardTransfer({
                 {/* Rate Changed Post-Transfer Banner (rule:dfe411b7e9) */}
                 {lastTransferResult && (
                   <div className="card-success transfer-result-card">
-                    <h4>{t("✓ Transfer Completed Successfully", "✓ منتقلی کامیابی سے مکمل ہو گئی")}</h4>
+                    <h4><UiIcon name="check" />{" "}{t("Transfer Completed Successfully", "منتقلی کامیابی سے مکمل ہو گئی")}</h4>
                     <p>
                       {t(
                         `Patient moved from ${lastTransferResult.from_ward_name} (${lastTransferResult.from_bed_label}) to ${lastTransferResult.to_ward_name} (${lastTransferResult.to_bed_label}) by ${lastTransferResult.transferred_by_name}.`,
@@ -701,7 +705,7 @@ export function WardTransfer({
                     {lastTransferResult.rate_changed && (
                       <div className="alert-banner alert-warning rate-changed-alert">
                         <strong>
-                          {t("⚠ Tariff / Rate Changed (MSDS PRE 79):", "⚠ بستر کا ٹیرف / ریٹ تبدیل ہو گیا:")}
+                          <UiIcon name="alert" />{" "}{t("Tariff / Rate Changed (MSDS PRE 79):", "بستر کا ٹیرف / ریٹ تبدیل ہو گیا:")}
                         </strong>
                         <p>
                           {t(
@@ -781,7 +785,7 @@ export function WardTransfer({
                   )}
                 </Empty>
               ) : (
-                <div className="table-responsive">
+                <div className="table-wrap" role="region" aria-label={t("Transfer history", "منتقلی کی تاریخ")} tabIndex={0}>
                   <table className="data-table">
                     <thead>
                       <tr>
@@ -886,7 +890,7 @@ export function WardTransfer({
             />
 
             {matrixData && (
-              <div className="table-responsive">
+              <div className="table-wrap" role="region" aria-label={t("Ward bed summary", "وارڈ بستروں کا خلاصہ")} tabIndex={0}>
                 <table className="data-table">
                   <thead>
                     <tr>

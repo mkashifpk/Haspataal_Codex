@@ -24,14 +24,29 @@ type Props = {
 export function PatientEducation(props: Props) {
   return (
     <section>
-      <h1>{t("Health education given", "دی گئی صحت کی رہنمائی")}</h1>
-      <ClinicalPatient
-        user={props.user}
-        revision={props.revision}
-        initialTicket={props.initialTicket}
-      >
-        {(ctx) => <EducationForm {...props} ctx={ctx} />}
-      </ClinicalPatient>
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">
+            {t("CLINICAL CARE & COUNSELLING", "طبی نگہداشت اور رہنمائی")}
+          </span>
+          <h1>{t("Health education given", "دی گئی صحت کی رہنمائی")}</h1>
+          <p>
+            {t(
+              "Record medicines, diet and self-care counselling explained to the patient or family.",
+              "مریض یا اہل خانہ کو دی گئی ادویات، غذا اور احتیاطی رہنمائی درج کریں۔",
+            )}
+          </p>
+        </div>
+      </div>
+      <div className="card">
+        <ClinicalPatient
+          user={props.user}
+          revision={props.revision}
+          initialTicket={props.initialTicket}
+        >
+          {(ctx) => <EducationForm {...props} ctx={ctx} />}
+        </ClinicalPatient>
+      </div>
     </section>
   );
 }

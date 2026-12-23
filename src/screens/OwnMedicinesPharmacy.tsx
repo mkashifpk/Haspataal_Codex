@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState } from "react";
 import {
   Empty,
@@ -8,7 +9,7 @@ import {
   useLoad,
 } from "../components";
 import { ClinicalWriteFeedback, useClinicalWrite } from "../clinical-write";
-import { bilingual as t } from "../i18n";
+import { bilingual as t, tr } from "../i18n";
 import type { ClinicalUser } from "../clinical-context";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import type {
@@ -129,18 +130,21 @@ export function OwnMedicinesPharmacy({
   // Realtime event listener
   useEffect(() => {
     if (!connected) return;
-    const handleEvent = (e: CustomEvent) => {
-      const topic = e.detail?.topic || "";
-      if (
-        topic.startsWith("session.") ||
-        topic.startsWith("system.") ||
-        topic === "notification.created"
-      ) {
-        setTick((t) => t + 1);
+    return window.terminal?.subscribe((event) => {
+      if (event.type === "event") {
+        const topic = event.event_type || "";
+        if (
+          topic.startsWith("session.") ||
+          topic.startsWith("system.") ||
+          topic === "notification.created" ||
+          topic === "medication.order.updated"
+        ) {
+          setTick((n) => n + 1);
+        }
+      } else if (event.type === "stream" && event.status === "Live" && event.resync) {
+        setTick((n) => n + 1);
       }
-    };
-    window.addEventListener("haspataal:event" as any, handleEvent);
-    return () => window.removeEventListener("haspataal:event" as any, handleEvent);
+    });
   }, [connected]);
 
   const worklistItems = (worklistState.data || []).filter(
@@ -235,76 +239,85 @@ export function OwnMedicinesPharmacy({
 
   return (
     <section className="own-medicines-screen" aria-labelledby="screen-title">
-      <header className="screen-header">
-        <h1 id="screen-title">
-          {t("Identify patients' own medicines", "مریض کی ادویات کی شناخت")}
-        </h1>
-        <p className="screen-purpose">
+      <header className="section-heading">
+        <div>
+          <span className="eyebrow">{t("PHARMACY COUNTER", "فارمیسی کاؤنٹر")}</span>
+          <h1 id="screen-title">
+            {t("Identify patients' own medicines", "مریض کی ادویات کی شناخت")}
+          </h1>
+          <p>
+            {t(
+              "Identify the medicines patients brought in, before they are kept.",
+              "مریض کے لائے ہوئے ادویات کی شناخت کریں اس سے پہلے کہ انہیں محفوظ کیا جائے۔",
+            )}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-help="ownmeds_pharma.refresh_worklist"
+          onClick={() => setTick((n) => n + 1)}
+          title={t("Refresh medication safety worklist", "حفاظتی فہرست کو تازہ کریں")}
+        >
+          {t("Refresh worklist", "فہرست تازہ کریں")}
+        </button>
+      </header>
+
+      <p role="status" className="muted pharmacy-status-line">
+        {tr(connected ? stream : "Offline")} ·{" "}
+        {access.isRecordsOnly
+          ? t("Records only — history is read-only.", "صرف ریکارڈ — تاریخ قابل مطالعہ ہے۔")
+          : access.isRetiring
+            ? t("Inpatient pharmacy retiring — complete open identifications.", "ان ڈور فارمیسی ریٹائر ہو رہی ہے — کھلا کام مکمل کریں۔")
+            : t("Hospital pharmacy · Medication safety", "ہسپتال فارمیسی · ادویاتی تحفظ")}
+      </p>
+
+      {access.isRetiring && (
+        <p className="notice" role="alert">
+          <strong>
+            {t(
+              "No new own medicines to identify from now on",
+              "اب سے مریض کی ادویات کی نئی شناخت نہیں کی جائے گی",
+            )}
+          </strong>{" "}
+          —{" "}
           {t(
-            "Identify the medicines patients brought in, before they are kept.",
-            "مریض کے لائے ہوئے ادویات کی شناخت کریں اس سے پہلے کہ انہیں محفوظ کیا جائے۔",
+            "Inpatient pharmacy service is retiring; finalize open work only.",
+            "ان ڈور فارمیسی سروس ریٹائر ہو رہی ہے؛ صرف کھلا ہوا کام مکمل کریں۔",
           )}
         </p>
+      )}
 
-        {access.isRetiring && (
-          <div className="banner banner-warning" role="alert">
-            <strong>
-              {t(
-                "No new own medicines to identify from now on",
-                "اب سے مریض کی ادویات کی نئی شناخت نہیں کی جائے گی",
-              )}
-            </strong>{" "}
-            —{" "}
-            {t(
-              "Inpatient pharmacy service is retiring; finalize open work only.",
-              "ان ڈور فارمیسی سروس ریٹائر ہو رہی ہے؛ صرف کھلا ہوا کام مکمل کریں۔",
-            )}
-          </div>
-        )}
-
-        {access.isRecordsOnly && (
-          <div className="banner banner-info" role="status">
-            <strong>
-              {t("Records Only Mode", "صرف ریکارڈز موڈ")}
-            </strong>{" "}
-            —{" "}
-            {t(
-              "Inpatient service is retired. History and past identifications are read-only.",
-              "ان ڈور سروس ریٹائر ہو چکی ہے۔ پرانی شناختوں کی صرف تاریخ دیکھی جا سکتی ہے۔",
-            )}
-          </div>
-        )}
-      </header>
+      {access.isRecordsOnly && (
+        <p className="notice" role="status">
+          <strong>
+            {t("Records only mode", "صرف ریکارڈز موڈ")}
+          </strong>{" "}
+          —{" "}
+          {t(
+            "Inpatient service is retired. History and past identifications are read-only.",
+            "ان ڈور سروس ریٹائر ہو چکی ہے۔ پرانی شناختوں کی صرف تاریخ دیکھی جا سکتی ہے۔",
+          )}
+        </p>
+      )}
 
       <ClinicalWriteFeedback write={write} />
 
-      <div className="own-medicines-layout" style={{ display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: "1.5rem", marginTop: "1rem" }}>
+      <div className="own-medicines-layout pharmacy-split">
         {/* Left Column: Safety Worklist for Pharmacist */}
-        <div className="worklist-pane card" style={{ border: "1px solid var(--border-color, #ccc)", padding: "1rem", borderRadius: "6px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.75rem" }}>
-            <h2 style={{ fontSize: "1.1rem", margin: 0 }}>
-              {t("Awaiting Identification", "شناخت کی منتظر ادویات")}
+        <div className="worklist-pane card">
+          <div className="flex-between pharmacy-pane-head">
+            <h2>
+              {t("Awaiting identification", "شناخت کی منتظر ادویات")}
             </h2>
-            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
-              <label style={{ fontSize: "0.85rem", display: "flex", alignItems: "center", gap: "0.25rem", cursor: "pointer" }}>
-                <input
-                  type="checkbox"
-                  data-help="ownmeds_pharma.filter_mine"
-                  checked={mineOnly}
-                  onChange={(e) => setMineOnly(e.target.checked)}
-                />
-                {t("Mine only", "صرف میری")}
-              </label>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                data-help="ownmeds_pharma.refresh_worklist"
-                onClick={() => setTick((t) => t + 1)}
-                title={t("Refresh medication safety worklist", "حفاظتی فہرست کو تازہ کریں")}
-              >
-                {t("Refresh", "تازہ کریں")}
-              </button>
-            </div>
+            <label className="check pharmacy-inline-check">
+              <input
+                type="checkbox"
+                data-help="ownmeds_pharma.filter_mine"
+                checked={mineOnly}
+                onChange={(e) => setMineOnly(e.target.checked)}
+              />
+              {t("Mine only", "صرف میری")}
+            </label>
           </div>
 
           <LoadState
@@ -323,49 +336,39 @@ export function OwnMedicinesPharmacy({
           )}
 
           {!worklistState.error && worklistItems.length > 0 && (
-            <ul className="worklist-items-list" style={{ listStyle: "none", padding: 0, margin: 0 }}>
+            <ul className="worklist-items-list pharmacy-clean-list">
               {worklistItems.map((item, idx) => {
                 const isSelected = item.admission_id === selectedAdmissionId;
                 return (
                   <li
                     key={`worklist-${item.admission_id}-${idx}`}
-                    style={{
-                      border: isSelected ? "2px solid var(--primary-color, #0284c7)" : "1px solid var(--border-color, #ddd)",
-                      background: isSelected ? "var(--highlight-bg, #f0f9ff)" : "transparent",
-                      padding: "0.75rem",
-                      borderRadius: "4px",
-                      marginBottom: "0.5rem",
-                    }}
+                    className={isSelected ? "pharmacy-worklist-item selected" : "pharmacy-worklist-item"}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div className="flex-between">
                       <div>
-                        <strong>{item.patient_name || t("Unknown Patient", "نامعلوم مریض")}</strong>
-                        <span style={{ fontSize: "0.85rem", color: "#666", marginLeft: "0.5rem" }}>
-                          {item.mrn}
-                        </span>
+                        <strong>{item.patient_name || t("Unknown patient", "نامعلوم مریض")}</strong>{" "}
+                        <small className="muted">{item.mrn}</small>
                       </div>
                       {item.is_overdue && (
-                        <span className="badge badge-danger" style={{ background: "#dc2626", color: "#fff", padding: "2px 6px", borderRadius: "4px", fontSize: "0.75rem" }}>
-                          {t("OVERDUE", "تاخیر شدہ")}
+                        <span className="badge badge-critical">
+                          {t("Overdue", "تاخیر شدہ")}
                         </span>
                       )}
                     </div>
-                    <div style={{ fontSize: "0.85rem", marginTop: "0.25rem", color: "#444" }}>
-                      <span>{t("Ward", "وارڈ")}: {item.ward_name || "N/A"}</span> | <span>{t("Bed", "بستر")}: {item.bed_label || "N/A"}</span>
-                    </div>
+                    <p className="fine">
+                      {t("Ward", "وارڈ")}: {item.ward_name || "—"} · {t("Bed", "بستر")}: {item.bed_label || "—"}
+                    </p>
                     {item.detail && (
-                      <div style={{ fontSize: "0.85rem", fontStyle: "italic", marginTop: "0.25rem" }}>
-                        {item.detail}
-                      </div>
+                      <p className="fine muted">{item.detail}</p>
                     )}
-                    <div style={{ marginTop: "0.5rem", textAlign: "right" }}>
+                    <div className="actions">
                       <button
                         type="button"
-                        className={`btn btn-sm ${isSelected ? "btn-primary" : "btn-outline"}`}
+                        className={isSelected ? "primary" : undefined}
                         data-help="ownmeds_pharma.select_admission"
                         onClick={() => handleSelectWorklistItem(item)}
                       >
-                        {isSelected ? t("Viewing", "دیکھ رہے ہیں") : t("Inspect & Identify", "معائنہ اور شناخت کریں")}
+                        {isSelected ? t("Viewing", "دیکھ رہے ہیں") : t("Inspect & identify", "معائنہ اور شناخت کریں")}
                       </button>
                     </div>
                   </li>
@@ -376,43 +379,35 @@ export function OwnMedicinesPharmacy({
         </div>
 
         {/* Right Column: Admission Own Medicines Inspector & Identification */}
-        <div className="admission-pane card" style={{ border: "1px solid var(--border-color, #ccc)", padding: "1rem", borderRadius: "6px" }}>
-          {/* Header & manual search */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+        <div className="admission-pane card">
+          <div className="flex-between pharmacy-pane-head">
             <div>
-              <h2 style={{ fontSize: "1.1rem", margin: 0 }}>
-                {t("Admission Own Medicines", "داخلے کی ذاتی ادویات")}
+              <h2>
+                {t("Admission own medicines", "داخلے کی ذاتی ادویات")}
               </h2>
               {activePatientLabel && (
-                <div style={{ fontSize: "0.85rem", color: "#555", marginTop: "0.25rem" }}>
-                  {activePatientLabel}
-                </div>
+                <p className="fine muted">{activePatientLabel}</p>
               )}
             </div>
-            <div>
-              {selectedAdmissionId && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  data-help="ownmeds_pharma.refresh_admission"
-                  onClick={() => setTick((t) => t + 1)}
-                  title={t("Refresh own medicines inventory", "فہرست تازہ کریں")}
-                >
-                  {t("Refresh", "تازہ")}
-                </button>
-              )}
-            </div>
+            {selectedAdmissionId && (
+              <button
+                type="button"
+                data-help="ownmeds_pharma.refresh_admission"
+                onClick={() => setTick((n) => n + 1)}
+                title={t("Refresh own medicines inventory", "فہرست تازہ کریں")}
+              >
+                {t("Refresh", "تازہ کریں")}
+              </button>
+            )}
           </div>
 
           {!selectedAdmissionId && (
-            <div style={{ padding: "2rem", textAlign: "center", color: "#666" }}>
-              <p>
-                {t(
-                  "Select an item from the waiting queue to view and identify brought-in medicine packs.",
-                  "لائی گئی ادویات دیکھنے اور شناخت کرنے کے لیے منتظر فہرست سے ایک اندراج منتخب کریں۔",
-                )}
-              </p>
-            </div>
+            <Empty>
+              {t(
+                "Select an item from the waiting queue to view and identify brought-in medicine packs.",
+                "لائی گئی ادویات دیکھنے اور شناخت کرنے کے لیے منتظر فہرست سے ایک اندراج منتخب کریں۔",
+              )}
+            </Empty>
           )}
 
           {selectedAdmissionId && (
@@ -433,82 +428,82 @@ export function OwnMedicinesPharmacy({
               )}
 
               {ownMedicines.length > 0 && (
-                <div className="table-responsive" style={{ overflowX: "auto" }}>
-                  <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+                <div className="table-wrap pharmacy-table" role="region" aria-label={t("Patient's medicine packs", "مریض کی ادویات کے پیکٹ")} tabIndex={0}>
+                  <table className="data-table">
                     <thead>
-                      <tr style={{ borderBottom: "2px solid #ccc", textAlign: "left" }}>
-                        <th style={{ padding: "8px" }}>{t("Medicine Pack", "دوا کا نام")}</th>
-                        <th style={{ padding: "8px" }}>{t("Qty / Form", "مقدار / شکل")}</th>
-                        <th style={{ padding: "8px" }}>{t("Expiry / Batch", "میعاد / بیچ")}</th>
-                        <th style={{ padding: "8px" }}>{t("Brought By / Kept At", "لانے والا / مقام")}</th>
-                        <th style={{ padding: "8px" }}>{t("Status / Identification", "حیثیت / شناخت")}</th>
-                        <th style={{ padding: "8px", textAlign: "right" }}>{t("Action", "عمل")}</th>
+                      <tr>
+                        <th>{t("Medicine pack", "دوا کا نام")}</th>
+                        <th>{t("Qty / form", "مقدار / شکل")}</th>
+                        <th>{t("Expiry / batch", "میعاد / بیچ")}</th>
+                        <th>{t("Brought by / kept at", "لانے والا / مقام")}</th>
+                        <th>{t("Status / identification", "حیثیت / شناخت")}</th>
+                        <th>{t("Action", "عمل")}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {ownMedicines.map((med) => {
                         const canIdentify = canIdentifyMedicine(med).allowed && access.canIdentify;
                         return (
-                          <tr key={`med-${med.own_medicine_id}`} style={{ borderBottom: "1px solid #eee" }}>
-                            <td style={{ padding: "8px" }}>
+                          <tr key={`med-${med.own_medicine_id}`}>
+                            <td>
                               <strong>{med.medicine_name}</strong>
-                              {med.strength && <span style={{ marginLeft: "4px", color: "#555" }}>({med.strength})</span>}
+                              {med.strength && <span className="muted"> ({med.strength})</span>}
                             </td>
-                            <td style={{ padding: "8px" }}>
+                            <td>
                               <div>{med.quantity}</div>
-                              {med.form && <small style={{ color: "#777" }}>{med.form}</small>}
+                              {med.form && <small className="muted">{med.form}</small>}
                             </td>
-                            <td style={{ padding: "8px" }}>
+                            <td>
                               <div>
-                                {med.expiry_date || t("No date", "کوئی تاریخ نہیں")}
+                                {med.expiry_date || t("No date", "کوئی تاریخ نہیں")}{" "}
                                 {med.is_expired && (
-                                  <span className="badge badge-danger" style={{ marginLeft: "6px", background: "#ef4444", color: "#fff", padding: "1px 5px", borderRadius: "3px", fontSize: "0.75rem" }}>
-                                    {t("EXPIRED", "ختم شدہ")}
+                                  <span className="badge badge-critical">
+                                    {t("Expired", "ختم شدہ")}
                                   </span>
                                 )}
                               </div>
-                              {med.batch_no && <small style={{ color: "#777" }}>{t("Batch", "بیچ")}: {med.batch_no}</small>}
+                              {med.batch_no && <small className="muted">{t("Batch", "بیچ")}: {med.batch_no}</small>}
                             </td>
-                            <td style={{ padding: "8px" }}>
+                            <td>
                               <div>{med.brought_by}</div>
-                              <span style={{ fontSize: "0.8rem", color: med.stored_at === "Pharmacy" ? "#0284c7" : "#059669" }}>
-                                {med.stored_at === "Pharmacy" ? t("Hospital Pharmacy", "ہسپتال فارمیسی") : t("Ward Cupboard", "وارڈ الماری")}
-                              </span>
+                              <small className="muted">
+                                {med.stored_at === "Pharmacy" ? t("Hospital pharmacy", "ہسپتال فارمیسی") : t("Ward cupboard", "وارڈ الماری")}
+                              </small>
                             </td>
-                            <td style={{ padding: "8px" }}>
+                            <td>
                               <div>
-                                <span className="badge" style={{ padding: "2px 6px", borderRadius: "4px", background: med.status === "Received" ? "#fef3c7" : "#e0e7ff", color: "#1e293b", fontWeight: "bold" }}>
-                                  {med.status}
+                                <span className={med.status === "Received" ? "badge badge-warning" : "badge badge-info"}>
+                                  {tr(med.status)}
                                 </span>
                               </div>
                               {med.identification && (
-                                <div style={{ fontSize: "0.8rem", marginTop: "4px" }}>
-                                  <strong>{med.identification}</strong>
+                                <div className="fine">
+                                  <strong>{tr(med.identification)}</strong>
                                   {med.drug_name && <div>&rarr; {med.drug_name}</div>}
-                                  {med.identification_note && <div style={{ color: "#555" }}>{med.identification_note}</div>}
-                                  {med.identified_by_name && <small style={{ color: "#888" }}>{t("By", "از")}: {med.identified_by_name}</small>}
+                                  {med.identification_note && <div className="muted">{med.identification_note}</div>}
+                                  {med.identified_by_name && <small className="muted">{t("By", "از")}: {med.identified_by_name}</small>}
                                 </div>
                               )}
                               {!med.identification && med.status === "Received" && (
-                                <small style={{ color: "#d97706", display: "block", marginTop: "2px" }}>
+                                <small className="muted">
                                   {t("Pending identification", "شناخت زیر التواء")}
                                 </small>
                               )}
                             </td>
-                            <td style={{ padding: "8px", textAlign: "right" }}>
+                            <td>
                               {canIdentify ? (
                                 <button
                                   type="button"
-                                  className="btn btn-primary btn-sm"
+                                  className="primary"
                                   data-help="ownmeds_pharma.identify_button"
                                   onClick={() => openIdentifyModal(med)}
                                 >
                                   {t("Identify", "شناخت کریں")}
                                 </button>
                               ) : (
-                                <span style={{ fontSize: "0.8rem", color: "#888" }}>
-                                  {med.identification ? t("Identified", "شناخت شدہ") : t("Read Only", "صرف مطالعہ")}
-                                </span>
+                                <small className="muted">
+                                  {med.identification ? t("Identified", "شناخت شدہ") : t("Read-only", "صرف مطالعہ")}
+                                </small>
                               )}
                             </td>
                           </tr>
@@ -526,37 +521,36 @@ export function OwnMedicinesPharmacy({
       {/* Identification Modal Dialog */}
       {identifyingMedicine && (
         <Modal
-          title={`${t("Identify Patient's Medicine", "مریض کی دوا کی شناخت")}: ${identifyingMedicine.medicine_name}`}
+          title={`${t("Identify patient's medicine", "مریض کی دوا کی شناخت")}: ${identifyingMedicine.medicine_name}`}
           onClose={() => {
             if (!write.busy) {
               setIdentifyingMedicine(null);
             }
           }}
         >
-          <div className="identify-dialog" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <div className="medicine-summary" style={{ background: "#f8fafc", padding: "0.75rem", borderRadius: "4px", border: "1px solid #e2e8f0" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", fontSize: "0.85rem" }}>
-                <div><strong>{t("Pack Name", "نام")}:</strong> {identifyingMedicine.medicine_name}</div>
+          <div className="identify-dialog pharmacy-stack">
+            <div className="pharmacy-result-card">
+              <div className="pharmacy-summary-grid">
+                <div><strong>{t("Pack name", "نام")}:</strong> {identifyingMedicine.medicine_name}</div>
                 <div><strong>{t("Quantity", "مقدار")}:</strong> {identifyingMedicine.quantity}</div>
-                <div><strong>{t("Strength / Form", "طاقت / شکل")}:</strong> {identifyingMedicine.strength || "—"} / {identifyingMedicine.form || "—"}</div>
+                <div><strong>{t("Strength / form", "طاقت / شکل")}:</strong> {identifyingMedicine.strength || "—"} / {identifyingMedicine.form || "—"}</div>
                 <div>
-                  <strong>{t("Expiry Date", "میعاد")}:</strong> {identifyingMedicine.expiry_date || "—"}
+                  <strong>{t("Expiry date", "میعاد")}:</strong> {identifyingMedicine.expiry_date || "—"}{" "}
                   {identifyingMedicine.is_expired && (
-                    <span style={{ color: "#ef4444", fontWeight: "bold", marginLeft: "4px" }}>
-                      ({t("EXPIRED", "ختم شدہ")})
+                    <span className="badge badge-critical">
+                      {t("Expired", "ختم شدہ")}
                     </span>
                   )}
                 </div>
-                <div><strong>{t("Brought By", "لانے والا")}:</strong> {identifyingMedicine.brought_by}</div>
-                <div><strong>{t("Current Storage", "موجودہ مقام")}:</strong> {identifyingMedicine.stored_at}</div>
+                <div><strong>{t("Brought by", "لانے والا")}:</strong> {identifyingMedicine.brought_by}</div>
+                <div><strong>{t("Current storage", "موجودہ مقام")}:</strong> {tr(identifyingMedicine.stored_at)}</div>
               </div>
             </div>
 
             {!isReviewing ? (
               <>
-                {/* Form fields */}
                 <Field
-                  label={t("Identification Status", "شناخت کی حیثیت")}
+                  label={t("Identification status", "شناخت کی حیثیت")}
                   hint={validationErrors.identification}
                 >
                   <select
@@ -569,34 +563,32 @@ export function OwnMedicinesPharmacy({
                         setSelectedDrug(null);
                       }
                     }}
-                    style={{ width: "100%", padding: "6px" }}
                   >
                     <option value="Identified">
-                      {t("Identified (Matches Hospital Formulary)", "شناخت شدہ (ہسپتال فارمولری سے مطابقت رکھتی ہے)")}
+                      {t("Identified (matches hospital formulary)", "شناخت شدہ (ہسپتال فارمولری سے مطابقت رکھتی ہے)")}
                     </option>
                     <option value="NotIdentifiable">
-                      {t("Not Identifiable (Unknown or unlabelled)", "ناقابل شناخت (نامعلوم یا بغیر لیبل)")}
+                      {t("Not identifiable (unknown or unlabelled)", "ناقابل شناخت (نامعلوم یا بغیر لیبل)")}
                     </option>
                     <option value="Expired">
-                      {t("Expired (Passed expiry date)", "ختم شدہ (میعاد ختم ہو چکی ہے)")}
+                      {t("Expired (passed expiry date)", "ختم شدہ (میعاد ختم ہو چکی ہے)")}
                     </option>
                     <option value="Damaged">
-                      {t("Damaged (Crushed, contaminated, or broken pack)", "خراب / تباہ شدہ (ٹوٹی ہوئی یا آلودہ)")}
+                      {t("Damaged (crushed, contaminated or broken pack)", "خراب / تباہ شدہ (ٹوٹی ہوئی یا آلودہ)")}
                     </option>
                   </select>
                 </Field>
 
-                {/* Formulary Search (required if Identified) */}
                 {identificationStatus === "Identified" && (
-                  <div className="formulary-match-section" style={{ border: "1px solid #bfdbfe", background: "#eff6ff", padding: "0.75rem", borderRadius: "4px" }}>
-                    <Field
-                      label={t("Formulary Drug Match", "فارمولری دوا کا انتخاب")}
-                      hint={validationErrors.drug_id}
-                    >
-                      <div style={{ display: "flex", gap: "0.5rem" }}>
+                  <div className="pharmacy-result-card">
+                    <div className="field-action-row">
+                      <Field
+                        label={t("Formulary drug match", "فارمولری دوا کا انتخاب")}
+                        hint={validationErrors.drug_id}
+                      >
                         <input
                           type="text"
-                          placeholder={t("Search drug name or code...", "دوا کا نام یا کوڈ تلاش کریں...")}
+                          placeholder={t("Search drug name or code…", "دوا کا نام یا کوڈ تلاش کریں…")}
                           data-help="ownmeds_pharma.drug_search_input"
                           value={drugSearchQuery}
                           onChange={(e) => setDrugSearchQuery(e.target.value)}
@@ -606,111 +598,87 @@ export function OwnMedicinesPharmacy({
                               executeDrugSearch(drugSearchQuery);
                             }
                           }}
-                          style={{ flex: 1, padding: "6px" }}
                         />
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          data-help="ownmeds_pharma.drug_search_button"
-                          onClick={() => executeDrugSearch(drugSearchQuery)}
-                          disabled={searchingDrugs}
-                        >
-                          {searchingDrugs ? t("Searching...", "تلاش جاری...") : t("Search Formulary", "فارمولری تلاش کریں")}
-                        </button>
-                      </div>
-                    </Field>
+                      </Field>
+                      <button
+                        type="button"
+                        data-help="ownmeds_pharma.drug_search_button"
+                        onClick={() => executeDrugSearch(drugSearchQuery)}
+                        disabled={searchingDrugs}
+                      >
+                        {searchingDrugs ? t("Searching…", "تلاش جاری…") : t("Search formulary", "فارمولری تلاش کریں")}
+                      </button>
+                    </div>
 
                     {drugSearchError && (
-                      <div style={{ color: "#ef4444", fontSize: "0.85rem", marginTop: "4px" }}>
-                        {drugSearchError}
-                      </div>
+                      <p className="error">{drugSearchError}</p>
                     )}
 
                     {selectedDrug && (
-                      <div style={{ marginTop: "0.5rem", padding: "0.5rem", background: "#fff", border: "1px solid #93c5fd", borderRadius: "4px" }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div className="pharmacy-selected-box">
+                        <div className="flex-between">
                           <div>
                             <strong>{selectedDrug.name}</strong> ({selectedDrug.code})
                             {selectedDrug.generic_name && (
-                              <div style={{ fontSize: "0.8rem", color: "#666" }}>
+                              <div className="fine muted">
                                 {t("Generic", "جنیرک")}: {selectedDrug.generic_name}
                               </div>
                             )}
                           </div>
-                          <div>
-                            {(() => {
-                              const badge = formatStockBadge(selectedDrug);
-                              const bg = badge.tone === "danger" ? "#fee2e2" : badge.tone === "warning" ? "#fef3c7" : "#dcfce7";
-                              const fg = badge.tone === "danger" ? "#b91c1c" : badge.tone === "warning" ? "#b45309" : "#15803d";
-                              return (
-                                <span style={{ background: bg, color: fg, padding: "2px 6px", borderRadius: "3px", fontSize: "0.75rem", fontWeight: "bold" }}>
-                                  {badge.label}
-                                </span>
-                              );
-                            })()}
-                          </div>
+                          {(() => {
+                            const badge = formatStockBadge(selectedDrug);
+                            const cls = badge.tone === "danger" ? "badge badge-critical" : badge.tone === "warning" ? "badge badge-warning" : "badge badge-info";
+                            return <span className={cls}>{badge.label}</span>;
+                          })()}
                         </div>
 
-                        {/* LASA Warnings */}
                         {selectedDrug.lasa_with && selectedDrug.lasa_with.length > 0 && (
-                          <div style={{ marginTop: "4px", fontSize: "0.8rem", color: "#b45309", background: "#fffbeb", padding: "4px", borderRadius: "3px" }}>
-                            ⚠️ <strong>{t("LASA Warning", "مشابہ دوا کا انتباہ")}:</strong> {t("Looks or sounds like", "دیکھنے یا سننے میں مشابہ")}: {selectedDrug.lasa_with.join(", ")}
-                          </div>
+                          <p className="notice">
+                            <UiIcon name="alert" /> <strong>{t("LASA warning", "مشابہ دوا کا انتباہ")}:</strong> {t("Looks or sounds like", "دیکھنے یا سننے میں مشابہ")}: {selectedDrug.lasa_with.join(", ")}
+                          </p>
                         )}
 
-                        {/* High Alert Warning */}
                         {selectedDrug.high_alert_category && (
-                          <div style={{ marginTop: "4px", fontSize: "0.8rem", color: "#dc2626", background: "#fef2f2", padding: "4px", borderRadius: "3px" }}>
-                            🚨 <strong>{t("HIGH-ALERT MEDICINE", "انتہائی محتاط دوا")} ({selectedDrug.high_alert_category}):</strong> {t("Requires dual-person verification upon dispensing.", "فراہمی کے وقت دو افراد کی تصدیق لازمی ہے۔")}
-                          </div>
+                          <p className="error">
+                            <UiIcon name="siren" /> <strong>{t("High-alert medicine", "انتہائی محتاط دوا")} ({selectedDrug.high_alert_category}):</strong> {t("Requires dual-person verification upon dispensing.", "فراہمی کے وقت دو افراد کی تصدیق لازمی ہے۔")}
+                          </p>
                         )}
                       </div>
                     )}
 
                     {drugSearchResults.length > 0 && (
-                      <div style={{ maxHeight: "150px", overflowY: "auto", marginTop: "0.5rem", border: "1px solid #ddd", borderRadius: "4px", background: "#fff" }}>
-                        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-                          {drugSearchResults.map((drug) => {
-                            const isPicked = selectedDrug?.drug_id === drug.drug_id;
-                            const badge = formatStockBadge(drug);
-                            return (
-                              <li
-                                key={`drug-opt-${drug.drug_id}`}
-                                style={{
-                                  padding: "6px 8px",
-                                  borderBottom: "1px solid #f0f0f0",
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  alignItems: "center",
-                                  background: isPicked ? "#e0f2fe" : "transparent",
-                                }}
-                              >
+                      <ul className="pharmacy-clean-list pharmacy-scroll-list">
+                        {drugSearchResults.map((drug) => {
+                          const isPicked = selectedDrug?.drug_id === drug.drug_id;
+                          const badge = formatStockBadge(drug);
+                          return (
+                            <li
+                              key={`drug-opt-${drug.drug_id}`}
+                              className={isPicked ? "pharmacy-worklist-item selected flex-between" : "pharmacy-worklist-item flex-between"}
+                            >
+                              <div>
                                 <div>
-                                  <div style={{ fontWeight: isPicked ? "bold" : "normal" }}>
-                                    {drug.name} <small style={{ color: "#666" }}>[{drug.code}]</small>
-                                  </div>
-                                  <small style={{ color: "#777" }}>
-                                    {drug.form} | {drug.strength || "N/A"} | {badge.label}
-                                  </small>
+                                  <strong>{drug.name}</strong> <small className="muted">[{drug.code}]</small>
                                 </div>
-                                <button
-                                  type="button"
-                                  className="btn btn-sm btn-outline"
-                                  data-help="ownmeds_pharma.drug_select_button"
-                                  onClick={() => setSelectedDrug(drug)}
-                                >
-                                  {isPicked ? t("Selected", "منتخب") : t("Select", "منتخب کریں")}
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      </div>
+                                <small className="muted">
+                                  {[drug.form, drug.strength, badge.label].filter(Boolean).join(" · ")}
+                                </small>
+                              </div>
+                              <button
+                                type="button"
+                                data-help="ownmeds_pharma.drug_select_button"
+                                onClick={() => setSelectedDrug(drug)}
+                              >
+                                {isPicked ? t("Selected", "منتخب") : t("Select", "منتخب کریں")}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
                   </div>
                 )}
 
-                {/* Storage destination update */}
                 <Field
                   label={t("Where will this pack be kept from now on?", "یہ دوا اب سے کہاں محفوظ کی جائے گی؟")}
                   hint={validationErrors.stored_at}
@@ -719,33 +687,29 @@ export function OwnMedicinesPharmacy({
                     data-help="ownmeds_pharma.stored_at_select"
                     value={storedAt}
                     onChange={(e) => setStoredAt(e.target.value as any)}
-                    style={{ width: "100%", padding: "6px" }}
                   >
-                    <option value="Pharmacy">{t("Hospital Pharmacy (Locked custody)", "ہسپتال فارمیسی (محفوظ تحویل)")}</option>
-                    <option value="Ward">{t("Ward Cupboard (Bedside nursing custody)", "وارڈ الماری (نرسنگ تحویل)")}</option>
+                    <option value="Pharmacy">{t("Hospital pharmacy (locked custody)", "ہسپتال فارمیسی (محفوظ تحویل)")}</option>
+                    <option value="Ward">{t("Ward cupboard (bedside nursing custody)", "وارڈ الماری (نرسنگ تحویل)")}</option>
                   </select>
                 </Field>
 
-                {/* Notes */}
                 <Field
-                  label={t("Pharmacist Notes & Observations", "فارماسسٹ کے نوٹس اور مشاہدات")}
+                  label={t("Pharmacist notes & observations", "فارماسسٹ کے نوٹس اور مشاہدات")}
                   hint={validationErrors.note}
                 >
                   <textarea
                     data-help="ownmeds_pharma.notes_input"
                     rows={2}
                     maxLength={500}
-                    placeholder={t("Brand verification, physical condition, packaging remarks (max 500 chars)...", "برانڈ، پیکجنگ، یا طبعی حالت کے بارے میں نوٹس...")}
+                    placeholder={t("Brand verification, physical condition, packaging remarks (max 500 chars)…", "برانڈ، پیکجنگ، یا طبعی حالت کے بارے میں نوٹس…")}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
-                    style={{ width: "100%", padding: "6px" }}
                   />
                 </Field>
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
+                <div className="modal-actions">
                   <button
                     type="button"
-                    className="btn btn-secondary"
                     data-help="ownmeds_pharma.cancel_button"
                     onClick={() => setIdentifyingMedicine(null)}
                   >
@@ -753,64 +717,62 @@ export function OwnMedicinesPharmacy({
                   </button>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="primary"
                     data-help="ownmeds_pharma.review_button"
                     onClick={handleValidateAndReview}
                   >
-                    {t("Review Identification", "شناخت کا جائزہ لیں")}
+                    {t("Review identification", "شناخت کا جائزہ لیں")}
                   </button>
                 </div>
               </>
             ) : (
-              /* Review Step */
-              <div className="review-step" style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                <div className="alert alert-info" style={{ background: "#f0f9ff", border: "1px solid #bae6fd", padding: "0.75rem", borderRadius: "4px" }}>
-                  <h3 style={{ margin: "0 0 0.5rem 0", fontSize: "1rem" }}>
-                    {t("Confirm Identification Decision", "شناخت کے فیصلے کی تصدیق کریں")}
+              <div className="review-step pharmacy-stack">
+                <div className="notice">
+                  <h3>
+                    {t("Confirm identification decision", "شناخت کے فیصلے کی تصدیق کریں")}
                   </h3>
-                  <p style={{ margin: 0, fontSize: "0.85rem" }}>
+                  <p>
                     {t(
-                      "Once identified, personal medicines transition to Retained state and cannot be re-identified (rule:dfd5ef5981).",
+                      "Once identified, personal medicines move to Retained status and cannot be re-identified.",
                       "ایک بار شناخت کے بعد، ذاتی ادویات محفوظ حالت میں چلی جاتی ہیں اور دوبارہ شناخت نہیں کی جا سکتیں۔",
                     )}
                   </p>
                 </div>
 
-                <div style={{ background: "#fff", border: "1px solid #e2e8f0", padding: "0.75rem", borderRadius: "4px", fontSize: "0.9rem" }}>
-                  <div><strong>{t("Status", "حیثیت")}:</strong> {identificationStatus}</div>
+                <div className="pharmacy-result-card">
+                  <div><strong>{t("Status", "حیثیت")}:</strong> {tr(identificationStatus)}</div>
                   {selectedDrug && (
-                    <div style={{ marginTop: "4px" }}>
-                      <strong>{t("Matched Formulary Drug", "منتخب فارمولری دوا")}:</strong> {selectedDrug.name} ({selectedDrug.code})
+                    <div>
+                      <strong>{t("Matched formulary drug", "منتخب فارمولری دوا")}:</strong> {selectedDrug.name} ({selectedDrug.code})
                     </div>
                   )}
-                  <div style={{ marginTop: "4px" }}>
-                    <strong>{t("Kept At", "محفوظ مقام")}:</strong> {storedAt}
+                  <div>
+                    <strong>{t("Kept at", "محفوظ مقام")}:</strong> {tr(storedAt)}
                   </div>
                   {notes && (
-                    <div style={{ marginTop: "4px" }}>
+                    <div>
                       <strong>{t("Notes", "نوٹس")}:</strong> {notes}
                     </div>
                   )}
                 </div>
 
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem", marginTop: "0.5rem" }}>
+                <div className="modal-actions">
                   <button
                     type="button"
-                    className="btn btn-secondary"
                     data-help="ownmeds_pharma.cancel_button"
                     onClick={() => setIsReviewing(false)}
                     disabled={write.busy}
                   >
-                    {t("Back to Edit", "ترمیم پر واپس")}
+                    {t("Back to edit", "ترمیم پر واپس")}
                   </button>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="primary"
                     data-help="ownmeds_pharma.confirm_button"
                     onClick={handleConfirmIdentify}
                     disabled={write.busy}
                   >
-                    {write.busy ? t("Recording...", "محفوظ ہو رہا ہے...") : t("Confirm & Identify", "تصدیق اور شناخت مکمل کریں")}
+                    {write.busy ? t("Recording…", "محفوظ ہو رہا ہے…") : t("Confirm & identify", "تصدیق اور شناخت مکمل کریں")}
                   </button>
                 </div>
               </div>

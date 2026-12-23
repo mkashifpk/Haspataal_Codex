@@ -625,10 +625,10 @@ function ErVerbalOrders(props: VerbalOrdersProps) {
                     textAlign: "left",
                     padding: "8px",
                     border: isSelected
-                      ? "2px solid var(--primary, #0056b3)"
+                      ? "2px solid var(--accent)"
                       : "1px solid #ccc",
                     backgroundColor: isSelected
-                      ? "var(--highlight, #eef6ff)"
+                      ? "var(--info-surface)"
                       : undefined,
                   }}
                   onClick={() => {
@@ -669,7 +669,7 @@ function ErVerbalOrders(props: VerbalOrdersProps) {
             className="card"
             style={{
               marginTop: "8px",
-              backgroundColor: "var(--surface-sunken, #f8f9fa)",
+              backgroundColor: "var(--soft)",
             }}
           >
             <h3>

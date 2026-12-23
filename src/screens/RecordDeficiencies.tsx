@@ -130,7 +130,7 @@ export function RecordDeficiencies({
           : t("Review findings in your records. Append the correction in the source chart first.", "اپنے ریکارڈ کے نتائج پڑھیں۔ پہلے اصل چارٹ میں اصلاحی اندراج شامل کریں۔")}
         onHelp={onOpenHelp} />
       {readable ? <>
-        <div className="actions">
+        <div className="field-action-row">
           <Field label={t("Deficiency status", "کمی کی حالت")}>
             <select data-help="rdf.filter" value={filter} disabled={Boolean(draft)}
               onChange={event => setFilter(event.target.value as typeof filter)}>

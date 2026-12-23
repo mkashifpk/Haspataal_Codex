@@ -421,6 +421,7 @@ export function OTCMode({
     >
       <div className="section-heading">
         <div>
+          <span className="eyebrow">{t("PHARMACY COUNTER", "فارمیسی کاؤنٹر")}</span>
           <h1>{t("OTC mode", "بغیر نسخہ فروخت")}</h1>
           <p>
             {t(
@@ -441,7 +442,7 @@ export function OTCMode({
           {t("Refresh OTC stock", "او ٹی سی اسٹاک تازہ کریں")}
         </button>
       </div>
-      <p role="status">
+      <p role="status" className="muted pharmacy-status-line">
         {tr(connected ? stream : "Offline")} ·{" "}
         {view === "open_work"
           ? t(
@@ -451,12 +452,13 @@ export function OTCMode({
           : view === "records"
             ? t("Records only — no new sales.", "صرف ریکارڈ — نئی فروخت نہیں۔")
             : t("Dispensing service active", "فراہمی خدمت فعال")}
+        {currency && (
+          <>
+            {" · "}
+            {t("Currency", "کرنسی")}: <bdi>{currency}</bdi>
+          </>
+        )}
       </p>
-      {currency && (
-        <p>
-          {t("Currency", "کرنسی")}: <bdi>{currency}</bdi>
-        </p>
-      )}
       {!live && (
         <p className="notice">
           {t(
@@ -502,36 +504,40 @@ export function OTCMode({
       )}
       {writable && (
         <>
-          <section className="card">
-            <h2>
-              {t(
-                "Counter and payment prerequisites",
-                "کاؤنٹر اور ادائیگی کی شرائط",
-              )}
-            </h2>
-            <LoadState {...drawer} retry={drawer.reload} />
-            <p>
-              {ownDrawer
-                ? t(
-                    "Your own Pharmacy Counter cash shift is open.",
-                    "فارمیسی کاؤنٹر پر آپ کی اپنی کیش شفٹ کھلی ہے۔",
-                  )
-                : t(
-                    "Cash needs your own open Pharmacy Counter shift. Card does not require a cash shift.",
-                    "نقد کے لیے فارمیسی کاؤنٹر پر اپنی کھلی شفٹ لازم۔ کارڈ کو نقد شفٹ درکار نہیں۔",
+          <section className="card pharmacy-prereq-card">
+            <div className="flex-between">
+              <div>
+                <h2>
+                  {t(
+                    "Counter and payment prerequisites",
+                    "کاؤنٹر اور ادائیگی کی شرائط",
                   )}
-              {ownDrawer &&
-                ` #${drawer.data!.shift!.shift_id} · ${drawer.data!.shift!.node}`}
-            </p>
-            {onCashShift && (
-              <button
-                data-help="otc.shift"
-                disabled={blocked}
-                onClick={onCashShift}
-              >
-                {t("Open My cash shift", "میری کیش شفٹ کھولیں")}
-              </button>
-            )}
+                </h2>
+                <LoadState {...drawer} retry={drawer.reload} />
+                <p className="muted">
+                  {ownDrawer
+                    ? t(
+                        "Your own Pharmacy Counter cash shift is open.",
+                        "فارمیسی کاؤنٹر پر آپ کی اپنی کیش شفٹ کھلی ہے۔",
+                      )
+                    : t(
+                        "Cash needs your own open Pharmacy Counter shift. Card does not require a cash shift.",
+                        "نقد کے لیے فارمیسی کاؤنٹر پر اپنی کھلی شفٹ لازم۔ کارڈ کو نقد شفٹ درکار نہیں۔",
+                      )}
+                  {ownDrawer &&
+                    ` #${drawer.data!.shift!.shift_id} · ${drawer.data!.shift!.node}`}
+                </p>
+              </div>
+              {onCashShift && (
+                <button
+                  data-help="otc.shift"
+                  disabled={blocked}
+                  onClick={onCashShift}
+                >
+                  {t("Open My cash shift", "میری کیش شفٹ کھولیں")}
+                </button>
+              )}
+            </div>
             {!onCashShift && (
               <p className="notice">
                 {t(
@@ -549,7 +555,7 @@ export function OTCMode({
             <h2>{t("Find a medicine", "دوا تلاش کریں")}</h2>
             {writable && (
               <form
-                className="actions"
+                className="field-action-row"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void scan();
@@ -573,7 +579,7 @@ export function OTCMode({
               </form>
             )}
             <form
-              className="actions"
+              className="field-action-row pharmacy-drug-search"
               onSubmit={(e) => {
                 e.preventDefault();
                 setError(undefined);
@@ -651,77 +657,79 @@ export function OTCMode({
                   )}
                 </p>
               )}
-            {!drugs.loading &&
-              !drugs.error &&
-              drugs.data?.map((d) => {
-                const eligible =
-                  d.is_active &&
-                  d.is_otc_allowed &&
-                  d.schedule === "OTC" &&
-                  !d.high_alert_category &&
-                  !d.is_restricted;
-                return (
-                  <article
-                    className={
-                      d.stock_status === "OutOfStock" ? "card muted" : "card"
-                    }
-                    key={d.drug_id}
-                    data-testid="otc-drug"
-                  >
-                    <h3>
-                      <bdi>
-                        {d.name} · {d.strength} · {tr(d.form)}
-                      </bdi>
-                    </h3>
-                    <p>
-                      <bdi>
-                        {d.code} · {d.barcode}
-                      </bdi>{" "}
-                      ·{" "}
-                      <span className={`stock-${d.stock_status}`}>
-                        {tr(d.stock_status)} · {t("Available", "دستیاب")}:{" "}
-                        {d.qty_available} {d.unit}
-                      </span>{" "}
-                      · {t("Next expiry", "قریب میعاد")}: {d.next_expiry || "—"}
-                    </p>
-                    {!eligible && (
-                      <p className="notice">
-                        {d.is_active
-                          ? prescriptionRequired
-                          : t("Inactive medicine", "غیر فعال دوا")}
-                      </p>
-                    )}
-                    {d.high_alert_category && (
-                      <p className="error" role="note">
-                        {t("High-alert medicine", "زیادہ خطرے کی دوا")}:{" "}
-                        {d.high_alert_category}
-                      </p>
-                    )}
-                    {!!d.lasa_with.length && (
+            {!drugs.loading && !drugs.error && !!drugs.data?.length && (
+              <div className="pharmacy-result-grid">
+                {drugs.data.map((d) => {
+                  const eligible =
+                    d.is_active &&
+                    d.is_otc_allowed &&
+                    d.schedule === "OTC" &&
+                    !d.high_alert_category &&
+                    !d.is_restricted;
+                  return (
+                    <article
+                      className={
+                        d.stock_status === "OutOfStock" ? "pharmacy-result-card muted" : "pharmacy-result-card"
+                      }
+                      key={d.drug_id}
+                      data-testid="otc-drug"
+                    >
+                      <h3>
+                        <bdi>
+                          {[d.name, d.strength, tr(d.form)].filter(Boolean).join(" · ")}
+                        </bdi>
+                      </h3>
                       <p>
-                        {t("Looks or sounds like", "ملتی جلتی دوا")}:{" "}
-                        <bdi>{d.lasa_with.join(", ")}</bdi>
+                        <bdi>
+                          {[d.code, d.barcode].filter(Boolean).join(" · ")}
+                        </bdi>{" "}
+                        ·{" "}
+                        <span className={`stock-${d.stock_status}`}>
+                          {tr(d.stock_status)} · {t("Available", "دستیاب")}:{" "}
+                          {d.qty_available} {d.unit}
+                        </span>{" "}
+                        · {t("Next expiry", "قریب میعاد")}: {d.next_expiry || "—"}
                       </p>
-                    )}
-                    {writable && (
-                      <button
-                        data-help="otc.add"
-                        disabled={!live || !eligible || d.qty_available <= 0}
-                        onClick={() => {
-                          setError(undefined);
-                          try {
-                            add(d);
-                          } catch (e) {
-                            setError(e);
-                          }
-                        }}
-                      >
-                        {t("Add medicine", "دوا شامل کریں")} #{d.drug_id}
-                      </button>
-                    )}
-                  </article>
-                );
-              })}
+                      {!eligible && (
+                        <p className="notice">
+                          {d.is_active
+                            ? prescriptionRequired
+                            : t("Inactive medicine", "غیر فعال دوا")}
+                        </p>
+                      )}
+                      {d.high_alert_category && (
+                        <p className="error">
+                          {t("High-alert medicine", "زیادہ خطرے کی دوا")}:{" "}
+                          {d.high_alert_category}
+                        </p>
+                      )}
+                      {!!d.lasa_with.length && (
+                        <p>
+                          {t("Looks or sounds like", "ملتی جلتی دوا")}:{" "}
+                          <bdi>{d.lasa_with.join(", ")}</bdi>
+                        </p>
+                      )}
+                      {writable && (
+                        <button
+                          data-help="otc.add"
+                          disabled={!live || !eligible || d.qty_available <= 0}
+                          onClick={() => {
+                            setError(undefined);
+                            try {
+                              add(d);
+                            } catch (e) {
+                              setError(e);
+                            }
+                          }}
+                        >
+                          {t("Add medicine", "دوا شامل کریں")}: {d.name}
+                        </button>
+                      )}
+                    </article>
+                  );
+                })}
+            </div>
+            )}
           </section>
         </fieldset>
       ) : (
@@ -747,7 +755,7 @@ export function OTCMode({
             )}
             {current.map((l) => (
               <article
-                className="card"
+                className="pharmacy-basket-line"
                 data-testid="otc-basket-line"
                 key={l.drug.drug_id}
               >
@@ -756,17 +764,18 @@ export function OTCMode({
                     {l.drug.name} · {l.drug.code}
                   </bdi>
                 </h3>
-                <p>
-                  {t("Available / unit", "دستیاب / اکائی")}:{" "}
-                  {stockReady ? l.drug.qty_available : "—"} / {l.drug.unit} ·{" "}
+                <p className="muted">
+                  {t("Available", "دستیاب")}:{" "}
+                  {stockReady ? l.drug.qty_available : "—"} {l.drug.unit} ·{" "}
                   {l.barcode
                     ? t("Scanned barcode", "اسکین بارکوڈ")
                     : t("Formulary selection", "فہرست کا انتخاب")}{" "}
                   <bdi>{l.barcode}</bdi>
                 </p>
+                <div className="field-action-row pharmacy-basket-qty">
                 <Field
                   label={
-                    t("Sale quantity", "فروخت کی مقدار") + ` #${l.drug.drug_id}`
+                    `${t("Sale quantity", "فروخت کی مقدار")} (${l.drug.name})`
                   }
                 >
                   <input data-field="qty"
@@ -792,8 +801,9 @@ export function OTCMode({
                     )
                   }
                 >
-                  {t("Remove medicine", "دوا ہٹائیں")} #{l.drug.drug_id}
+                  {t("Remove medicine", "دوا ہٹائیں")} ({l.drug.name})
                 </button>
+                </div>
               </article>
             ))}
             <div className="form-grid">
@@ -853,6 +863,7 @@ export function OTCMode({
               )}
             </p>
             <button
+              className="primary"
               data-help="otc.review"
               disabled={
                 !live ||
@@ -882,9 +893,13 @@ export function OTCMode({
           </p>
           <p>
             <bdi>
-              {saved.dispensation.walkin_customer_name ||
-                t("Walk-in customer", "بغیر اندراج گاہک")}{" "}
-              · {saved.dispensation.walkin_customer_mobile}
+              {[
+                saved.dispensation.walkin_customer_name ||
+                  t("Walk-in customer", "بغیر اندراج گاہک"),
+                saved.dispensation.walkin_customer_mobile,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </bdi>{" "}
             · {tr(saved.dispensation.payment_mode)} ·{" "}
             {saved.payment?.receipt_no || "—"}
@@ -910,7 +925,7 @@ export function OTCMode({
               {t("OTC receipt and reprint", "او ٹی سی رسید اور دوبارہ پرنٹ")}
             </h2>
             <form
-              className="actions"
+              className="field-action-row"
               onSubmit={(e) => {
                 e.preventDefault();
                 setError(undefined);
@@ -956,6 +971,7 @@ export function OTCMode({
                     t("Walk-in customer", "بغیر اندراج گاہک")}
                 </p>
                 <pre>{receipt.data.text}</pre>
+                <div className="toolbar">
                 <button data-help="otc.print" onClick={() => void print(false)}>
                   {t("Print OTC receipt", "او ٹی سی رسید پرنٹ کریں")}
                 </button>
@@ -965,6 +981,7 @@ export function OTCMode({
                     "او ٹی سی رسید پی ڈی ایف محفوظ کریں",
                   )}
                 </button>
+                </div>
               </>
             )}
             {printNotice && <p role="status">{printNotice}</p>}
@@ -1015,12 +1032,15 @@ export function OTCMode({
           ))}
           <p>
             <bdi>
-              {review.body.customer_name ||
-                t("Walk-in customer", "بغیر اندراج گاہک")}{" "}
-              · {review.body.customer_mobile}
-            </bdi>{" "}
-            · {tr(review.body.method || "Cash")} ·{" "}
-            <bdi>{review.body.reference_no}</bdi>
+              {[
+                review.body.customer_name || t("Walk-in customer", "بغیر اندراج گاہک"),
+                review.body.customer_mobile,
+                tr(review.body.method || "Cash"),
+                review.body.reference_no,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </bdi>
           </p>
           <p>
             {t(
@@ -1028,17 +1048,20 @@ export function OTCMode({
               "حتمی قیمت و رقم تصدیق کے بعد سرور دے گا۔ رسید کے لیے فروخت نہ دہرائیں۔",
             )}
           </p>
-          <button
-            data-help="otc.confirm"
-            disabled={
-              write.blocked ||
-              (review.body.method === "Cash" &&
-                (!ownDrawer || cashCounterMismatch))
-            }
-            onClick={confirm}
-          >
-            {t("Confirm OTC sale", "او ٹی سی فروخت کی تصدیق")}
-          </button>
+          <div className="modal-actions">
+            <button
+              className="primary"
+              data-help="otc.confirm"
+              disabled={
+                write.blocked ||
+                (review.body.method === "Cash" &&
+                  (!ownDrawer || cashCounterMismatch))
+              }
+              onClick={confirm}
+            >
+              {t("Confirm OTC sale", "او ٹی سی فروخت کی تصدیق")}
+            </button>
+          </div>
         </Modal>
       )}
     </section>

@@ -137,13 +137,20 @@ export function compareProfilesSideBySide(
   });
 
   // Date of Birth / Age
-  const sourceAge = source.dob || (source.age_years ? `${source.age_years} yrs` : null);
-  const targetAge = target.dob || (target.age_years ? `${target.age_years} yrs` : null);
+  const sourceAge = source.dob || (source.age_years !== null && source.age_years !== undefined ? `${source.age_years} yrs` : null);
+  const targetAge = target.dob || (target.age_years !== null && target.age_years !== undefined ? `${target.age_years} yrs` : null);
+  const hasDobMismatch = Boolean(source.dob && target.dob && source.dob !== target.dob);
+  const hasLargeAgeGap =
+    source.age_years !== null &&
+    source.age_years !== undefined &&
+    target.age_years !== null &&
+    target.age_years !== undefined &&
+    Math.abs(source.age_years - target.age_years) > 2;
   discrepancies.push({
     field: "Date of Birth / Age",
     sourceValue: sourceAge,
     targetValue: targetAge,
-    isConflict: false,
+    isConflict: hasDobMismatch || hasLargeAgeGap,
   });
 
   // CNIC

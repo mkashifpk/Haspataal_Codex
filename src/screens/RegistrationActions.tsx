@@ -294,7 +294,7 @@ export function RegistrationActions({
           <pre
             style={{
               whiteSpace: "pre-wrap",
-              fontFamily: "monospace",
+              fontFamily: "var(--font-mono)",
               direction: "ltr",
             }}
           >
@@ -307,7 +307,7 @@ export function RegistrationActions({
                 key={i}
                 alt={i === 0 ? "Ticket barcode" : "Ticket QR"}
                 src={`data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg!)))}`}
-                style={{ maxWidth: "100%", maxHeight: 140 }}
+                style={{ maxWidth: "100%", maxHeight: 140, background: "#fff", padding: 8, borderRadius: 4 }}
               />
             ))}
         </Modal>

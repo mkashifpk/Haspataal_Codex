@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
   listRuns,
@@ -384,8 +386,8 @@ export const Payroll: React.FC<PayrollProps> = ({
             <strong className="font-semibold">Error: </strong>
             <span>{error}</span>
           </div>
-          <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700 font-bold ml-4" data-help="payroll.btn_dismiss_alert">
-            ✕
+          <button aria-label={symbolLabel("Close", "بند کریں")} onClick={() => setError(null)} className="text-red-500 hover:text-red-700 font-bold ml-4" data-help="payroll.btn_dismiss_alert">
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -396,8 +398,8 @@ export const Payroll: React.FC<PayrollProps> = ({
             <strong className="font-semibold">Success: </strong>
             <span>{successMessage}</span>
           </div>
-          <button onClick={() => setSuccessMessage(null)} className="text-emerald-500 hover:text-emerald-700 font-bold ml-4" data-help="payroll.btn_dismiss_alert">
-            ✕
+          <button aria-label={symbolLabel("Close", "بند کریں")} onClick={() => setSuccessMessage(null)} className="text-emerald-500 hover:text-emerald-700 font-bold ml-4" data-help="payroll.btn_dismiss_alert">
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -444,7 +446,7 @@ export const Payroll: React.FC<PayrollProps> = ({
                       className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-semibold shadow-sm"
                       data-help="payroll.btn_finalize_run"
                     >
-                      ✓ Finalize Run / حتمی کریں
+                      <UiIcon name="check" /> Finalize Run / حتمی کریں
                     </button>
                     <button
                       onClick={() => {
@@ -470,7 +472,7 @@ export const Payroll: React.FC<PayrollProps> = ({
                     className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-sm font-semibold shadow-sm"
                     data-help="payroll.btn_mark_paid"
                   >
-                    💰 Mark Salaries Paid / تنخواہیں ادا کریں
+                    <UiIcon name="money" /> Mark Salaries Paid / تنخواہیں ادا کریں
                   </button>
                 )}
               </div>
@@ -605,7 +607,7 @@ export const Payroll: React.FC<PayrollProps> = ({
                             className="px-2.5 py-1 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 border border-slate-300 rounded text-xs font-medium"
                             data-help="payroll.btn_view_payslip"
                           >
-                            View Slip 📄
+                            View Slip <UiIcon name="document" />
                           </button>
                         </td>
                       </tr>
@@ -707,7 +709,7 @@ export const Payroll: React.FC<PayrollProps> = ({
                             className="px-3 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded text-xs font-semibold"
                             data-help="payroll.btn_view_run"
                           >
-                            View Details 🔍
+                            View Details <UiIcon name="search" />
                           </button>
                         </td>
                       </tr>
@@ -972,14 +974,14 @@ export const Payroll: React.FC<PayrollProps> = ({
                   className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold flex items-center gap-1"
                   data-help="payroll.btn_print_payslip"
                 >
-                  🖨 Print / پرنٹ
+                  <UiIcon name="printer" /> Print / پرنٹ
                 </button>
-                <button
+                <button aria-label={symbolLabel("Close", "بند کریں")}
                   onClick={() => setSelectedPayslip(null)}
                   className="text-slate-400 hover:text-slate-600 font-bold px-2 py-1"
                   data-help="payroll.btn_close_payslip"
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
             </div>

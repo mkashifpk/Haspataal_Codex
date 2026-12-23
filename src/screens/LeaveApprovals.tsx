@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { TeamLeaveRequestOut, LeaveDecisionIn, LeaveRequestOut, LeaveBalanceOut } from "../generated/leave_approvals";
 import { teamLeave, decideLeave, empBalances } from "../generated/leave_approvals";
@@ -23,7 +26,6 @@ export interface LeaveApprovalsProps {
     permissions?: string[];
   };
   userPermissions?: string[];
-  currentUserRole?: string;
   currentEmployeeId?: number | null;
   connected?: boolean;
 }
@@ -33,7 +35,6 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
   establishment,
   user,
   userPermissions = [],
-  currentUserRole,
   currentEmployeeId,
   connected = true
 }) => {
@@ -44,11 +45,10 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
     return userPermissions.length > 0 ? userPermissions : (user?.permissions || []);
   }, [userPermissions, user?.permissions]);
 
-  const effectiveRole = currentUserRole || user?.role || user?.roles?.[0] || "";
 
   const capability = useMemo(() => {
-    return getLeaveApprovalsCapabilityView(establishment, effectivePermissions, effectiveRole);
-  }, [establishment, effectivePermissions, effectiveRole]);
+    return getLeaveApprovalsCapabilityView(establishment, effectivePermissions);
+  }, [establishment, effectivePermissions]);
 
   // Current year default
   const currentYear = useMemo(() => new Date().getFullYear(), []);
@@ -227,7 +227,7 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
   }
 
   return (
-    <div className={`p-6 max-w-7xl mx-auto space-y-6 ${isUrdu ? "rtl" : "ltr"}`} dir={isUrdu ? "rtl" : "ltr"}>
+    <div className="ward-form-screen leave-approvals-screen" dir={isUrdu ? "rtl" : "ltr"}>
       {/* Top Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
         <div>
@@ -370,16 +370,16 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
 
         {/* Search Input */}
         <div className="flex items-center gap-3">
-          <div className="relative">
+          <label className="field">
+            <span>{isUrdu ? "رخصت کی درخواست تلاش کریں" : "Find a leave request"}</span>
             <input
               type="text"
               data-help="leave_approvals.filter_search"
               placeholder={isUrdu ? "نام، نمبر یا عہدہ تلاش کریں..." : "Search name, number or designation..."}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-64 px-3 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
-          </div>
+          </label>
         </div>
       </div>
 
@@ -401,7 +401,7 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="table-wrap ward-data-table" role="region" aria-label={isUrdu ? "رخصت کی درخواستیں" : "Leave requests"} tabIndex={0}>
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200 text-xs font-semibold text-gray-600 uppercase tracking-wider">
@@ -512,21 +512,22 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
 
       {/* Decision Modal (Approve / Reject) */}
       {decisionModalOpen && activeRequest && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+        <DialogFrame titleId="leave-decision-title" className="leave-approvals-dialog" onClose={() => setDecisionModalOpen(false)} closable={!actionLoading}>
+          <div className="space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
-              <h3 className="text-lg font-bold text-gray-900">
+              <h3 id="leave-decision-title" className="text-lg font-bold text-gray-900">
                 {pendingDecision === "Approved"
                   ? (isUrdu ? "رخصت کی منظوری" : "Approve Leave Request")
                   : (isUrdu ? "رخصت کا استرداد" : "Reject Leave Request")}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="leave_approvals.decision_btn_cancel"
+                disabled={actionLoading}
                 onClick={() => setDecisionModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -540,12 +541,13 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-gray-700 uppercase mb-1">
+              <label htmlFor="leave-decision-note" className="block text-xs font-semibold text-gray-700 uppercase mb-1">
                 {pendingDecision === "Rejected"
                   ? (isUrdu ? "استرداد کی وجہ (لازمی)" : "Rejection Explanation (Required)")
                   : (isUrdu ? "سپروائزر کا اختیاری نوٹ" : "Supervisor Note (Optional)")}
               </label>
               <textarea
+                id="leave-decision-note"
                 data-help="leave_approvals.decision_note_input"
                 rows={3}
                 placeholder={
@@ -591,29 +593,29 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Employee Balances Modal / Drawer */}
       {balancesModalOpen && balanceEmployee && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4">
+        <DialogFrame titleId="leave-balances-title" className="leave-approvals-dialog" onClose={() => setBalancesModalOpen(false)}>
+          <div className="space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <div>
-                <h3 className="text-lg font-bold text-gray-900">
+                <h3 id="leave-balances-title" className="text-lg font-bold text-gray-900">
                   {isUrdu ? "ملازم کے چھٹیوں کا بیلنس" : "Employee Leave Balances"}
                 </h3>
                 <p className="text-xs text-gray-500 mt-0.5">
                   {balanceEmployee.name} (#{balanceEmployee.number}) • {balanceEmployee.designation}
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="leave_approvals.balances_btn_close"
                 onClick={() => setBalancesModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -667,7 +669,7 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
                 {isUrdu ? "اس سال کے لیے کوئی چھٹیوں کا بیلنس ریکارڈ نہیں ملا۔" : "No leave balance ledger found for this employee and year."}
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="table-wrap ward-data-table" role="region" aria-label={isUrdu ? "چھٹیوں کا بیلنس" : "Leave balances"} tabIndex={0}>
                 <table className="w-full text-left border-collapse text-sm">
                   <thead>
                     <tr className="bg-gray-50 border-b text-xs font-semibold text-gray-600 uppercase">
@@ -708,7 +710,7 @@ export const LeaveApprovals: React.FC<LeaveApprovalsProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

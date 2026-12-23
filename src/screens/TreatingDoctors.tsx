@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -211,7 +212,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
               fontSize: "0.85rem",
             }}
           >
-            🌐 {activeLang === "en" ? "اردو (Urdu)" : "English"}
+            <UiIcon name="globe" /> {activeLang === "en" ? "اردو (Urdu)" : "English"}
           </button>
 
           {/* Refresh */}
@@ -229,7 +230,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
               fontSize: "0.85rem",
             }}
           >
-            🔄 {t("Refresh", "تازہ کریں")}
+            <UiIcon name="refresh" /> {t("Refresh", "تازہ کریں")}
           </button>
 
           {/* Help */}
@@ -248,7 +249,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
               fontWeight: "bold",
             }}
           >
-            ❓ {t("Help (F1)", "مدد (F1)")}
+            <UiIcon name="help" /> {t("Help (F1)", "مدد (F1)")}
           </button>
         </div>
       </div>
@@ -268,7 +269,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
             gap: "12px",
           }}
         >
-          <span style={{ fontSize: "1.5rem" }}>⚠️</span>
+          <span style={{ fontSize: "1.5rem" }}><UiIcon name="alert" /></span>
           <div>
             <strong>
               {t(
@@ -528,7 +529,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                       <td style={{ padding: "10px", border: "1px solid #dee2e6" }}>
                         {row.primary_doctor_id ? (
                           <div style={{ fontWeight: "bold", color: "#0d6efd" }}>
-                            👨‍⚕️ {row.primary_doctor_name}
+                            <UiIcon name="user" />‍<UiIcon name="stethoscope" /> {row.primary_doctor_name}
                           </div>
                         ) : (
                           <div
@@ -541,7 +542,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                               display: "inline-block",
                             }}
                           >
-                            ⚠️ {t("Waiting for Doctor", "ڈاکٹر کے منتظر")}
+                            <UiIcon name="alert" /> {t("Waiting for Doctor", "ڈاکٹر کے منتظر")}
                           </div>
                         )}
                       </td>
@@ -585,7 +586,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                               cursor: canReassign ? "pointer" : "not-allowed",
                             }}
                           >
-                            🔄 {t("Reassign", "تبدیل کریں")}
+                            <UiIcon name="refresh" /> {t("Reassign", "تبدیل کریں")}
                           </button>
 
                           {/* History Button (rule:3254739ac0) */}
@@ -603,7 +604,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                               cursor: "pointer",
                             }}
                           >
-                            📜 {t("History", "ہسٹری")}
+                            <UiIcon name="document" /> {t("History", "ہسٹری")}
                           </button>
                         </div>
                       </td>
@@ -654,7 +655,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
               <h2 style={{ margin: 0, fontSize: "1.2rem" }}>
                 {t("Reassign Treating Doctor", "مریض کا معالج تبدیل کریں")}
               </h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help="treating_doctors.close"
                 onClick={() => setReassignAdmission(null)}
@@ -665,7 +666,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                   cursor: "pointer",
                 }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -691,7 +692,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                   fontSize: "0.85rem",
                 }}
               >
-                ⚠️ {reassignError}
+                <UiIcon name="alert" /> {reassignError}
               </div>
             )}
 
@@ -772,7 +773,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                       color: "#0c5460",
                     }}
                   >
-                    ✓ {t("Selected:", "منتخب شدہ:")} <strong>{selectedTargetDoctor.full_name}</strong> (
+                    <UiIcon name="check" /> {t("Selected:", "منتخب شدہ:")} <strong>{selectedTargetDoctor.full_name}</strong> (
                     {selectedTargetDoctor.registration || "PMDC"})
                   </div>
                 )}
@@ -872,9 +873,9 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
             }}
           >
             <h2 style={{ margin: 0, fontSize: "1.1rem" }}>
-              📜 {t("Treating Doctor History", "معالج کی تاریخ")}
+              <UiIcon name="document" /> {t("Treating Doctor History", "معالج کی تاریخ")}
             </h2>
-            <button
+            <button aria-label={t("Close", "بند کریں")}
               type="button"
               data-help="treating_doctors.close"
               onClick={() => setHistoryAdmissionId(null)}
@@ -885,7 +886,7 @@ export function TreatingDoctors({ revision, user, onOpenHelp, connected }: Props
                 cursor: "pointer",
               }}
             >
-              ✕
+              <UiIcon name="close" />
             </button>
           </div>
 

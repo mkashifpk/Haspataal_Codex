@@ -307,6 +307,7 @@ export function RecordFeedback({
           <>
             <button
               data-help="fb.new"
+              className="primary"
               disabled={blocked || open}
               onClick={start}
             >
@@ -426,47 +427,49 @@ export function RecordFeedback({
           </h2>
           <ErrorBox error={formError} />
           <fieldset disabled={blocked}>
-            <Field label={t("How received", "رائے کیسے ملی")}>
-              <select name="channel" data-help="fb.channel">
-                <option value="ExitInterview">{label("ExitInterview")}</option>
-                <option value="Form">{label("Form")}</option>
-                <option value="KeyInformant">{label("KeyInformant")}</option>
-              </select>
-            </Field>
-            <Field label={t("Respondent", "رائے دینے والا")}>
-              <select
-                name="respondent"
-                data-help="fb.respondent"
-                value={respondent}
-                onChange={(e) => {
-                  setRespondent(e.target.value as api.FeedbackIn["respondent"]);
-                  setConsent(false);
-                  setId("");
-                  ++generation.current;
-                  setBusy(false);
-                  setVisits(undefined);
-                  setDirectoryError(undefined);
-                }}
-              >
-                {["Anonymous", "Patient", "Relative", "CommunityMember"].map(
-                  (v) => (
-                    <option key={v} value={v}>
-                      {label(v)}
-                    </option>
-                  ),
-                )}
-              </select>
-            </Field>
-            <Field label={t("Received on", "موصول تاریخ")}>
-              <input
-                type="date"
-                name="received_on"
-                data-help="fb.date"
-                required
-                defaultValue={today}
-                max={today}
-              />
-            </Field>
+            <div className="form-grid">
+              <Field label={t("How received", "رائے کیسے ملی")}>
+                <select name="channel" data-help="fb.channel">
+                  <option value="ExitInterview">{label("ExitInterview")}</option>
+                  <option value="Form">{label("Form")}</option>
+                  <option value="KeyInformant">{label("KeyInformant")}</option>
+                </select>
+              </Field>
+              <Field label={t("Respondent", "رائے دینے والا")}>
+                <select
+                  name="respondent"
+                  data-help="fb.respondent"
+                  value={respondent}
+                  onChange={(e) => {
+                    setRespondent(e.target.value as api.FeedbackIn["respondent"]);
+                    setConsent(false);
+                    setId("");
+                    ++generation.current;
+                    setBusy(false);
+                    setVisits(undefined);
+                    setDirectoryError(undefined);
+                  }}
+                >
+                  {["Anonymous", "Patient", "Relative", "CommunityMember"].map(
+                    (v) => (
+                      <option key={v} value={v}>
+                        {label(v)}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </Field>
+              <Field label={t("Received on", "موصول تاریخ")}>
+                <input
+                  type="date"
+                  name="received_on"
+                  data-help="fb.date"
+                  required
+                  defaultValue={today}
+                  max={today}
+                />
+              </Field>
+            </div>
             <Field
               label={t(
                 "Are you satisfied with the services?",

@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Empty,
@@ -334,12 +335,12 @@ export function ObstetricAssessment({
   const conditionsCatalog = conditionsLoad.data || [];
 
   return (
-    <section className="p-4 max-w-7xl mx-auto space-y-4">
+    <section className="doctor-form-screen">
       {/* Header and Capability Status */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 dark:border-gray-700 pb-3">
         <div>
           <h1 className="text-xl font-bold flex items-center gap-2 text-gray-900 dark:text-gray-100">
-            <span>🤰</span>
+            <span><UiIcon name="heart" /></span>
             <span>{t("Obstetric Risk Assessment", "حمل و زچگی خطرات کا جائزہ")}</span>
             <span className="text-xs px-2 py-0.5 rounded font-mono font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
               MSDS Cat I 26-28
@@ -370,7 +371,7 @@ export function ObstetricAssessment({
             className="px-3 py-1.5 text-xs bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 rounded border border-gray-300 dark:border-gray-600 flex items-center gap-1.5"
             data-help="obstetric_assessment.refresh_btn"
           >
-            <span>🔄</span>
+            <span><UiIcon name="refresh" /></span>
             <span>{t("Refresh", "تازہ کریں")}</span>
           </button>
         </div>
@@ -405,6 +406,7 @@ export function ObstetricAssessment({
       <div className="flex border-b border-gray-200 dark:border-gray-700 gap-1 text-sm">
         <button
           onClick={() => setActiveTab("new")}
+          aria-pressed={activeTab === "new"}
           className={`px-4 py-2 font-medium border-b-2 -mb-px flex items-center gap-2 ${
             activeTab === "new"
               ? "border-purple-600 text-purple-700 dark:text-purple-300 font-bold"
@@ -412,12 +414,13 @@ export function ObstetricAssessment({
           }`}
           data-help="obstetric_assessment.tab_new_btn"
         >
-          <span>📋</span>
+          <span><UiIcon name="clipboard" /></span>
           <span>{t("New Risk Assessment", "نیا رسک جائزہ")}</span>
         </button>
 
         <button
           onClick={() => setActiveTab("history")}
+          aria-pressed={activeTab === "history"}
           className={`px-4 py-2 font-medium border-b-2 -mb-px flex items-center gap-2 ${
             activeTab === "history"
               ? "border-purple-600 text-purple-700 dark:text-purple-300 font-bold"
@@ -425,7 +428,7 @@ export function ObstetricAssessment({
           }`}
           data-help="obstetric_assessment.tab_history_btn"
         >
-          <span>📜</span>
+          <span><UiIcon name="document" /></span>
           <span>{t("Patient Assessment History", "مریضہ کی سابقہ اسسمنٹس")}</span>
           {assessmentsLoad.data && assessmentsLoad.data.length > 0 && (
             <span className="px-1.5 py-0.2 text-xs bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-full">
@@ -438,10 +441,10 @@ export function ObstetricAssessment({
       {/* PATIENT SEARCH & BANNER */}
       <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex-1 min-w-[280px]">
-            <form onSubmit={handlePatientSearch} className="flex gap-2">
+          <form onSubmit={handlePatientSearch} className="field-action-row doctor-patient-lookup">
               <input
                 type="text"
+                aria-label={t("Find patient", "مریضہ تلاش کریں")}
                 placeholder={t("Search female patient by MRN, Name, or Mobile...", "مریضہ کو ایم آر این، نام یا موبائل نمبر سے تلاش کریں...")}
                 value={patientSearchQuery}
                 onChange={(e) => setPatientSearchQuery(e.target.value)}
@@ -456,8 +459,7 @@ export function ObstetricAssessment({
               >
                 {patientSearching ? t("Searching...", "تلاش جاری...") : t("Find Patient", "مریض تلاش کریں")}
               </button>
-            </form>
-          </div>
+          </form>
 
           {selectedPatientId && (
             <div className="flex items-center gap-2 text-xs">
@@ -508,7 +510,7 @@ export function ObstetricAssessment({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-                  <span>⚖️</span>
+                  <span><UiIcon name="clipboard" /></span>
                   <span>{t("Obstetric Risk Determination (Required)", "حمل کے خطرے کا حتمی فیصلہ (لازمی)")}</span>
                 </h3>
                 <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
@@ -537,7 +539,7 @@ export function ObstetricAssessment({
                 }`}
                 data-help="obstetric_assessment.btn_standard_risk"
               >
-                <span className="text-xl">🟢</span>
+                <span className="text-xl"><UiIcon name="statusSuccess" /></span>
                 <div>
                   <div className="text-sm font-bold">{t("Standard Risk (Low Risk)", "معمول کا خطرہ (نارمل)")}</div>
                   <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
@@ -556,7 +558,7 @@ export function ObstetricAssessment({
                 }`}
                 data-help="obstetric_assessment.btn_high_risk"
               >
-                <span className="text-xl">🔴</span>
+                <span className="text-xl"><UiIcon name="statusDanger" /></span>
                 <div>
                   <div className="text-sm font-bold">{t("High Risk Pregnancy", "ہائی رسک زچگی (خطرے والا حمل)")}</div>
                   <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
@@ -611,7 +613,7 @@ export function ObstetricAssessment({
               <div className="flex items-center justify-between">
                 <div>
                   <h4 className="text-xs font-bold text-red-900 dark:text-red-200 flex items-center gap-1.5">
-                    <span>⚠️</span>
+                    <span><UiIcon name="alert" /></span>
                     <span>{t("Select Identified High-Risk Conditions (Hospital Catalog)", "شناخت شدہ ہائی رسک علامات کا انتخاب کریں")}</span>
                   </h4>
                   <p className="text-xs text-red-700 dark:text-red-300 mt-0.5">
@@ -737,7 +739,7 @@ export function ObstetricAssessment({
             <div className="flex items-center justify-between">
               <div>
                 <h4 className="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-                  <span>🥗</span>
+                  <span><UiIcon name="heart" /></span>
                   <span>{t("Maternal Nutrition Assessment & Advice", "حاملہ کا غذائی جائزہ و مشورہ")}</span>
                   {nutritionMandatory && (
                     <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-200 text-purple-900 dark:bg-purple-900 dark:text-purple-200 font-bold">
@@ -782,7 +784,7 @@ export function ObstetricAssessment({
           {/* CLINICAL PLAN & REFERRAL */}
           <div className="p-4 bg-gray-50 dark:bg-gray-900/60 rounded-lg border border-gray-200 dark:border-gray-700 space-y-3">
             <h4 className="text-xs font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-              <span>🎯</span>
+              <span><UiIcon name="target" /></span>
               <span>{t("Management Plan & Referral Decision", "طبی پلان اور ریفرل کا فیصلہ")}</span>
             </h4>
 
@@ -845,7 +847,7 @@ export function ObstetricAssessment({
                     className="w-full px-3 py-1.5 text-xs bg-amber-600 hover:bg-amber-700 text-white rounded font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
                     data-help="obstetric_assessment.btn_open_referral_modal"
                   >
-                    <span>🚑</span>
+                    <span><UiIcon name="hospital" /></span>
                     <span>{linkedReferralId ? t("Re-issue / Change Referral", "ریفرل تبدیل کریں") : t("Issue External Referral (POST /referrals)", "بیرونی ریفرل جاری کریں")}</span>
                   </button>
                 </div>
@@ -866,7 +868,7 @@ export function ObstetricAssessment({
               className="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-lg shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-2"
               data-help="obstetric_assessment.submit_assessment_btn"
             >
-              <span>💾</span>
+              <span><UiIcon name="save" /></span>
               <span>{write.busy ? t("Saving Assessment...", "محفوظ ہو رہا ہے...") : t("Save & Sign Risk Assessment", "رسک اسسمنٹ محفوظ اور سائن کریں")}</span>
             </button>
           </div>
@@ -879,7 +881,7 @@ export function ObstetricAssessment({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-                <span>📜</span>
+                <span><UiIcon name="document" /></span>
                 <span>{t("Chronological Obstetric Assessments (Append-Only)", "سابقہ زچگی اسسمنٹس (ناقابلِ تنسیخ ریکارڈ)")}</span>
               </h3>
               <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
@@ -1019,7 +1021,7 @@ export function ObstetricAssessment({
                     </div>
 
                     <div className="font-mono text-purple-700 dark:text-purple-400">
-                      ✍️ {formatAuthorStamp(item.author_stamp)}
+                      <UiIcon name="edit" /> {formatAuthorStamp(item.author_stamp)}
                     </div>
                   </div>
                 </div>

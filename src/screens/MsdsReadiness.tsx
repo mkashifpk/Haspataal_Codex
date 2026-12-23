@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useState } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -458,13 +459,13 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
                 <strong>{t("Statutory Minimum Threshold Warning:", "لازمی کم از کم حد کی وارننگ:")}</strong>
                 {readiness.score.red_below.length > 0 && (
                   <span style={{ color: "#721c24", fontWeight: "bold" }}>
-                    🔴 {t("Red indicators below 10:", "سرخ انڈیکیٹرز 10 سے کم:")}{" "}
+                    <UiIcon name="statusDanger" /> {t("Red indicators below 10:", "سرخ انڈیکیٹرز 10 سے کم:")}{" "}
                     {readiness.score.red_below.map((n) => `#${n}`).join(", ")}
                   </span>
                 )}
                 {readiness.score.yellow_below.length > 0 && (
                   <span style={{ color: "#856404", fontWeight: "bold" }}>
-                    🟡 {t("Yellow indicators below 8:", "پیلے انڈیکیٹرز 8 سے کم:")}{" "}
+                    <UiIcon name="statusWarning" /> {t("Yellow indicators below 8:", "پیلے انڈیکیٹرز 8 سے کم:")}{" "}
                     {readiness.score.yellow_below.map((n) => `#${n}`).join(", ")}
                   </span>
                 )}
@@ -608,29 +609,16 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
               return (
                 <div
                   key={area.area}
-                  className="card"
-                  style={{
-                    padding: 0,
-                    overflow: "hidden",
-                    border: "1px solid #ced4da",
-                  }}
+                  className="card readiness-chapter"
                 >
                   {/* Chapter Header */}
                   <div
                     onClick={() => toggleArea(area.area)}
-                    style={{
-                      background: "#e9ecef",
-                      padding: "10px 14px",
-                      cursor: "pointer",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      userSelect: "none",
-                    }}
+                    className="readiness-chapter-heading"
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <div>
                       <span style={{ fontSize: "1.1rem", fontWeight: "bold" }}>
-                        {expanded ? "▼" : "►"}
+                        {expanded ? <UiIcon name="chevronDown" /> : <UiIcon name="chevronRight" />}
                       </span>
                       <strong style={{ fontSize: "1rem" }}>
                         {area.area} — {area.name}
@@ -641,7 +629,7 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
                     </div>
 
                     {/* Area Count Badges */}
-                    <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+                    <div>
                       {area.ready > 0 && (
                         <span
                           className="badge"
@@ -687,8 +675,8 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
 
                   {/* Indicators Table inside Chapter */}
                   {expanded && (
-                    <div className="table-container" style={{ overflowX: "auto" }}>
-                      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                    <div className="table-wrap" role="region" aria-label={area.name} tabIndex={0}>
+                      <table>
                         <thead>
                           <tr style={{ background: "#f8f9fa", borderBottom: "2px solid #dee2e6", textAlign: "left" }}>
                             <th style={{ padding: "8px 10px", width: "50px" }}>{t("#", "نمبر")}</th>
@@ -802,7 +790,7 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
                                             "موقع پر معائنہ: معائنہ کار موقع پر تصدیق کرتا ہے۔ صرف خود تشخیص میں مطابقت درج کرنے پر سبز ہوگا۔"
                                           )}
                                         >
-                                          🔍 {t("Check on site", "موقع پر تصدیق")}
+                                          <UiIcon name="search" /> {t("Check on site", "موقع پر تصدیق")}
                                         </span>
                                       </div>
                                     )}
@@ -825,7 +813,7 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
                                             "غیر پیمائش شدہ: نمونہ چیک کریں۔ صرف خود تشخیص میں مطابقت پر سبز ہوگا۔"
                                           )}
                                         >
-                                          ⚠️ {t("Not measured: check a sample", "غیر پیمائش شدہ: نمونہ چیک کریں")}
+                                          <UiIcon name="alert" /> {t("Not measured: check a sample", "غیر پیمائش شدہ: نمونہ چیک کریں")}
                                         </span>
                                       </div>
                                     )}
@@ -852,7 +840,7 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
                                               }}
                                               title={check ? `${check.title}: ${check.detail} (${check.state})` : dKey}
                                             >
-                                              📄 {check?.title || dKey}
+                                              <UiIcon name="document" /> {check?.title || dKey}
                                             </span>
                                           );
                                         })}
@@ -919,7 +907,7 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
                                         )}
                                         {ind.self_assessment.evidence_document_title && (
                                           <div style={{ color: "#28a745", fontSize: "0.75rem", marginTop: "2px" }}>
-                                            📎 {ind.self_assessment.evidence_document_title}
+                                            <UiIcon name="paperclip" /> {ind.self_assessment.evidence_document_title}
                                           </div>
                                         )}
                                         <div style={{ color: "#6c757d", fontSize: "0.7rem", marginTop: "2px" }}>
@@ -1008,14 +996,14 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
               <h2 style={{ margin: 0, fontSize: "1.2rem" }}>
                 {t("Record Self-Assessment", "خود تشخیصی اندراج")} — #{assessingIndicator.number}
               </h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="secondary"
                 data-help={screenId === "msds_readiness_owner" ? "msds_readiness_owner.assess" : "msds_readiness.assess"}
                 onClick={() => setAssessingIndicator(null)}
                 style={{ fontSize: "1.1rem", padding: "2px 8px" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1189,14 +1177,14 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
               <h2 style={{ margin: 0, fontSize: "1.2rem" }}>
                 {t("Assessment History", "تشخیص کی تاریخ")} — #{historyIndicator.number}
               </h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="secondary"
                 data-help={screenId === "msds_readiness_owner" ? "msds_readiness_owner.assess" : "msds_readiness.assess"}
                 onClick={() => setHistoryIndicator(null)}
                 style={{ fontSize: "1.1rem", padding: "2px 8px" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1237,7 +1225,7 @@ export function MsdsReadiness({ revision, user, onOpenHelp, connected, screenId 
                     )}
                     {h.evidence_document_title && (
                       <div style={{ fontSize: "0.8rem", color: "#28a745", marginTop: "4px" }}>
-                        📎 {t("Evidence Document:", "ثبوتی دستاویز:")} {h.evidence_document_title}
+                        <UiIcon name="paperclip" /> {t("Evidence Document:", "ثبوتی دستاویز:")} {h.evidence_document_title}
                       </div>
                     )}
                     <div style={{ fontSize: "0.75rem", color: "#6c757d", marginTop: "4px" }}>

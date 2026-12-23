@@ -13,6 +13,7 @@ import {
   Empty,
   ErrorBox,
   Field,
+  FieldError,
   LoadState,
   Modal,
   useLoad,
@@ -24,6 +25,7 @@ import type { EstablishmentOut } from "../generated/facility_profile";
 import * as rx from "../generated/rx_queue";
 import * as d from "../generated/dispense";
 import * as patients from "../generated/patient_search";
+import { PatientAllergyBanner, formatPatientAgeDob } from "../clinical-safety";
 import {
   dispensingAllowed,
   dispenseSnapshot,
@@ -333,14 +335,15 @@ export function Dispense({
             )?.high_alert_category,
         );
       if (!p.admission_id && mode === "Card" && !reference.trim())
-        throw new Error(t("Enter the card reference.", "کارڈ حوالہ درج کریں۔"));
+        throw new FieldError("dispense-card-reference", t("Enter the card reference.", "کارڈ حوالہ درج کریں۔"));
       if (
         !p.admission_id &&
         ["CharityZakat", "SocialWelfare"].includes(mode) &&
         (!/^[1-9]\d*$/.test(approval) ||
           !Number.isSafeInteger(Number(approval)))
       )
-        throw new Error(
+        throw new FieldError(
+          "dispense-charity-request",
           t(
             "Enter an approved pharmacy charity request ID.",
             "منظور شدہ فارمیسی فلاحی درخواست کا نمبر درج کریں۔",
@@ -511,6 +514,7 @@ export function Dispense({
     >
       <div className="section-heading">
         <div>
+          <span className="eyebrow">{t("PHARMACY COUNTER", "فارمیسی کاؤنٹر")}</span>
           <h1>{t("Dispense", "دوا فراہم کریں")}</h1>
           <p>
             {t(
@@ -519,24 +523,26 @@ export function Dispense({
             )}
           </p>
         </div>
-        <button
-          data-help="dispense.read"
-          disabled={write.blocked}
-          onClick={() => setRevision((n) => n + 1)}
-        >
-          {t("Refresh dispensing", "فراہمی تازہ کریں")}
-        </button>
-        {onQueue && (
+        <div className="card-actions">
           <button
             data-help="dispense.read"
             disabled={write.blocked}
-            onClick={onQueue}
+            onClick={() => setRevision((n) => n + 1)}
           >
-            {t("Back to prescription queue", "نسخوں کی قطار پر واپس")}
+            {t("Refresh dispensing", "فراہمی تازہ کریں")}
           </button>
-        )}
+          {onQueue && (
+            <button
+              data-help="dispense.read"
+              disabled={write.blocked}
+              onClick={onQueue}
+            >
+              {t("Back to prescription queue", "نسخوں کی قطار پر واپس")}
+            </button>
+          )}
+        </div>
       </div>
-      <p role="status">
+      <p role="status" className="muted pharmacy-status-line">
         {tr(connected ? stream : "Offline")} ·{" "}
         {view === "records"
           ? t("Records only", "صرف ریکارڈ")
@@ -547,41 +553,51 @@ export function Dispense({
               )
             : t("Hospital pharmacy", "ہسپتال کی فارمیسی")}
       </p>
-      <fieldset disabled={write.blocked}>
-        <form
-          className="actions"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (
-              !/^[1-9]\d*$/.test(lookup) ||
-              !Number.isSafeInteger(Number(lookup))
-            ) {
-              setError(
-                new Error(
-                  t(
-                    "Enter an existing positive prescription ID.",
-                    "اصل مثبت نسخہ شناختی نمبر درج کریں۔",
+      <section className="card">
+        <fieldset disabled={write.blocked}>
+          <form
+            className="field-action-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (
+                !/^[1-9]\d*$/.test(lookup) ||
+                !Number.isSafeInteger(Number(lookup))
+              ) {
+                setError(
+                  new Error(
+                    t(
+                      "Enter an existing positive prescription ID.",
+                      "اصل مثبت نسخہ شناختی نمبر درج کریں۔",
+                    ),
                   ),
-                ),
-              );
-              return;
-            }
-            openRecord(Number(lookup));
-          }}
-        >
-          <Field label={t("Prescription ID", "نسخہ شناختی نمبر")}>
-            <input
-              data-help="dispense.read"
-              value={lookup}
-              onChange={(e) => setLookup(e.target.value)}
-              inputMode="numeric"
-            />
-          </Field>
-          <button data-help="dispense.read">
-            {t("Open prescription", "نسخہ کھولیں")}
-          </button>
-        </form>
-      </fieldset>
+                );
+                return;
+              }
+              openRecord(Number(lookup));
+            }}
+          >
+            <Field label={t("Prescription ID", "نسخہ شناختی نمبر")}>
+              <input
+                data-help="dispense.read"
+                value={lookup}
+                onChange={(e) => setLookup(e.target.value)}
+                inputMode="numeric"
+              />
+            </Field>
+            <button data-help="dispense.read">
+              {t("Open prescription", "نسخہ کھولیں")}
+            </button>
+          </form>
+        </fieldset>
+        {can("prescription.view") && !selected && !prescription.loading && !prescription.error && (
+          <Empty>
+            {t(
+              "Choose a waiting order in Prescription queue or enter a prescription ID above to verify and dispense.",
+              "تصدیق اور فراہمی کے لیے نسخوں کی قطار سے منتظر حکم چنیں یا اوپر نسخہ شناختی نمبر درج کریں۔",
+            )}
+          </Empty>
+        )}
+      </section>
       <ErrorBox error={error} />
       {otherPharmacyCashCounter(write.error) && (
         <p className="notice">
@@ -634,11 +650,28 @@ export function Dispense({
               <bdi>{p.prescriber_stamp.text}</bdi>
             </p>
             {patient && (
-              <p>
-                {t("Allergies", "الرجی")}:{" "}
-                <bdi>{patient.allergies || t("Not recorded", "درج نہیں")}</bdi>{" "}
-                {patient.is_deceased && tr("Deceased")}
-              </p>
+              <>
+                <p>
+                  {[
+                    formatPatientAgeDob(patient),
+                    patient.gender ? tr(patient.gender) : "",
+                    patient.blood_group ? `${t("Blood group", "بلڈ گروپ")}: ${patient.blood_group}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || t("Demographics not recorded", "عمر/جنس درج نہیں")}
+                </p>
+                <PatientAllergyBanner allergies={patient.allergies} />
+                {patient.is_deceased && (
+                  <p className="error" role="alert">
+                    {tr("Deceased")}
+                  </p>
+                )}
+                {!!patient.mlc_numbers?.length && (
+                  <p className="notice" role="alert">
+                    {t("MEDICO-LEGAL", "میڈیکو لیگل")}: <bdi>{patient.mlc_numbers.join(", ")}</bdi>
+                  </p>
+                )}
+              </>
             )}
             {patient?.photo_document_id && (
               <p>
@@ -651,49 +684,61 @@ export function Dispense({
           </section>
           <fieldset disabled={!ready || write.blocked}>
             <section className="card">
-              {onCharity && (
-                <button
-                  data-help="dispense.charity"
-                  onClick={() => onCharity(p.prescription_id)}
-                >
-                  {t(
-                    "Request Zakat / charity assistance",
-                    "زکوٰۃ / فلاحی امداد درخواست دیں",
+              <div className="flex-between pharmacy-pane-head">
+                <h2>
+                  {t("Dispense Now quantities", "اب فراہم کی جانے والی مقدار")}
+                </h2>
+                <div className="card-actions">
+                  {onQuery && (
+                    <button
+                      data-help="dispense.query"
+                      onClick={() => onQuery(p.prescription_id, null)}
+                    >
+                      {t("Query whole prescription", "پورے نسخے پر سوال")}
+                    </button>
                   )}
-                </button>
-              )}
-              <h2>
-                {t("Dispense Now quantities", "اب فراہم کی جانے والی مقدار")}
-              </h2>
-              <p>
+                  {onCharity && (
+                    <button
+                      data-help="dispense.charity"
+                      onClick={() => onCharity(p.prescription_id)}
+                    >
+                      {t(
+                        "Request Zakat / charity assistance",
+                        "زکوٰۃ / فلاحی امداد درخواست دیں",
+                      )}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <p className="muted">
                 {t(
                   "Leave a line blank to omit it. Partial dispensing preserves the rest; no batch choice is offered.",
                   "سطر چھوڑنے کے لیے خالی رکھیں۔ جزوی فراہمی باقی محفوظ رکھتی ہے؛ بیچ کا انتخاب نہیں۔",
                 )}
               </p>
-              {onQuery && (
-                <button
-                  data-help="dispense.query"
-                  onClick={() => onQuery(p.prescription_id, null)}
-                >
-                  {t("Query whole prescription", "پورے نسخے پر سوال")}
-                </button>
-              )}
-              {p.items.map((i) => (
-                <article className="card" key={i.prescription_item_id}>
+              <div className="pharmacy-stack">
+              {p.items.map((i, idx) => {
+                const doseSummary = [i.dose_text, i.route, i.frequency_code, i.instructions]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                <article className="pharmacy-result-card" key={i.prescription_item_id}>
                   <strong>
                     <bdi>
-                      {i.drug_name || i.external_drug_name} ·{" "}
-                      {i.strength || i.external_strength} ·{" "}
-                      {i.form || i.external_form}
+                      {[
+                        i.drug_name || i.external_drug_name,
+                        i.strength || i.external_strength,
+                        i.form || i.external_form,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </bdi>
                   </strong>
-                  <p>
-                    <bdi>
-                      {i.dose_text} · {i.route} · {i.frequency_code} ·{" "}
-                      {i.instructions}
-                    </bdi>
-                  </p>
+                  {doseSummary && (
+                    <p>
+                      <bdi>{doseSummary}</bdi>
+                    </p>
+                  )}
                   <p>
                     {t(
                       "Prescribed / dispensed / remaining / stock",
@@ -703,7 +748,7 @@ export function Dispense({
                     / {i.qty_available ?? "—"} · {tr(i.item_status)}
                   </p>
                   {i.high_alert_category && (
-                    <p className="notice">
+                    <p className="error">
                       {t(
                         "High-alert: second-person check required",
                         "زیادہ خطرہ: دوسرے فرد کی جانچ لازم",
@@ -725,48 +770,50 @@ export function Dispense({
                       )}
                     </p>
                   )}
-                  <Field
-                    label={
-                      t("Dispense Now", "اب فراہم کریں") +
-                      ` #${i.prescription_item_id}`
-                    }
-                  >
-                    <input
-                      data-help="dispense.quantity"
-                      type="number"
-                      min="0.000001"
-                      step="any"
-                      max={i.qty_remaining}
-                      value={quantities[i.prescription_item_id] || ""}
-                      disabled={
-                        !writable ||
-                        !valid ||
-                        i.item_status !== "Active" ||
-                        i.qty_remaining <= 0 ||
-                        openQuery(p, i.prescription_item_id) ||
-                        i.is_external
-                      }
-                      onChange={(e) =>
-                        setQuantities((q) => ({
-                          ...q,
-                          [i.prescription_item_id]: e.target.value,
-                        }))
-                      }
-                    />
-                  </Field>
-                  {onQuery && (
-                    <button
-                      data-help="dispense.query"
-                      onClick={() =>
-                        onQuery(p.prescription_id, i.prescription_item_id)
-                      }
+                  <div className="field-action-row pharmacy-basket-qty">
+                    <Field
+                      label={t("Dispense Now", "اب فراہم کریں")}
                     >
-                      {t("Query line", "سطر پر سوال")} #{i.prescription_item_id}
-                    </button>
-                  )}
+                      <input
+                        aria-label={`${t("Dispense Now", "اب فراہم کریں")} (${i.drug_name || i.external_drug_name || `#${idx + 1}`})`}
+                        data-help="dispense.quantity"
+                        type="number"
+                        min="0.000001"
+                        step="any"
+                        max={i.qty_remaining}
+                        value={quantities[i.prescription_item_id] || ""}
+                        disabled={
+                          !writable ||
+                          !valid ||
+                          i.item_status !== "Active" ||
+                          i.qty_remaining <= 0 ||
+                          openQuery(p, i.prescription_item_id) ||
+                          i.is_external
+                        }
+                        onChange={(e) =>
+                          setQuantities((q) => ({
+                            ...q,
+                            [i.prescription_item_id]: e.target.value,
+                          }))
+                        }
+                      />
+                    </Field>
+                    {onQuery && (
+                      <button
+                        data-help="dispense.query"
+                        onClick={() =>
+                          onQuery(p.prescription_id, i.prescription_item_id)
+                        }
+                      >
+                        {t("Query line", "سطر پر سوال")} {idx + 1}
+                      </button>
+                    )}
+                  </div>
 
                 </article>
-              ))}
+                );
+              })}
+              </div>
               {!p.admission_id && (
                 <>
                   <LoadState {...drawer} retry={drawer.reload} />
@@ -779,9 +826,11 @@ export function Dispense({
                     </p>
                   )}
                   {onCashShift && (
-                    <button data-help="dispense.payment" onClick={onCashShift}>
-                      {t("Open My cash shift", "میری کیش شفٹ کھولیں")}
-                    </button>
+                    <p className="pharmacy-secondary-action">
+                      <button data-help="dispense.payment" onClick={onCashShift}>
+                        {t("Open My cash shift", "میری کیش شفٹ کھولیں")}
+                      </button>
+                    </p>
                   )}
                 </>
               )}
@@ -794,51 +843,53 @@ export function Dispense({
                 </p>
               ) : (
                 <>
-                  <Field label={t("Payment mode", "ادائیگی کا طریقہ")}>
-                    <select data-field="mode payment_mode"
-                      data-help="dispense.payment"
-                      value={mode}
-                      onChange={(e) => setMode(e.target.value as typeof mode)}
-                    >
-                      {["Cash", "Card", "CharityZakat", "SocialWelfare"].map(
-                        (m) => (
-                          <option
-                            key={m}
-                            value={m}
-                            disabled={m === "Cash" && !cashReady}
-                          >
-                            {tr(m)}
-                          </option>
-                        ),
-                      )}
-                    </select>
-                  </Field>
-                  {mode === "Card" && (
-                    <Field label={t("Card reference", "کارڈ حوالہ")}>
-                      <input data-field="reference_no"
+                  <div className="form-grid">
+                    <Field label={t("Payment mode", "ادائیگی کا طریقہ")}>
+                      <select data-field="mode payment_mode"
                         data-help="dispense.payment"
-                        value={reference}
-                        onChange={(e) => setReference(e.target.value)}
-                        maxLength={100}
-                      />
+                        value={mode}
+                        onChange={(e) => setMode(e.target.value as typeof mode)}
+                      >
+                        {["Cash", "Card", "CharityZakat", "SocialWelfare"].map(
+                          (m) => (
+                            <option
+                              key={m}
+                              value={m}
+                              disabled={m === "Cash" && !cashReady}
+                            >
+                              {tr(m)}
+                            </option>
+                          ),
+                        )}
+                      </select>
                     </Field>
-                  )}
-                  {["CharityZakat", "SocialWelfare"].includes(mode) && (
-                    <Field
-                      label={t(
-                        "Approved charity request ID",
-                        "منظور شدہ فلاحی درخواست نمبر",
-                      )}
-                    >
-                      <input data-field="charity_approval_id"
-                        data-help="dispense.payment"
-                        value={approval}
-                        onChange={(e) => setApproval(e.target.value)}
-                        inputMode="numeric"
-                      />
-                    </Field>
-                  )}
-                  <p>
+                    {mode === "Card" && (
+                      <Field label={t("Card reference", "کارڈ حوالہ")}>
+                        <input id="dispense-card-reference" data-field="reference_no"
+                          data-help="dispense.payment"
+                          value={reference}
+                          onChange={(e) => setReference(e.target.value)}
+                          maxLength={100}
+                        />
+                      </Field>
+                    )}
+                    {["CharityZakat", "SocialWelfare"].includes(mode) && (
+                      <Field
+                        label={t(
+                          "Approved charity request ID",
+                          "منظور شدہ فلاحی درخواست نمبر",
+                        )}
+                      >
+                        <input id="dispense-charity-request" data-field="charity_approval_id"
+                          data-help="dispense.payment"
+                          value={approval}
+                          onChange={(e) => setApproval(e.target.value)}
+                          inputMode="numeric"
+                        />
+                      </Field>
+                    )}
+                  </div>
+                  <p className="muted">
                     {t(
                       "OPD is cash-and-carry. Credit requires approved charity. The server returns the final invoice total.",
                       "او پی ڈی نقد فروخت ہے۔ ادھار کو منظور فلاحی درخواست چاہیے۔ حتمی بل کی رقم سرور دے گا۔",
@@ -847,6 +898,7 @@ export function Dispense({
                 </>
               )}
               <button
+                className="primary"
                 data-help="dispense.review"
                 disabled={
                   !ready ||
@@ -875,6 +927,7 @@ export function Dispense({
                 )}
               </Empty>
             )}
+            <div className="toolbar">
             {p.dispensations.map((r) => (
               <button
                 key={r.dispensation_id}
@@ -888,6 +941,7 @@ export function Dispense({
                 D-{r.dispensation_id} · {r.total_amount} · {tr(r.payment_mode)}
               </button>
             ))}
+            </div>
             {saved && (
               <p role="status">
                 {t("Confirmed dispensation", "تصدیق شدہ فراہمی")} D-
@@ -904,6 +958,7 @@ export function Dispense({
                     {receipts.data[1].map((label, i) => (
                       <pre key={i}>{label.text}</pre>
                     ))}
+                    <div className="toolbar">
                     {[
                       [false, false, t("Print receipt", "رسید پرنٹ کریں")],
                       [
@@ -933,6 +988,7 @@ export function Dispense({
                         {String(label)}
                       </button>
                     ))}
+                    </div>
                     <p>
                       {t(
                         "Printing is separate. If a label fails, some may already be printed; check them before reprinting. Never dispense or charge again to print.",
@@ -995,7 +1051,7 @@ export function Dispense({
                       </p>
                     )}
                     <Details value={medicines.data} />
-                    <label>
+                    <label className="check">
                       <input
                         data-help="dispense.clear"
                         type="checkbox"
@@ -1058,31 +1114,66 @@ export function Dispense({
         >
           <p>
             <bdi>
-              {p?.patient_name} · {p?.mrn} · {p?.prescription_number}
+              {[
+                p?.patient_name,
+                p?.mrn,
+                patient ? formatPatientAgeDob(patient) : "",
+                patient?.gender ? tr(patient.gender) : "",
+                p?.prescription_number,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             </bdi>
           </p>
-          {(review.kind !== "dispense" || reviewAttempted) && (
-            <ClinicalWriteFeedback
-              write={write}
-              onReviewed={() => {
-                setReview(undefined);
-                setQuantities({});
-                setPassword("");
-                setChecker("");
-                setRevision((n) => n + 1);
-              }}
-            />
-          )}
+          <PatientAllergyBanner allergies={patient?.allergies} compact />
+          <ClinicalWriteFeedback
+            write={write}
+            showOutcome={review.kind !== "dispense" || reviewAttempted}
+            onReviewed={() => {
+              setReview(undefined);
+              setQuantities({});
+              setPassword("");
+              setChecker("");
+              setRevision((n) => n + 1);
+            }}
+          />
           {review.kind === "dispense" ? (
             <>
-              <Details value={review.body} />
+              <div className="table-wrap pharmacy-table" role="region" aria-label={t("Quantities to dispense", "فراہم کی جانے والی مقداریں")} tabIndex={0}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t("Medicine", "دوائی")}</th>
+                      <th scope="col">{t("Strength", "طاقت")}</th>
+                      <th scope="col">{t("Quantity to dispense", "فراہم کی جانے والی مقدار")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {review.body.items.map(line => {
+                      const medicine = p?.items.find(item => item.prescription_item_id === line.prescription_item_id);
+                      return (
+                        <tr key={line.prescription_item_id}>
+                          <th scope="row">{medicine?.drug_name || medicine?.external_drug_name || t("Prescription line", "نسخے کی سطر")} · <bdi>{line.prescription_item_id}</bdi></th>
+                          <td>{medicine?.strength || medicine?.external_strength || "—"}</td>
+                          <td><bdi>{line.qty ?? medicine?.qty_remaining ?? "—"}</bdi></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <p><strong>{t("Payment", "ادائیگی")}</strong>{" · "}
+                {p?.admission_id ? t("Bill to admission", "داخلے کے بل میں شامل کریں") : tr(review.body.payment_mode || "")}
+                {review.body.reference_no && <> · <bdi>{review.body.reference_no}</bdi></>}
+                {review.body.charity_approval_id && <> · {t("Charity approval", "فلاحی منظوری")} <bdi>{review.body.charity_approval_id}</bdi></>}
+              </p>
               <p>
                 {t(
                   "Confirm these quantities and payment mode; the server allocates FEFO batches and returns the final amount.",
                   "یہ مقداریں اور ادائیگی کا طریقہ چیک کریں؛ سرور بیچ چن کر آخری رقم دے گا۔",
                 )}
               </p>
-              <label>
+              <label className="check">
                 <input
                   data-help="dispense.confirm"
                   type="checkbox"
@@ -1103,29 +1194,31 @@ export function Dispense({
                       "دوسرا مجاز فرد حکم و دوا چیک کرکے تصدیق کرے۔",
                     )}
                   </p>
-                  <Field
-                    label={t("Checker username", "جانچنے والے کا صارف نام")}
-                  >
-                    <input data-field="checker_username"
-                      data-help="dispense.checker"
-                      autoComplete="off"
-                      value={checker}
-                      disabled={write.blocked}
-                      onChange={(e) => setChecker(e.target.value)}
-                    />
-                  </Field>
-                  <Field
-                    label={t("Checker password", "جانچنے والے کا پاس ورڈ")}
-                  >
-                    <input data-field="password checker_password"
-                      data-help="dispense.checker"
-                      type="password"
-                      autoComplete="off"
-                      value={password}
-                      disabled={write.blocked}
-                      onChange={(e) => setPassword(e.target.value)}
-                    />
-                  </Field>
+                  <div className="form-grid">
+                    <Field
+                      label={t("Checker username", "جانچنے والے کا صارف نام")}
+                    >
+                      <input data-field="checker_username"
+                        data-help="dispense.checker"
+                        autoComplete="off"
+                        value={checker}
+                        disabled={write.blocked}
+                        onChange={(e) => setChecker(e.target.value)}
+                      />
+                    </Field>
+                    <Field
+                      label={t("Checker password", "جانچنے والے کا پاس ورڈ")}
+                    >
+                      <input data-field="password checker_password"
+                        data-help="dispense.checker"
+                        type="password"
+                        autoComplete="off"
+                        value={password}
+                        disabled={write.blocked}
+                        onChange={(e) => setPassword(e.target.value)}
+                      />
+                    </Field>
+                  </div>
                 </>
               )}
             </>
@@ -1144,18 +1237,21 @@ export function Dispense({
               />
             </Field>
           )}
-          <button
-            data-help="dispense.confirm"
-            disabled={
-              write.blocked ||
-              (review.kind === "dispense"
-                ? !ack || (review.high && (!checker.trim() || !password))
-                : false)
-            }
-            onClick={confirm}
-          >
-            {t("Confirm pharmacy action", "فارمیسی عمل کی تصدیق")}
-          </button>
+          <div className="modal-actions">
+            <button
+              className="primary"
+              data-help="dispense.confirm"
+              disabled={
+                write.blocked ||
+                (review.kind === "dispense"
+                  ? !ack || (review.high && (!checker.trim() || !password))
+                  : false)
+              }
+              onClick={confirm}
+            >
+              {t("Confirm pharmacy action", "فارمیسی عمل کی تصدیق")}
+            </button>
+          </div>
         </Modal>
       )}
     </section>

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useId, useState, useRef } from "react";
 import { api, call } from "../bridge";
 import { walkinPublicationMatches } from "../lab-event-policy";
 import {
@@ -46,6 +46,10 @@ export function LabOnlyWalkIn({
   currency?: string;
   onCashShift?: () => void;
 }) {
+  const patientSearchId = useId();
+  const catalogueSearchId = useId();
+  const requisitionSearchId = useId();
+  const historyLimitId = useId();
   const can = (p: string) => user.permissions.includes(p),
     view =
       establishment.views.screens.find((s) => s.screen_id === "lab_only_walkin")
@@ -570,31 +574,34 @@ export function LabOnlyWalkIn({
             )}
           </h2>
           <form
-            className="actions"
+            className="walkin-input-group"
             onSubmit={(e) => {
               e.preventDefault();
               setSearch(query.trim());
             }}
           >
-            <Field
-              label={t(
+            <label htmlFor={patientSearchId}>
+              {t(
                 "Name, mobile, MRN or CNIC",
                 "نام، موبائل، ایم آر این یا شناختی کارڈ",
               )}
-            >
+            </label>
+            <div className="walkin-input-controls">
               <input
+                id={patientSearchId}
                 data-help="walkin.find"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 disabled={!can("patient.search")}
               />
-            </Field>
-            <button
-              data-help="walkin.find"
-              disabled={!can("patient.search") || !query.trim()}
-            >
-              {t("Find lab patient", "لیب مریض تلاش کریں")}
-            </button>
+              <button
+                type="submit"
+                data-help="walkin.find"
+                disabled={!can("patient.search") || !query.trim()}
+              >
+                {t("Find lab patient", "لیب مریض تلاش کریں")}
+              </button>
+            </div>
           </form>
           <LoadState {...hits} retry={hits.reload} />
           {search && !hits.loading && !hits.error && !hits.data?.length && (
@@ -697,90 +704,102 @@ export function LabOnlyWalkIn({
                   maxLength={1000}
                 />
               </Field>
-              <h3>{t("Optional tests", "اختیاری ٹیسٹ")}</h3>
-              <form
-                className="actions"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setAppliedQuery(testQuery.trim());
-                }}
-              >
-                <Field
-                  label={t("Find catalogue tests", "فہرست میں ٹیسٹ تلاش کریں")}
+              <div className="walkin-catalogue">
+                <h3>{t("Optional tests", "اختیاری ٹیسٹ")}</h3>
+                <form
+                  className="walkin-input-group"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setAppliedQuery(testQuery.trim());
+                  }}
                 >
-                  <input
-                    data-help="walkin.tests"
-                    value={testQuery}
-                    onChange={(e) => setTestQuery(e.target.value)}
-                  />
-                </Field>
-                <button data-help="walkin.tests">
-                  {t("Filter tests", "ٹیسٹ چھانٹیں")}
-                </button>
-              </form>
-              <LoadState {...catalogue} retry={catalogue.reload} />
-              {!catalogue.loading && !catalogue.error && !choices.length && (
-                <Empty>
-                  {t(
-                    "No tests match; clear the filter. Tests are optional.",
-                    "کوئی ٹیسٹ نہیں ملا؛ چھانٹی صاف کریں۔ ٹیسٹ اختیاری ہیں۔",
-                  )}
-                </Empty>
-              )}
-              {choices.map((x) => (
-                <label className="card" key={x.test_id}>
-                  <input
-                    data-help="walkin.tests"
-                    type="checkbox"
-                    checked={ids.includes(x.test_id)}
-                    disabled={!walkinTestAllowed(x, establishment.active)}
-                    onChange={(e) =>
-                      setIds((old) =>
-                        e.target.checked
-                          ? [...old, x.test_id]
-                          : old.filter((i) => i !== x.test_id),
-                      )
-                    }
-                  />
-                  <bdi>
-                    {x.code} · {x.name} · {x.sample_type}
-                  </bdi>{" "}
-                  · {tr(x.availability)} ·{" "}
-                  {x.price ?? t("Price not returned", "قیمت نہیں ملی")}
-                  {x.availability === "SendOut" && (
-                    <p>
-                      {t(
-                        "Tell the patient: sent to partner laboratory",
-                        "مریض کو بتائیں: شریک لیب کو بھیجا جائے گا",
-                      )}{" "}
-                      <bdi>
-                        {x.send_out_partner_name ||
-                          t(
-                            "Ask the laboratory to confirm the partner",
-                            "لیب سے شریک کی تصدیق کرائیں",
+                  <label htmlFor={catalogueSearchId}>
+                    {t("Find catalogue tests", "فہرست میں ٹیسٹ تلاش کریں")}
+                  </label>
+                  <div className="walkin-input-controls">
+                    <input
+                      id={catalogueSearchId}
+                      data-help="walkin.tests"
+                      value={testQuery}
+                      onChange={(e) => setTestQuery(e.target.value)}
+                    />
+                    <button type="submit" data-help="walkin.tests">
+                      {t("Filter tests", "ٹیسٹ چھانٹیں")}
+                    </button>
+                  </div>
+                </form>
+                <LoadState {...catalogue} retry={catalogue.reload} />
+                {!catalogue.loading && !catalogue.error && !choices.length && (
+                  <Empty>
+                    {t(
+                      "No tests match; clear the filter. Tests are optional.",
+                      "کوئی ٹیسٹ نہیں ملا؛ چھانٹی صاف کریں۔ ٹیسٹ اختیاری ہیں۔",
+                    )}
+                  </Empty>
+                )}
+                {choices.length > 0 && (
+                  <div className="walkin-test-grid">
+                    {choices.map((x) => (
+                      <label className="card walkin-test-card" key={x.test_id}>
+                        <input
+                          data-help="walkin.tests"
+                          type="checkbox"
+                          checked={ids.includes(x.test_id)}
+                          disabled={!walkinTestAllowed(x, establishment.active)}
+                          onChange={(e) =>
+                            setIds((old) =>
+                              e.target.checked
+                                ? [...old, x.test_id]
+                                : old.filter((i) => i !== x.test_id),
+                            )
+                          }
+                        />
+                        <span className="walkin-test-details">
+                          <span>
+                            <bdi>
+                              {x.code} · {x.name} · {x.sample_type}
+                            </bdi>{" "}
+                            · {tr(x.availability)} ·{" "}
+                            <bdi>{x.price ?? t("Price not returned", "قیمت نہیں ملی")}</bdi>
+                          </span>
+                          {x.availability === "SendOut" && (
+                            <span>
+                              {t(
+                                "Tell the patient: sent to partner laboratory",
+                                "مریض کو بتائیں: شریک لیب کو بھیجا جائے گا",
+                              )}{" "}
+                              <bdi>
+                                {x.send_out_partner_name ||
+                                  t(
+                                    "Ask the laboratory to confirm the partner",
+                                    "لیب سے شریک کی تصدیق کرائیں",
+                                  )}
+                              </bdi>
+                            </span>
                           )}
-                      </bdi>
-                    </p>
-                  )}
-                  {!walkinTestAllowed(x, establishment.active) && (
-                    <p>
-                      {t(
-                        "Unavailable while its service is not Active.",
-                        "متعلقہ خدمت فعال نہ ہونے پر دستیاب نہیں۔",
-                      )}
-                    </p>
-                  )}
-                </label>
-              ))}
-              <button
-                data-help="walkin.review"
-                disabled={
-                  ids.length > 0 && (catalogue.loading || !!catalogue.error)
-                }
-                onClick={prepareNew}
-              >
-                {t("Review NEW lab registration", "نئی لیب رجسٹریشن کا جائزہ")}
-              </button>
+                          {!walkinTestAllowed(x, establishment.active) && (
+                            <span>
+                              {t(
+                                "Unavailable while its service is not Active.",
+                                "متعلقہ خدمت فعال نہ ہونے پر دستیاب نہیں۔",
+                              )}
+                            </span>
+                          )}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <button
+                  data-help="walkin.review"
+                  disabled={
+                    ids.length > 0 && (catalogue.loading || !!catalogue.error)
+                  }
+                  onClick={prepareNew}
+                >
+                  {t("Review NEW lab registration", "نئی لیب رجسٹریشن کا جائزہ")}
+                </button>
+              </div>
             </section>
           </fieldset>
         )}
@@ -788,7 +807,7 @@ export function LabOnlyWalkIn({
         <section className="card">
           <h2>{t("Patient requisitions", "مریض کی لیب درخواستیں")}</h2>
           <form
-            className="actions"
+            className="walkin-input-group"
             onSubmit={(e) => {
               e.preventDefault();
               if (
@@ -808,19 +827,21 @@ export function LabOnlyWalkIn({
               openReq(Number(reqLookup));
             }}
           >
-            <Field
-              label={t("Known lab requisition ID", "اصل لیب درخواست نمبر")}
-            >
+            <label htmlFor={requisitionSearchId}>
+              {t("Known lab requisition ID", "اصل لیب درخواست نمبر")}
+            </label>
+            <div className="walkin-input-controls">
               <input
+                id={requisitionSearchId}
                 data-help="walkin.requisition"
                 inputMode="numeric"
                 value={reqLookup}
                 onChange={(e) => setReqLookup(e.target.value)}
               />
-            </Field>
-            <button data-help="walkin.requisition">
-              {t("Open lab requisition", "لیب درخواست کھولیں")}
-            </button>
+              <button type="submit" data-help="walkin.requisition">
+                {t("Open lab requisition", "لیب درخواست کھولیں")}
+              </button>
+            </div>
           </form>
           <LoadState {...profile} retry={profile.reload} />
           {patient && (
@@ -866,31 +887,38 @@ export function LabOnlyWalkIn({
               </p>
             </article>
           )}
-          <Field label={t("History limit (1–200)", "تاریخ کی حد (1–200)")}>
-            <input
-              data-help="walkin.requisition"
-              type="number"
-              min={1}
-              max={200}
-              value={limit}
-              onChange={(e) => setLimit(e.target.value)}
-            />
-          </Field>
-          <button
-            data-help="walkin.requisition"
-            onClick={() => {
-              const n = Number(limit);
-              if (!Number.isInteger(n) || n < 1 || n > 200) {
-                setError(
-                  Error(t("Use a limit from 1 to 200.", "حد1تا200رکھیں۔")),
-                );
-                return;
-              }
-              setAppliedLimit(n);
-            }}
-          >
-            {t("Apply history limit", "تاریخ کی حد لاگو کریں")}
-          </button>
+          <div className="walkin-input-group walkin-history-limit">
+            <label htmlFor={historyLimitId}>
+              {t("History limit (1–200)", "تاریخ کی حد (1–200)")}
+            </label>
+            <div className="walkin-input-controls">
+              <input
+                id={historyLimitId}
+                data-help="walkin.requisition"
+                type="number"
+                min={1}
+                max={200}
+                value={limit}
+                onChange={(e) => setLimit(e.target.value)}
+              />
+              <button
+                type="button"
+                data-help="walkin.requisition"
+                onClick={() => {
+                  const n = Number(limit);
+                  if (!Number.isInteger(n) || n < 1 || n > 200) {
+                    setError(
+                      Error(t("Use a limit from 1 to 200.", "حد1تا200رکھیں۔")),
+                    );
+                    return;
+                  }
+                  setAppliedLimit(n);
+                }}
+              >
+                {t("Apply history limit", "تاریخ کی حد لاگو کریں")}
+              </button>
+            </div>
+          </div>
           <LoadState {...history} retry={history.reload} />
           {patient &&
             !history.loading &&
@@ -1064,19 +1092,51 @@ export function LabOnlyWalkIn({
                         {r.code} · {r.test_name}
                       </bdi>
                     </h3>
-                    {r.rows.map((row) => (
-                      <p key={row.key}>
+                    <div className="table-wrap" role="region" aria-label={r.test_name} tabIndex={0}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>{t("Analyte", "پیمائش")}</th>
+                            <th>{t("Value", "قدر")}</th>
+                            <th>{t("Flag", "نشان")}</th>
+                            <th>{t("Reference", "حوالہ")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {r.rows.map((row) => {
+                            const flag = row.flag || "";
+                            const isCrit = ["CH", "CL", "C"].includes(flag);
+                            const isAbn = ["H", "L"].includes(flag);
+                            return (
+                              <tr key={row.key} className={isCrit ? "critical-row" : undefined}>
+                                <td>{row.label}</td>
+                                <td>
+                                  <bdi>{String(row.value ?? "—")}</bdi>
+                                  {row.unit ? ` ${row.unit}` : ""}
+                                </td>
+                                <td>
+                                  {flag ? (
+                                    <span className={`badge ${isCrit ? "badge-critical" : isAbn ? "badge-warning" : ""}`}>
+                                      {flag}
+                                    </span>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </td>
+                                <td>{row.reference || "—"}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {(r.interpretation || r.performed_by_partner) && (
+                      <p>
                         <bdi>
-                          {row.label} · {String(row.value ?? "—")} {row.unit} ·{" "}
-                          {row.reference} · {row.flag}
+                          {[r.interpretation, r.performed_by_partner].filter(Boolean).join(" · ")}
                         </bdi>
                       </p>
-                    ))}
-                    <p>
-                      <bdi>
-                        {r.interpretation} · {r.performed_by_partner}
-                      </bdi>
-                    </p>
+                    )}
                     {r.is_correction && (
                       <p>
                         <bdi>{r.correction_reason}</bdi>

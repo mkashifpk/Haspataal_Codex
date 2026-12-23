@@ -16,7 +16,7 @@ import {
 test("attendance capability view assigns modes and permission flags", () => {
   // Full permissions
   const full = getAttendanceCapabilityView(
-    { views: { screens: ["attendance"] } },
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
     ["hr.attendance.view", "hr.attendance.manual", "hr.shift.manage", "attendance.roll_call"]
   );
   assert.equal(full.mode, "full");
@@ -28,7 +28,7 @@ test("attendance capability view assigns modes and permission flags", () => {
 
   // Read-only / records mode
   const records = getAttendanceCapabilityView(
-    { views: { screens: ["attendance"] } },
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
     ["hr.attendance.view"]
   );
   assert.equal(records.mode, "records");
@@ -38,14 +38,14 @@ test("attendance capability view assigns modes and permission flags", () => {
 
   // Hidden when permission missing
   const hiddenPerm = getAttendanceCapabilityView(
-    { views: { screens: ["attendance"] } },
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
     ["unrelated.perm"]
   );
   assert.equal(hiddenPerm.mode, "hidden");
 
-  // Hidden when establishment explicitly excludes screen
+  // Hidden when establishment explicitly hides the screen
   const hiddenEst = getAttendanceCapabilityView(
-    { views: { screens: ["other_screen"] } },
+    { views: { screens: [{ screen_id: "attendance", view: "hidden" }] } },
     ["*"]
   );
   assert.equal(hiddenEst.mode, "hidden");

@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
 /**
  * Screen 135: pharmacy_admin
@@ -13,7 +15,8 @@ import {DirectoryPicker} from "../DirectoryPicker";
  * - ev:pharmacy.low_stock: Realtime WebSocket event to refresh low stock & inventory reads without polling.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useId } from "react";
+import { DialogFrame, Field } from "../components";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import {
   addDrug,
@@ -92,6 +95,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
   timeZone = "Asia/Karachi",
   onNavigateScreen,
 }) => {
+  const fid = useId();
   const capabilityView: PharmacyAdminCapabilityView = useMemo(
     () => getPharmacyAdminCapabilityView(establishment),
     [establishment]
@@ -244,20 +248,21 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
   // Realtime WebSocket subscription for pharmacy.low_stock
   useEffect(() => {
-    if (typeof window !== "undefined" && (window as any).terminal?.subscribe) {
-      const unsub = (window as any).terminal.subscribe("pharmacy.low_stock", () => {
+    if (capabilityView === "hidden") return;
+    return window.terminal?.subscribe((event) => {
+      if (event.type === "event" && event.event_type === "pharmacy.low_stock") {
         setRealtimeActive(true);
-        // Refresh reads upon event without polling
-        Promise.allSettled([lowStock(), nearExpiry()]).then(([ls, ne]) => {
-          if (ls.status === "fulfilled") setLowStockData(ls.value);
-          if (ne.status === "fulfilled") setNearExpiryData(ne.value);
+        void Promise.allSettled([lowStock(), nearExpiry()]).then(([stock, expiry]) => {
+          if (stock.status === "fulfilled") setLowStockData(stock.value);
+          if (expiry.status === "fulfilled") setNearExpiryData(expiry.value);
+          const failure = [stock, expiry].find((result) => result.status === "rejected");
+          if (failure) setErrorMessage(failure.reason?.message || "Could not refresh stock. Refresh the dashboard to try again.");
         });
-      });
-      return () => {
-        if (typeof unsub === "function") unsub();
-      };
-    }
-  }, []);
+      } else if (event.type === "stream" && event.status === "Live" && event.resync) {
+        void loadData();
+      }
+    });
+  }, [capabilityView, loadData]);
 
   // Handler: Add Formulary Drug (POST /pharmacy-admin/drugs)
   const handleSaveDrug = async (e: React.FormEvent) => {
@@ -460,8 +465,8 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             )}
           </div>
           <p className="text-sm text-gray-600 mt-1">
-            Formulary drug management, batch intake with derived unit cost (Rule b828c195cc), supplier returns (Rule f65fc1a5a8),
-            and high-alert safety enforcement (Rule 609bbe13b3).
+            Formulary drug management, batch intake with derived unit cost, supplier returns,
+            and high-alert safety enforcement.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -470,9 +475,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             data-help="pharmacy_admin.refresh_btn"
             onClick={loadData}
             disabled={loading}
-            className="px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition shadow-sm"
+            className="primary"
           >
-            {loading ? "Refreshing..." : "↻ Refresh All"}
+            {loading ? "Refreshing..." : (<><UiIcon name="refresh" /> Refresh All</>)}
           </button>
         </div>
       </div>
@@ -484,13 +489,13 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             <span className="text-red-600 font-bold">Error:</span>
             <span className="text-red-800 text-sm">{errorMessage}</span>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="pharmacy_admin.dismiss_error_btn"
             onClick={() => setErrorMessage(null)}
             className="text-red-500 hover:text-red-700 font-bold"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -501,13 +506,13 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             <span className="text-emerald-600 font-bold">Success:</span>
             <span className="text-emerald-800 text-sm">{successMessage}</span>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="pharmacy_admin.dismiss_success_btn"
             onClick={() => setSuccessMessage(null)}
             className="text-emerald-500 hover:text-emerald-700 font-bold"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -524,7 +529,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          📊 Dashboards (Low Stock, Expiry & Profit)
+          <UiIcon name="chart" /> Dashboards (Low Stock, Expiry & Profit)
         </button>
         <button
           type="button"
@@ -536,7 +541,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          💊 Formulary & Drugs
+          <UiIcon name="pill" /> Formulary & Drugs
         </button>
         <button
           type="button"
@@ -548,7 +553,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          📦 Batch Intake & Stock Adjust
+          <UiIcon name="package" /> Batch Intake & Stock Adjust
         </button>
         <button
           type="button"
@@ -560,7 +565,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          🧾 Supplier Invoices & AP
+          <UiIcon name="document" /> Supplier Invoices & AP
         </button>
         <button
           type="button"
@@ -572,7 +577,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          ↩ Supplier Returns & Credits
+          <UiIcon name="reply" /> Supplier Returns & Credits
         </button>
       </div>
 
@@ -615,7 +620,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm space-y-4">
               <div className="flex justify-between items-center">
                 <h3 className="font-bold text-base text-gray-800 flex items-center gap-2">
-                  <span>⚠️</span> Low-Stock Replenishment Alert
+                  <span><UiIcon name="alert" /></span> Low-Stock Replenishment Alert
                 </h3>
                 <span className="text-xs text-gray-500">Auto-updated on pharmacy.low_stock</span>
               </div>
@@ -681,9 +686,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm space-y-4">
               <div className="flex justify-between items-center">
                 <h3 className="font-bold text-base text-gray-800 flex items-center gap-2">
-                  <span>⏳</span> Near-Expiry Alert (Money At Risk)
+                  <span><UiIcon name="clock" /></span> Near-Expiry Alert (Money At Risk)
                 </h3>
-                <span className="text-xs text-gray-500">Rule f65fc1a5a8 supplier return candidate</span>
+                <span className="text-xs text-gray-500">Supplier return candidate</span>
               </div>
               <div className="overflow-x-auto max-h-80 overflow-y-auto">
                 <table className="w-full text-left text-sm">
@@ -729,7 +734,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                               }}
                               className="px-2 py-1 text-xs bg-rose-50 text-rose-700 border border-rose-200 rounded hover:bg-rose-100 font-semibold"
                             >
-                              ↩ Return
+                              <UiIcon name="reply" /> Return
                             </button>
                           </td>
                         </tr>
@@ -746,21 +751,23 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
                 <h3 className="font-bold text-base text-gray-800 flex items-center gap-2">
-                  <span>📈</span> Pharmacy Profit Dashboard (Gross Revenue − COGS = Net Profit)
+                  <span><UiIcon name="chartUp" /></span> Pharmacy Profit Dashboard (Gross Revenue − COGS = Net Profit)
                 </h3>
                 <p className="text-xs text-gray-500">Live analytics calculated from dispensation lines.</p>
               </div>
               <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-gray-600">From:</label>
+                <label htmlFor={`${fid}-profit-from`} className="text-xs font-semibold text-gray-600">From:</label>
                 <input
+                  id={`${fid}-profit-from`}
                   type="date"
                   data-help="pharmacy_admin.profit_date_from_input"
                   value={profitDateFrom}
                   onChange={(e) => setProfitDateFrom(e.target.value)}
                   className="px-2 py-1 border border-gray-300 rounded text-xs"
                 />
-                <label className="text-xs font-semibold text-gray-600">To:</label>
+                <label htmlFor={`${fid}-profit-to`} className="text-xs font-semibold text-gray-600">To:</label>
                 <input
+                  id={`${fid}-profit-to`}
                   type="date"
                   data-help="pharmacy_admin.profit_date_to_input"
                   value={profitDateTo}
@@ -820,7 +827,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             <div>
               <h2 className="text-lg font-bold text-gray-900">Hospital Drug Formulary</h2>
               <p className="text-xs text-gray-500">
-                Formulary catalog governed by Rule 609bbe13b3: High-alert drugs cannot be marked as OTC.
+                Formulary catalog: High-alert drugs cannot be marked as OTC.
               </p>
             </div>
             {canManageDrugs && (
@@ -828,7 +835,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 type="button"
                 data-help="pharmacy_admin.open_add_drug_btn"
                 onClick={() => setShowAddDrugModal(true)}
-                className="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700 transition shadow-sm text-sm"
+                className="primary"
               >
                 + Add Formulary Drug
               </button>
@@ -837,8 +844,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
           <div className="p-4 bg-gray-50 rounded-lg border border-gray-200 flex flex-col md:flex-row gap-4">
             <div className="flex-1">
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Search Medicines</label>
+              <label htmlFor={`${fid}-drug-search`} className="block text-xs font-semibold text-gray-600 mb-1">Search Medicines</label>
               <input
+                id={`${fid}-drug-search`}
                 type="text"
                 data-help="pharmacy_admin.drug_search_input"
                 placeholder="Search by code, brand name, generic name..."
@@ -846,8 +854,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               />
             </div>
             <div className="w-48">
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Dispensing Schedule</label>
+              <label htmlFor={`${fid}-drug-sched`} className="block text-xs font-semibold text-gray-600 mb-1">Dispensing Schedule</label>
               <select
+                id={`${fid}-drug-sched`}
                 data-help="pharmacy_admin.drug_schedule_filter"
                 className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm bg-white"
               >
@@ -858,8 +867,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               </select>
             </div>
             <div className="w-56">
-              <label className="block text-xs font-semibold text-gray-600 mb-1">High-Alert Category</label>
+              <label htmlFor={`${fid}-drug-ha`} className="block text-xs font-semibold text-gray-600 mb-1">High-Alert Category</label>
               <select
+                id={`${fid}-drug-ha`}
                 data-help="pharmacy_admin.drug_high_alert_filter"
                 className="w-full px-3 py-1.5 border border-gray-300 rounded text-sm bg-white"
               >
@@ -874,7 +884,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
           <div className="p-6 text-center text-gray-500 bg-gray-50 rounded-lg border border-dashed border-gray-300">
             <p className="font-semibold">Formulary Drugs Registry</p>
             <p className="text-xs text-gray-400 mt-1">
-              Click &quot;+ Add Formulary Drug&quot; above to register new hospital pharmaceuticals with statutory high-alert checks (Rule 609bbe13b3).
+              Click &quot;+ Add Formulary Drug&quot; above to register new hospital pharmaceuticals with statutory high-alert checks.
             </p>
           </div>
         </div>
@@ -887,7 +897,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
             <div>
               <h2 className="text-lg font-bold text-gray-900">Batch Intake & Inventory Adjustments</h2>
               <p className="text-xs text-gray-500">
-                Rule b828c195cc: Batch intake takes boxes × units per box and total invoice cost; the server derives unit cost.
+                Batch intake takes boxes × units per box and total invoice cost; the server derives unit cost.
               </p>
             </div>
             <div className="flex gap-2">
@@ -896,7 +906,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   type="button"
                   data-help="pharmacy_admin.open_add_batch_btn"
                   onClick={() => setShowAddBatchModal(true)}
-                  className="px-4 py-2 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700 transition shadow-sm text-sm"
+                  className="primary"
                 >
                   + Receive Batch
                 </button>
@@ -906,16 +916,16 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   type="button"
                   data-help="pharmacy_admin.open_adjust_modal_btn"
                   onClick={() => setShowAdjustModal(true)}
-                  className="px-4 py-2 bg-rose-600 text-white font-semibold rounded-lg hover:bg-rose-700 transition shadow-sm text-sm"
+                  className="btn-danger"
                 >
-                  ⚠ Write Off / Adjust Batch
+                  <UiIcon name="alert" /> Write Off / Adjust Batch
                 </button>
               )}
             </div>
           </div>
 
           <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
-            <h3 className="font-bold text-sm text-slate-800">Batch Intake Calculation Rule (Rule b828c195cc)</h3>
+            <h3 className="font-bold text-sm text-slate-800">Batch Intake Calculation</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div className="bg-white p-3 rounded-lg border border-slate-200">
                 <span className="font-semibold text-gray-600">Total Units Received:</span>
@@ -952,7 +962,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 type="button"
                 data-help="pharmacy_admin.open_add_invoice_btn"
                 onClick={() => setShowAddInvoiceModal(true)}
-                className="px-4 py-2 bg-emerald-600 text-white font-semibold rounded-lg hover:bg-emerald-700 transition shadow-sm text-sm"
+                className="primary"
               >
                 + Record Supplier Invoice
               </button>
@@ -962,8 +972,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
           {/* Filters */}
           <div className="flex gap-4 p-3 bg-gray-50 rounded-lg border border-gray-200 text-sm">
             <div className="flex items-center gap-2">
-              <label className="font-semibold text-gray-600 text-xs">Module:</label>
+              <label htmlFor={`${fid}-inv-mod-filter`} className="font-semibold text-gray-600 text-xs">Module:</label>
               <select
+                id={`${fid}-inv-mod-filter`}
                 data-help="pharmacy_admin.invoice_module_filter"
                 value={invoiceModuleFilter}
                 onChange={(e) => setInvoiceModuleFilter(e.target.value)}
@@ -976,8 +987,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               </select>
             </div>
             <div className="flex items-center gap-2">
-              <label className="font-semibold text-gray-600 text-xs">Status:</label>
+              <label htmlFor={`${fid}-inv-status-filter`} className="font-semibold text-gray-600 text-xs">Status:</label>
               <select
+                id={`${fid}-inv-status-filter`}
                 data-help="pharmacy_admin.invoice_status_filter"
                 value={invoiceStatusFilter}
                 onChange={(e) => setInvoiceStatusFilter(e.target.value)}
@@ -1057,7 +1069,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
         <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm space-y-4">
           <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Supplier Returns Ledger (Rule f65fc1a5a8)</h2>
+              <h2 className="text-lg font-bold text-gray-900">Supplier Returns Ledger</h2>
               <p className="text-xs text-gray-500">
                 Track return of expired, recalled, or damaged goods. Status: Returned &rarr; Credited (pays bills) or Refused.
               </p>
@@ -1067,7 +1079,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 type="button"
                 data-help="pharmacy_admin.open_add_return_btn"
                 onClick={() => setShowAddReturnModal(true)}
-                className="px-4 py-2 bg-rose-600 text-white font-semibold rounded-lg hover:bg-rose-700 transition shadow-sm text-sm"
+                className="btn-danger"
               >
                 + Return Batch to Supplier
               </button>
@@ -1076,8 +1088,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
           {/* Status Filter */}
           <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg border border-gray-200 text-sm">
-            <label className="font-semibold text-gray-600 text-xs">Return Status:</label>
+            <label htmlFor={`${fid}-ret-status-filter`} className="font-semibold text-gray-600 text-xs">Return Status:</label>
             <select
+              id={`${fid}-ret-status-filter`}
               data-help="pharmacy_admin.return_status_filter"
               value={returnStatusFilter}
               onChange={(e) => setReturnStatusFilter(e.target.value)}
@@ -1161,7 +1174,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                           onClick={() => handleDownloadReturnPdf(ret.return_id)}
                           className="px-2 py-1 text-xs bg-indigo-50 text-indigo-700 border border-indigo-200 rounded hover:bg-indigo-100 font-medium"
                         >
-                          📄 PDF Voucher
+                          <UiIcon name="document" /> PDF Voucher
                         </button>
                       </td>
                     </tr>
@@ -1175,28 +1188,34 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
       {/* MODAL: ADD FORMULARY DRUG (rule:609bbe13b3) */}
       {showAddDrugModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b pb-3">
+        <DialogFrame
+          label="Add Formulary Medicine"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setShowAddDrugModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-lg text-gray-900">Add Formulary Medicine</h3>
-                <p className="text-xs text-gray-500">Statutory Rule 609bbe13b3: Never both High-Alert and OTC.</p>
+                <p className="text-xs text-gray-500">High-alert drugs cannot be marked as OTC.</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="pharmacy_admin.close_drug_modal_btn"
                 onClick={() => setShowAddDrugModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <form onSubmit={handleSaveDrug} className="space-y-4 text-sm">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Drug Code *</label>
+                  <label htmlFor={`${fid}-drug-code`} className="block text-xs font-semibold text-gray-700 mb-1">Drug Code *</label>
                   <input
+                    id={`${fid}-drug-code`}
                     type="text"
                     data-help="pharmacy_admin.drug_code_input"
                     value={drugForm.code}
@@ -1207,8 +1226,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Brand Name *</label>
+                  <label htmlFor={`${fid}-drug-name`} className="block text-xs font-semibold text-gray-700 mb-1">Brand Name *</label>
                   <input
+                    id={`${fid}-drug-name`}
                     type="text"
                     data-help="pharmacy_admin.drug_name_input"
                     value={drugForm.name}
@@ -1222,8 +1242,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Generic Name</label>
+                  <label htmlFor={`${fid}-drug-generic`} className="block text-xs font-semibold text-gray-700 mb-1">Generic Name</label>
                   <input
+                    id={`${fid}-drug-generic`}
                     type="text"
                     data-help="pharmacy_admin.drug_generic_name_input"
                     value={drugForm.generic_name || ""}
@@ -1233,8 +1254,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Strength</label>
+                  <label htmlFor={`${fid}-drug-strength`} className="block text-xs font-semibold text-gray-700 mb-1">Strength</label>
                   <input
+                    id={`${fid}-drug-strength`}
                     type="text"
                     data-help="pharmacy_admin.drug_strength_input"
                     value={drugForm.strength || ""}
@@ -1247,8 +1269,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Dosage Form *</label>
+                  <label htmlFor={`${fid}-drug-form`} className="block text-xs font-semibold text-gray-700 mb-1">Dosage Form *</label>
                   <select
+                    id={`${fid}-drug-form`}
                     data-help="pharmacy_admin.drug_form_select"
                     value={drugForm.form}
                     onChange={(e) => setDrugForm({ ...drugForm, form: e.target.value as DrugForm })}
@@ -1260,8 +1283,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Unit of Measure</label>
+                  <label htmlFor={`${fid}-drug-unit`} className="block text-xs font-semibold text-gray-700 mb-1">Unit of Measure</label>
                   <input
+                    id={`${fid}-drug-unit`}
                     type="text"
                     data-help="pharmacy_admin.drug_unit_input"
                     value={drugForm.unit || ""}
@@ -1274,8 +1298,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Dispensing Schedule *</label>
+                  <label htmlFor={`${fid}-drug-schedule`} className="block text-xs font-semibold text-gray-700 mb-1">Dispensing Schedule *</label>
                   <select
+                    id={`${fid}-drug-schedule`}
                     data-help="pharmacy_admin.drug_schedule_select"
                     value={drugForm.schedule}
                     onChange={(e) => {
@@ -1295,8 +1320,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">High-Alert Category (MSDS 56)</label>
+                  <label htmlFor={`${fid}-drug-high-alert`} className="block text-xs font-semibold text-gray-700 mb-1">High-Alert Category (MSDS 56)</label>
                   <select
+                    id={`${fid}-drug-high-alert`}
                     data-help="pharmacy_admin.drug_high_alert_select"
                     value={drugForm.high_alert_category || ""}
                     onChange={(e) => {
@@ -1321,28 +1347,26 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               {/* Checkboxes: OTC Allowed & Restricted */}
               <div className="p-3 bg-gray-50 rounded-lg border border-gray-200 space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="check">
                   <input
                     type="checkbox"
                     data-help="pharmacy_admin.drug_otc_allowed_checkbox"
                     checked={Boolean(drugForm.is_otc_allowed)}
                     disabled={drugForm.schedule !== "OTC" || Boolean(drugForm.high_alert_category)}
                     onChange={(e) => setDrugForm({ ...drugForm, is_otc_allowed: e.target.checked })}
-                    className="rounded text-indigo-600"
                   />
-                  <span className="text-xs font-semibold text-gray-700">
+                  <span>
                     Is OTC Allowed (Only permitted for OTC schedule without High-Alert status)
                   </span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer">
+                <label className="check">
                   <input
                     type="checkbox"
                     data-help="pharmacy_admin.drug_restricted_checkbox"
                     checked={Boolean(drugForm.is_restricted)}
                     onChange={(e) => setDrugForm({ ...drugForm, is_restricted: e.target.checked })}
-                    className="rounded text-indigo-600"
                   />
-                  <span className="text-xs font-semibold text-gray-700">
+                  <span>
                     Is Restricted (Requires RestrictedPrescribing privilege, MSDS 52)
                   </span>
                 </label>
@@ -1350,8 +1374,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Low Stock Threshold</label>
+                  <label htmlFor={`${fid}-drug-low-stock`} className="block text-xs font-semibold text-gray-700 mb-1">Low Stock Threshold</label>
                   <input
+                    id={`${fid}-drug-low-stock`}
                     type="number"
                     data-help="pharmacy_admin.drug_low_stock_input"
                     value={drugForm.low_stock_threshold || 50}
@@ -1360,8 +1385,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Near Expiry Alert Days</label>
+                  <label htmlFor={`${fid}-drug-near-expiry`} className="block text-xs font-semibold text-gray-700 mb-1">Near Expiry Alert Days</label>
                   <input
+                    id={`${fid}-drug-near-expiry`}
                     type="number"
                     data-help="pharmacy_admin.drug_near_expiry_input"
                     value={drugForm.near_expiry_alert_days || 90}
@@ -1371,12 +1397,11 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="modal-footer">
                 <button
                   type="button"
                   data-help="pharmacy_admin.cancel_drug_modal_btn"
                   onClick={() => setShowAddDrugModal(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100"
                 >
                   Cancel
                 </button>
@@ -1384,39 +1409,43 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   type="submit"
                   data-help="pharmacy_admin.save_drug_btn"
                   disabled={loading}
-                  className="px-5 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700"
+                  className="primary"
                 >
                   Save Drug
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: BATCH INTAKE (rule:b828c195cc) */}
       {showAddBatchModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b pb-3">
+        <DialogFrame
+          label="Receive Stock Batch"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setShowAddBatchModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-lg text-gray-900">Receive Stock Batch</h3>
-                <p className="text-xs text-gray-500">Statutory Rule b828c195cc: Boxes × units per box & invoice cost.</p>
+                <p className="text-xs text-gray-500">Boxes × units per box & invoice cost (unit cost is derived automatically).</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="pharmacy_admin.close_batch_modal_btn"
                 onClick={() => setShowAddBatchModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <form onSubmit={handleSaveBatch} className="space-y-4 text-sm">
               <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Drug ID *</label>
+                <Field label="Drug ID *">
                   <DirectoryPicker
                     data-help="pharmacy_admin.batch_drug_id_input"
                     value={batchForm.drug_id}
@@ -1424,10 +1453,11 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                     required
                     className="w-full px-3 py-1.5 border border-gray-300 rounded font-mono"
                    path="/drugs/search" idField="drug_id" search />
-                </div>
+                </Field>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Batch Number *</label>
+                  <label htmlFor={`${fid}-batch-no`} className="block text-xs font-semibold text-gray-700 mb-1">Batch Number *</label>
                   <input
+                    id={`${fid}-batch-no`}
                     type="text"
                     data-help="pharmacy_admin.batch_no_input"
                     value={batchForm.batch_no}
@@ -1440,8 +1470,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Expiry Date *</label>
+                <label htmlFor={`${fid}-batch-expiry`} className="block text-xs font-semibold text-gray-700 mb-1">Expiry Date *</label>
                 <input
+                  id={`${fid}-batch-expiry`}
                   type="date"
                   data-help="pharmacy_admin.batch_expiry_input"
                   value={batchForm.expiry_date}
@@ -1453,8 +1484,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Box Quantity *</label>
+                  <label htmlFor={`${fid}-batch-box-qty`} className="block text-xs font-semibold text-gray-700 mb-1">Box Quantity *</label>
                   <input
+                    id={`${fid}-batch-box-qty`}
                     type="number"
                     data-help="pharmacy_admin.batch_box_qty_input"
                     value={batchForm.box_quantity}
@@ -1465,8 +1497,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Units per Box *</label>
+                  <label htmlFor={`${fid}-batch-units-box`} className="block text-xs font-semibold text-gray-700 mb-1">Units per Box *</label>
                   <input
+                    id={`${fid}-batch-units-box`}
                     type="number"
                     data-help="pharmacy_admin.batch_units_per_box_input"
                     value={batchForm.units_per_box}
@@ -1481,8 +1514,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               {/* Total Invoice Cost & Live Derived Unit Cost */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Total Invoice Cost (PKR) *</label>
+                  <label htmlFor={`${fid}-batch-total-cost`} className="block text-xs font-semibold text-gray-700 mb-1">Total Invoice Cost (PKR) *</label>
                   <input
+                    id={`${fid}-batch-total-cost`}
                     type="number"
                     data-help="pharmacy_admin.batch_total_cost_input"
                     value={batchForm.total_invoice_cost}
@@ -1493,8 +1527,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Retail Selling Price (PKR) *</label>
+                  <label htmlFor={`${fid}-batch-retail`} className="block text-xs font-semibold text-gray-700 mb-1">Retail Selling Price (PKR) *</label>
                   <input
+                    id={`${fid}-batch-retail`}
                     type="number"
                     data-help="pharmacy_admin.batch_retail_price_input"
                     value={batchForm.retail_price}
@@ -1519,12 +1554,11 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="modal-footer">
                 <button
                   type="button"
                   data-help="pharmacy_admin.cancel_batch_modal_btn"
                   onClick={() => setShowAddBatchModal(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100"
                 >
                   Cancel
                 </button>
@@ -1532,39 +1566,45 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   type="submit"
                   data-help="pharmacy_admin.save_batch_btn"
                   disabled={loading}
-                  className="px-5 py-2 bg-indigo-600 text-white font-bold rounded-lg hover:bg-indigo-700"
+                  className="primary"
                 >
                   Confirm Intake
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: STOCK WRITE-OFF / ADJUST */}
       {showAdjustModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b pb-3">
+        <DialogFrame
+          label="Stock Adjustment & Write-off"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setShowAdjustModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-lg text-gray-900">Stock Adjustment & Write-off</h3>
-                <p className="text-xs text-gray-500">POST /pharmacy-admin/batches/{`{id}`}/adjust</p>
+                <p className="text-xs text-gray-500">Record damaged, expired, or variance stock adjustments with audit justification.</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="pharmacy_admin.close_adjust_modal_btn"
                 onClick={() => setShowAdjustModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <form onSubmit={handleSaveAdjust} className="space-y-4 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Batch ID *</label>
+                <label htmlFor={`${fid}-adj-batch-id`} className="block text-xs font-semibold text-gray-700 mb-1">Batch ID *</label>
                 <input
+                  id={`${fid}-adj-batch-id`}
                   type="number"
                   data-help="pharmacy_admin.adjust_batch_id_input"
                   value={adjustBatchId}
@@ -1576,8 +1616,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Adjustment Qty *</label>
+                  <label htmlFor={`${fid}-adj-qty`} className="block text-xs font-semibold text-gray-700 mb-1">Adjustment Qty *</label>
                   <input
+                    id={`${fid}-adj-qty`}
                     type="number"
                     data-help="pharmacy_admin.adjust_qty_input"
                     value={adjustForm.qty}
@@ -1588,8 +1629,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Reason *</label>
+                  <label htmlFor={`${fid}-adj-reason`} className="block text-xs font-semibold text-gray-700 mb-1">Reason *</label>
                   <select
+                    id={`${fid}-adj-reason`}
                     data-help="pharmacy_admin.adjust_reason_select"
                     value={adjustForm.reason}
                     onChange={(e) => setAdjustForm({ ...adjustForm, reason: e.target.value as AdjustmentReason })}
@@ -1603,8 +1645,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Mandatory Justification Note *</label>
+                <label htmlFor={`${fid}-adj-note`} className="block text-xs font-semibold text-gray-700 mb-1">Mandatory Justification Note *</label>
                 <textarea
+                  id={`${fid}-adj-note`}
                   data-help="pharmacy_admin.adjust_note_input"
                   value={adjustForm.note}
                   onChange={(e) => setAdjustForm({ ...adjustForm, note: e.target.value })}
@@ -1615,12 +1658,11 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="modal-footer">
                 <button
                   type="button"
                   data-help="pharmacy_admin.cancel_adjust_modal_btn"
                   onClick={() => setShowAdjustModal(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100"
                 >
                   Cancel
                 </button>
@@ -1628,39 +1670,45 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   type="submit"
                   data-help="pharmacy_admin.save_adjust_btn"
                   disabled={loading}
-                  className="px-5 py-2 bg-rose-600 text-white font-bold rounded-lg hover:bg-rose-700"
+                  className="btn-danger"
                 >
                   Confirm Adjustment
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: RECORD VENDOR INVOICE */}
       {showAddInvoiceModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b pb-3">
+        <DialogFrame
+          label="Record Supplier Invoice"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setShowAddInvoiceModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-lg text-gray-900">Record Supplier Invoice</h3>
                 <p className="text-xs text-gray-500">Creates matched Accounts Payable in the finance module.</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="pharmacy_admin.close_invoice_modal_btn"
                 onClick={() => setShowAddInvoiceModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <form onSubmit={handleSaveInvoice} className="space-y-4 text-sm">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Supplier / Vendor *</label>
+                <label htmlFor={`${fid}-inv-vendor`} className="block text-xs font-semibold text-gray-700 mb-1">Supplier / Vendor *</label>
                 <select
+                  id={`${fid}-inv-vendor`}
                   data-help="pharmacy_admin.invoice_vendor_select"
                   value={invoiceForm.vendor_id}
                   onChange={(e) => setInvoiceForm({ ...invoiceForm, vendor_id: Number(e.target.value) })}
@@ -1676,8 +1724,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Invoice Number *</label>
+                  <label htmlFor={`${fid}-inv-no`} className="block text-xs font-semibold text-gray-700 mb-1">Invoice Number *</label>
                   <input
+                    id={`${fid}-inv-no`}
                     type="text"
                     data-help="pharmacy_admin.invoice_no_input"
                     value={invoiceForm.invoice_no}
@@ -1688,8 +1737,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Total Cost (PKR) *</label>
+                  <label htmlFor={`${fid}-inv-total`} className="block text-xs font-semibold text-gray-700 mb-1">Total Cost (PKR) *</label>
                   <input
+                    id={`${fid}-inv-total`}
                     type="number"
                     data-help="pharmacy_admin.invoice_total_cost_input"
                     value={invoiceForm.total_cost}
@@ -1703,8 +1753,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Invoice Type</label>
+                  <label htmlFor={`${fid}-inv-type`} className="block text-xs font-semibold text-gray-700 mb-1">Invoice Type</label>
                   <select
+                    id={`${fid}-inv-type`}
                     data-help="pharmacy_admin.invoice_type_select"
                     value={invoiceForm.invoice_type || "Purchase"}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, invoice_type: e.target.value as VendorInvoiceType })}
@@ -1716,8 +1767,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Module</label>
+                  <label htmlFor={`${fid}-inv-mod`} className="block text-xs font-semibold text-gray-700 mb-1">Module</label>
                   <select
+                    id={`${fid}-inv-mod`}
                     data-help="pharmacy_admin.invoice_module_select"
                     value={invoiceForm.module || "Pharmacy"}
                     onChange={(e) => setInvoiceForm({ ...invoiceForm, module: e.target.value as VendorInvoiceModule })}
@@ -1732,8 +1784,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Invoice Date</label>
+                  <label htmlFor={`${fid}-inv-date`} className="block text-xs font-semibold text-gray-700 mb-1">Invoice Date</label>
                   <input
+                    id={`${fid}-inv-date`}
                     type="date"
                     data-help="pharmacy_admin.invoice_date_input"
                     value={invoiceForm.invoice_date || ""}
@@ -1742,8 +1795,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Due Date</label>
+                  <label htmlFor={`${fid}-inv-due`} className="block text-xs font-semibold text-gray-700 mb-1">Due Date</label>
                   <input
+                    id={`${fid}-inv-due`}
                     type="date"
                     data-help="pharmacy_admin.invoice_due_date_input"
                     value={invoiceForm.due_date || ""}
@@ -1754,8 +1808,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Notes / Terms</label>
+                <label htmlFor={`${fid}-inv-notes`} className="block text-xs font-semibold text-gray-700 mb-1">Notes / Terms</label>
                 <textarea
+                  id={`${fid}-inv-notes`}
                   data-help="pharmacy_admin.invoice_notes_input"
                   value={invoiceForm.notes || ""}
                   onChange={(e) => setInvoiceForm({ ...invoiceForm, notes: e.target.value })}
@@ -1765,12 +1820,11 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="modal-footer">
                 <button
                   type="button"
                   data-help="pharmacy_admin.cancel_invoice_modal_btn"
                   onClick={() => setShowAddInvoiceModal(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100"
                 >
                   Cancel
                 </button>
@@ -1778,40 +1832,46 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   type="submit"
                   data-help="pharmacy_admin.save_invoice_btn"
                   disabled={loading}
-                  className="px-5 py-2 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700"
+                  className="primary"
                 >
                   Record Invoice
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: RECORD SUPPLIER RETURN (rule:f65fc1a5a8) */}
       {showAddReturnModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b pb-3">
+        <DialogFrame
+          label="Return Stock to Supplier"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setShowAddReturnModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-lg text-gray-900">Return Stock to Supplier</h3>
-                <p className="text-xs text-gray-500">Statutory Rule f65fc1a5a8: Returns with Recall require recall_id.</p>
+                <p className="text-xs text-gray-500">Returns with Recall require selecting the linked recall campaign.</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="pharmacy_admin.close_return_modal_btn"
                 onClick={() => setShowAddReturnModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <form onSubmit={handleSaveReturn} className="space-y-4 text-sm">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Batch ID *</label>
+                  <label htmlFor={`${fid}-ret-batch-id`} className="block text-xs font-semibold text-gray-700 mb-1">Batch ID *</label>
                   <input
+                    id={`${fid}-ret-batch-id`}
                     type="number"
                     data-help="pharmacy_admin.return_batch_id_input"
                     value={returnBatchId}
@@ -1821,8 +1881,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Return Quantity *</label>
+                  <label htmlFor={`${fid}-ret-qty`} className="block text-xs font-semibold text-gray-700 mb-1">Return Quantity *</label>
                   <input
+                    id={`${fid}-ret-qty`}
                     type="number"
                     data-help="pharmacy_admin.return_qty_input"
                     value={returnForm.qty}
@@ -1836,8 +1897,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Reason *</label>
+                  <label htmlFor={`${fid}-ret-reason`} className="block text-xs font-semibold text-gray-700 mb-1">Reason *</label>
                   <select
+                    id={`${fid}-ret-reason`}
                     data-help="pharmacy_admin.return_reason_select"
                     value={returnForm.reason}
                     onChange={(e) => {
@@ -1855,10 +1917,7 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
-                    Recall ID {returnForm.reason === "Recall" ? "*" : "(Only for Recall)"}
-                  </label>
+                <Field label={`Recall ID ${returnForm.reason === "Recall" ? "*" : "(Only for Recall)"}`}>
                   <DirectoryPicker
                     data-help="pharmacy_admin.return_recall_id_input"
                     value={returnForm.recall_id || ""}
@@ -1867,12 +1926,13 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                     placeholder={returnForm.reason === "Recall" ? "e.g. 101" : "Disabled unless Recall"}
                     className="w-full px-3 py-1.5 border border-gray-300 rounded disabled:bg-gray-100 font-mono"
                    path="/drug-recalls" idField="recall_id" />
-                </div>
+                </Field>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Supplier (Optional, defaults to invoice supplier)</label>
+                <label htmlFor={`${fid}-ret-vendor`} className="block text-xs font-semibold text-gray-700 mb-1">Supplier (Optional, defaults to invoice supplier)</label>
                 <select
+                  id={`${fid}-ret-vendor`}
                   data-help="pharmacy_admin.return_vendor_select"
                   value={returnForm.vendor_id || ""}
                   onChange={(e) => setReturnForm({ ...returnForm, vendor_id: e.target.value ? Number(e.target.value) : null })}
@@ -1886,8 +1946,9 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Transport & Courier Note *</label>
+                <label htmlFor={`${fid}-ret-note`} className="block text-xs font-semibold text-gray-700 mb-1">Transport & Courier Note *</label>
                 <textarea
+                  id={`${fid}-ret-note`}
                   data-help="pharmacy_admin.return_note_input"
                   value={returnForm.note}
                   onChange={(e) => setReturnForm({ ...returnForm, note: e.target.value })}
@@ -1898,12 +1959,11 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t">
+              <div className="modal-footer">
                 <button
                   type="button"
                   data-help="pharmacy_admin.cancel_return_modal_btn"
                   onClick={() => setShowAddReturnModal(false)}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100"
                 >
                   Cancel
                 </button>
@@ -1911,21 +1971,25 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   type="submit"
                   data-help="pharmacy_admin.save_return_btn"
                   disabled={loading}
-                  className="px-5 py-2 bg-rose-600 text-white font-bold rounded-lg hover:bg-rose-700"
+                  className="btn-danger"
                 >
                   Issue Return Note
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: RETURN DETAILS */}
       {selectedReturnDetail && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <div className="flex justify-between items-center border-b pb-3">
+        <DialogFrame
+          label={`Return Note: ${selectedReturnDetail.return_number}`}
+          className="native-dialog"
+          onClose={() => setSelectedReturnDetail(null)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-lg text-gray-900">Return Note: {selectedReturnDetail.return_number}</h3>
                 <span
@@ -1940,13 +2004,13 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
                   Status: {selectedReturnDetail.status}
                 </span>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="pharmacy_admin.close_detail_modal_btn"
                 onClick={() => setSelectedReturnDetail(null)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -2002,26 +2066,25 @@ export const PharmacyAdmin: React.FC<PharmacyAdminProps> = ({
               )}
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t">
+            <div className="modal-footer">
               <button
                 type="button"
                 data-help="pharmacy_admin.modal_download_pdf_btn"
                 onClick={() => handleDownloadReturnPdf(selectedReturnDetail.return_id)}
-                className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700"
+                className="primary"
               >
-                📄 Print / Download PDF Note
+                <UiIcon name="document" /> Print / Download PDF Note
               </button>
               <button
                 type="button"
                 data-help="pharmacy_admin.close_detail_modal_btn"
                 onClick={() => setSelectedReturnDetail(null)}
-                className="px-4 py-2 border border-gray-300 text-gray-700 text-xs rounded-lg hover:bg-gray-100"
               >
                 Close
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -303,7 +304,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                   fontWeight: "bold",
                 }}
               >
-                🎯 {progress.ready_pct}% {t("Ready", "تیار")}
+                <UiIcon name="target" /> {progress.ready_pct}% {t("Ready", "تیار")}
               </span>
               <span
                 style={{
@@ -315,7 +316,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                   fontWeight: "bold",
                 }}
               >
-                🔥 {progress.streak_days} {t("day streak", "دن مسلسل")}
+                <UiIcon name="siren" /> {progress.streak_days} {t("day streak", "دن مسلسل")}
               </span>
               {deck?.counts && (
                 <span
@@ -327,7 +328,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                     fontSize: "0.82rem",
                   }}
                 >
-                  ⏳ {deck.counts.due} {t("due today", "آج باقی")}
+                  <UiIcon name="clock" /> {deck.counts.due} {t("due today", "آج باقی")}
                 </span>
               )}
             </div>
@@ -343,7 +344,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
             data-help="interview_practice.progress"
             onClick={() => setShowProgressModal(true)}
           >
-            📊 {t("My Progress & Mocks", "میری پیش رفت اور موک ٹیسٹ")}
+            <UiIcon name="chart" /> {t("My Progress & Mocks", "میری پیش رفت اور موک ٹیسٹ")}
           </button>
 
           {/* Browse All Questions */}
@@ -353,7 +354,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
             data-help="interview_practice.browse"
             onClick={() => setShowBrowseModal(true)}
           >
-            📚 {t("Browse Bank", "سوالات بینک")}
+            <UiIcon name="book" /> {t("Browse Bank", "سوالات بینک")}
           </button>
 
           {/* Pocket Guide PDF Button */}
@@ -365,7 +366,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
             onClick={() => handleDownloadPocketGuide(activeLang)}
             title={t("Export pocket-sized role interview guide", "ملازم کی پاکٹ انٹرویو گائیڈ برآمد کریں")}
           >
-            📄 {t("Pocket Guide", "پاکٹ گائیڈ")} ({activeLang === "ur" ? "اردو" : "PDF"})
+            <UiIcon name="document" /> {t("Pocket Guide", "پاکٹ گائیڈ")} ({activeLang === "ur" ? "اردو" : "PDF"})
           </button>
 
           {/* Refresh Deck */}
@@ -402,7 +403,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
             fontSize: "0.85rem",
           }}
         >
-          ℹ️ {pocketGuideNotice}
+          <UiIcon name="info" /> {pocketGuideNotice}
         </div>
       )}
 
@@ -425,7 +426,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
         >
           <div>
             <div style={{ fontSize: "0.8rem", fontWeight: "bold", color: "#f08c00", textTransform: "uppercase" }}>
-              🌟 {t("Question of the Day", "آج کا سوال")}
+              <UiIcon name="star" /> {t("Question of the Day", "آج کا سوال")}
             </div>
             <div style={{ fontSize: "0.95rem", fontWeight: "600", color: "#212529", marginTop: "2px" }}>
               {deck.question_of_the_day.question}
@@ -441,7 +442,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
             onClick={() => setSelectedQuestionKey(deck.question_of_the_day!.key)}
             style={{ fontWeight: "bold" }}
           >
-            🎯 {t("Practise Question", "یہ سوال حل کریں")}
+            <UiIcon name="target" /> {t("Practise Question", "یہ سوال حل کریں")}
           </button>
         </div>
       )}
@@ -452,18 +453,18 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "16px", maxWidth: "900px", margin: "0 auto" }}>
             {loadingDetail ? (
               <div style={{ textAlign: "center", padding: "40px", color: "#6c757d" }}>
-                ⏳ {t("Loading interview flashcard...", "انٹرویو کارڈ لوڈ ہو رہا ہے...")}
+                <UiIcon name="clock" /> {t("Loading interview flashcard...", "انٹرویو کارڈ لوڈ ہو رہا ہے...")}
               </div>
             ) : detailError ? (
               <div style={{ background: "#f8d7da", color: "#721c24", padding: "16px", borderRadius: "6px" }}>
-                ⚠️ {detailError}
+                <UiIcon name="alert" /> {detailError}
               </div>
             ) : !questionDetail ? (
               <div
                 className="card"
                 style={{ textAlign: "center", padding: "40px", background: "#f8f9fa", borderRadius: "8px" }}
               >
-                <h3>🎉 {t("All questions rehearsed for today!", "آج کے تمام سوالات مکمل ہو چکے ہیں!")}</h3>
+                <h3><UiIcon name="spark" /> {t("All questions rehearsed for today!", "آج کے تمام سوالات مکمل ہو چکے ہیں!")}</h3>
                 <p style={{ color: "#6c757d", fontSize: "0.9rem" }}>
                   {t(
                     "You are up to date. You can browse the question bank or review prior mock interviews.",
@@ -476,7 +477,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                   onClick={() => setShowBrowseModal(true)}
                   style={{ marginTop: "10px" }}
                 >
-                  📚 {t("Browse Question Bank", "سوالات بینک کھولیں")}
+                  <UiIcon name="book" /> {t("Browse Question Bank", "سوالات بینک کھولیں")}
                 </button>
               </div>
             ) : (
@@ -562,7 +563,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                           fontSize: "0.8rem",
                         }}
                       >
-                        ✓ {t("Adapted to our SOP", "ہسپتال ایس او پی کے مطابق")}
+                        <UiIcon name="check" /> {t("Adapted to our SOP", "ہسپتال ایس او پی کے مطابق")}
                       </span>
                     )}
 
@@ -592,7 +593,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                       onClick={() => setActiveLang((prev) => (prev === "en" ? "ur" : "en"))}
                       style={{ fontSize: "0.82rem", padding: "4px 10px" }}
                     >
-                      🌐 {activeLang === "en" ? "اردو میں دیکھیں" : "View in English"}
+                      <UiIcon name="globe" /> {activeLang === "en" ? "اردو میں دیکھیں" : "View in English"}
                     </button>
                   </div>
                 </div>
@@ -645,7 +646,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                         onClick={handleNextVariant}
                         style={{ fontSize: "0.78rem", padding: "2px 8px" }}
                       >
-                        🔄 {t("Ask it differently", "دوسرے انداز میں پوچھیں")}{" "}
+                        <UiIcon name="refresh" /> {t("Ask it differently", "دوسرے انداز میں پوچھیں")}{" "}
                         {variantIndex > 0 ? `(${variantIndex}/${questionDetail.variants.length})` : ""}
                       </button>
                     </div>
@@ -676,7 +677,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                       onClick={() => setAnswerRevealed(true)}
                       style={{ fontSize: "1rem", padding: "8px 24px", fontWeight: "bold" }}
                     >
-                      👁️ {t("Show the Answer", "جواب ظاہر کریں")}
+                      <UiIcon name="eye" /> {t("Show the Answer", "جواب ظاہر کریں")}
                     </button>
                   </div>
                 ) : (
@@ -711,7 +712,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                           justifyContent: "space-between",
                         }}
                       >
-                        <span>📘 {t("Model Answer (What to say):", "ماڈل جواب (کیا کہنا چاہیے):")}</span>
+                        <span><UiIcon name="book" /> {t("Model Answer (What to say):", "ماڈل جواب (کیا کہنا چاہیے):")}</span>
                         <span style={{ fontSize: "0.75rem", color: "#6c757d", fontWeight: "normal" }}>
                           {questionDetail.answer_source === "Hospital"
                             ? t("Hospital SOP Answer", "ہسپتال کا طریقہ کار")
@@ -733,7 +734,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                           fontStyle: "italic",
                         }}
                       >
-                        💡{" "}
+                        <UiIcon name="light" />{" "}
                         {questionDetail.notice ||
                           t(
                             "If a key point is not true on your ward, tell your in-charge: it is a gap to fix, not a line to learn.",
@@ -746,7 +747,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                     {questionDetail.key_points && questionDetail.key_points.length > 0 && (
                       <div style={{ marginBottom: "16px" }}>
                         <div style={{ fontWeight: "bold", fontSize: "0.9rem", color: "#343a40", marginBottom: "6px" }}>
-                          📋 {t("Key Points to Cover:", "لازمی اہم نکات:")}
+                          <UiIcon name="clipboard" /> {t("Key Points to Cover:", "لازمی اہم نکات:")}
                         </div>
                         <ul style={{ margin: 0, paddingLeft: isUrdu ? "0" : "20px", paddingRight: isUrdu ? "20px" : "0" }}>
                           {questionDetail.key_points.map((pt, idx) => (
@@ -762,7 +763,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                     {questionDetail.follow_ups && questionDetail.follow_ups.length > 0 && (
                       <div style={{ marginBottom: "14px", background: "#fdfdfe", border: "1px solid #e9ecef", borderRadius: "4px", padding: "10px 14px" }}>
                         <div style={{ fontWeight: "bold", fontSize: "0.85rem", color: "#495057", marginBottom: "4px" }}>
-                          🔍 {t("The surveyor may ask next:", "معائنہ کار آگے یہ پوچھ سکتا ہے:")}
+                          <UiIcon name="search" /> {t("The surveyor may ask next:", "معائنہ کار آگے یہ پوچھ سکتا ہے:")}
                         </div>
                         <ul style={{ margin: 0, paddingLeft: isUrdu ? "0" : "18px", paddingRight: isUrdu ? "18px" : "0", fontSize: "0.82rem", color: "#6c757d" }}>
                           {questionDetail.follow_ups.map((f, idx) => (
@@ -776,7 +777,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                     {questionDetail.pitfalls && questionDetail.pitfalls.length > 0 && (
                       <div style={{ marginBottom: "14px", background: "#fff5f5", border: "1px solid #fed7d7", borderRadius: "4px", padding: "10px 14px" }}>
                         <div style={{ fontWeight: "bold", fontSize: "0.85rem", color: "#c53030", marginBottom: "4px" }}>
-                          ⚠️ {t("Avoid (Common Pitfalls):", "ان غلطیوں سے بچیں:")}
+                          <UiIcon name="alert" /> {t("Avoid (Common Pitfalls):", "ان غلطیوں سے بچیں:")}
                         </div>
                         <ul style={{ margin: 0, paddingLeft: isUrdu ? "0" : "18px", paddingRight: isUrdu ? "18px" : "0", fontSize: "0.82rem", color: "#742a2a" }}>
                           {questionDetail.pitfalls.map((p, idx) => (
@@ -790,7 +791,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                     {questionDetail.show_me && questionDetail.show_me.length > 0 && (
                       <div style={{ marginBottom: "16px", background: "#f0fff4", border: "1px solid #c6f6d5", borderRadius: "4px", padding: "10px 14px" }}>
                         <div style={{ fontWeight: "bold", fontSize: "0.85rem", color: "#22543d", marginBottom: "4px" }}>
-                          📂 {t("Be ready to show:", "دکھانے کے لیے تیار رکھیں:")}
+                          <UiIcon name="folder" /> {t("Be ready to show:", "دکھانے کے لیے تیار رکھیں:")}
                         </div>
                         <ul style={{ margin: 0, paddingLeft: isUrdu ? "0" : "18px", paddingRight: isUrdu ? "18px" : "0", fontSize: "0.82rem", color: "#276749" }}>
                           {questionDetail.show_me.map((s, idx) => (
@@ -806,7 +807,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                         <strong>{t("Evidencing Documents:", "معاون دستاویزات:")}</strong>{" "}
                         {questionDetail.documents.map((d) => (
                           <span key={d.key} style={{ marginRight: "8px" }}>
-                            📄 {d.title}
+                            <UiIcon name="document" /> {d.title}
                           </span>
                         ))}
                       </div>
@@ -841,7 +842,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                             borderRadius: "4px",
                           }}
                         >
-                          ✅ {t("Knew", "معلوم تھا")}
+                          <UiIcon name="check" /> {t("Knew", "معلوم تھا")}
                         </button>
 
                         {/* Partly */}
@@ -858,7 +859,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                             borderRadius: "4px",
                           }}
                         >
-                          ⚠️ {t("Partly", "جزوی معلوم تھا")}
+                          <UiIcon name="alert" /> {t("Partly", "جزوی معلوم تھا")}
                         </button>
 
                         {/* Didn't know */}
@@ -875,7 +876,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                             borderRadius: "4px",
                           }}
                         >
-                          ❌ {t("Didn't know", "معلوم نہیں تھا")}
+                          <UiIcon name="close" /> {t("Didn't know", "معلوم نہیں تھا")}
                         </button>
                       </div>
 
@@ -925,7 +926,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h2 style={{ margin: 0, fontSize: "1.25rem" }}>
-                📊 {t("My Inspection Interview Progress", "میری انٹرویو پیش رفت")}
+                <UiIcon name="chart" /> {t("My Inspection Interview Progress", "میری انٹرویو پیش رفت")}
               </h2>
               <button
                 type="button"
@@ -934,7 +935,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                 onClick={() => setShowProgressModal(false)}
                 style={{ fontSize: "0.85rem", padding: "4px 8px" }}
               >
-                ✕ {t("Close", "بند کریں")}
+                <UiIcon name="close" /> {t("Close", "بند کریں")}
               </button>
             </div>
 
@@ -951,7 +952,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                   <div style={{ padding: "10px", background: "#f8f9fa", borderRadius: "6px", textAlign: "center" }}>
                     <div style={{ fontSize: "0.75rem", color: "#6c757d" }}>{t("Streak", "تسلسل")}</div>
                     <div style={{ fontSize: "1.3rem", fontWeight: "bold", color: "#0056b3" }}>
-                      🔥 {progress.streak_days} {t("days", "دن")}
+                      <UiIcon name="siren" /> {progress.streak_days} {t("days", "دن")}
                     </div>
                   </div>
                   <div style={{ padding: "10px", background: "#f8f9fa", borderRadius: "6px", textAlign: "center" }}>
@@ -1022,7 +1023,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                   >
                     <div>
                       <div style={{ fontWeight: "bold", fontSize: "0.9rem", color: "#004085" }}>
-                        📝 {t("Latest Mock Interview", "حالیہ موک انٹرویو")}: {progress.last_mock_interview.interview_number}
+                        <UiIcon name="edit" /> {t("Latest Mock Interview", "حالیہ موک انٹرویو")}: {progress.last_mock_interview.interview_number}
                       </div>
                       <div style={{ fontSize: "0.8rem", color: "#495057", marginTop: "2px" }}>
                         {t("Examiner:", "معائنہ کار:")} {progress.last_mock_interview.examiner_name} •{" "}
@@ -1039,7 +1040,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                       onClick={() => setSelectedMockId(progress.last_mock_interview!.mock_interview_id)}
                       style={{ fontSize: "0.8rem", padding: "4px 10px" }}
                     >
-                      👁️ {t("View Details", "تفصیلات دیکھیں")}
+                      <UiIcon name="eye" /> {t("View Details", "تفصیلات دیکھیں")}
                     </button>
                   </div>
                 )}
@@ -1082,7 +1083,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h2 style={{ margin: 0, fontSize: "1.25rem" }}>
-                📚 {t("Browse PHC Interview Question Bank", "سوالات بینک برائے معائنہ")}
+                <UiIcon name="book" /> {t("Browse PHC Interview Question Bank", "سوالات بینک برائے معائنہ")}
               </h2>
               <button
                 type="button"
@@ -1091,7 +1092,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                 onClick={() => setShowBrowseModal(false)}
                 style={{ fontSize: "0.85rem", padding: "4px 8px" }}
               >
-                ✕ {t("Close", "بند کریں")}
+                <UiIcon name="close" /> {t("Close", "بند کریں")}
               </button>
             </div>
 
@@ -1152,7 +1153,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
             {/* Questions Table */}
             {loadingBrowse ? (
               <div style={{ textAlign: "center", padding: "20px", color: "#6c757d" }}>
-                ⏳ {t("Loading questions...", "سوالات لوڈ ہو رہے ہیں...")}
+                <UiIcon name="clock" /> {t("Loading questions...", "سوالات لوڈ ہو رہے ہیں...")}
               </div>
             ) : browseQuestionsList.length === 0 ? (
               <div style={{ textAlign: "center", padding: "20px", color: "#6c757d" }}>
@@ -1199,11 +1200,11 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                       </td>
                       <td style={{ padding: "6px 8px", whiteSpace: "nowrap" }}>
                         {q.my_rating === "Knew" ? (
-                          <span style={{ color: "#28a745", fontWeight: "bold" }}>✅ Knew</span>
+                          <span style={{ color: "#28a745", fontWeight: "bold" }}><UiIcon name="check" /> Knew</span>
                         ) : q.my_rating === "Partly" ? (
-                          <span style={{ color: "#e65100", fontWeight: "bold" }}>⚠️ Partly</span>
+                          <span style={{ color: "#e65100", fontWeight: "bold" }}><UiIcon name="alert" /> Partly</span>
                         ) : q.my_rating === "DidNotKnow" ? (
-                          <span style={{ color: "#dc3545", fontWeight: "bold" }}>❌ Didn't know</span>
+                          <span style={{ color: "#dc3545", fontWeight: "bold" }}><UiIcon name="close" /> Didn't know</span>
                         ) : (
                           <span style={{ color: "#adb5bd" }}>—</span>
                         )}
@@ -1218,7 +1219,7 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
                           }}
                           style={{ fontSize: "0.75rem", padding: "2px 8px" }}
                         >
-                          🎯 {t("Practise", "مشق کریں")}
+                          <UiIcon name="target" /> {t("Practise", "مشق کریں")}
                         </button>
                       </td>
                     </tr>
@@ -1263,22 +1264,22 @@ export function InterviewPractice({ revision, user, onOpenHelp, connected }: Pro
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "1.1rem" }}>
-                📝 {t("Mock Interview Round:", "موک انٹرویو راؤنڈ:")} {mockDetail?.interview_number}
+                <UiIcon name="edit" /> {t("Mock Interview Round:", "موک انٹرویو راؤنڈ:")} {mockDetail?.interview_number}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="secondary"
                 data-help="interview_practice.mock"
                 onClick={() => setSelectedMockId(null)}
                 style={{ fontSize: "0.8rem", padding: "2px 6px" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             {loadingMock ? (
               <div style={{ textAlign: "center", padding: "20px", color: "#6c757d" }}>
-                ⏳ {t("Loading mock interview...", "موک انٹرویو لوڈ ہو رہا ہے...")}
+                <UiIcon name="clock" /> {t("Loading mock interview...", "موک انٹرویو لوڈ ہو رہا ہے...")}
               </div>
             ) : mockDetail ? (
               <div>

@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -377,7 +378,7 @@ export function PhcInspectorAccounts({ revision, user, onOpenHelp, connected }: 
                   <tr key={acc.inspector_account_id} style={{ borderBottom: "1px solid #e9ecef" }}>
                     <td style={{ padding: "10px 12px" }}>
                       <div style={{ fontWeight: "bold" }}>{acc.inspector_name}</div>
-                      <div style={{ fontSize: "12px", color: "#007bff", fontFamily: "monospace" }}>
+                      <div style={{ fontSize: "12px", color: "#007bff", fontFamily: "var(--font-mono)" }}>
                         {acc.username}
                       </div>
                       {acc.designation && (
@@ -691,7 +692,7 @@ export function PhcInspectorAccounts({ revision, user, onOpenHelp, connected }: 
                   marginBottom: "8px",
                 }}
               >
-                ✓
+                <UiIcon name="check" label={t("Check mark", "تصدیق کا نشان")} />
               </div>
               <h2 style={{ margin: 0, fontSize: "20px" }}>
                 {t("Inspector Login Created", "انسپکٹر لاگ ان تیار ہے")}
@@ -719,7 +720,7 @@ export function PhcInspectorAccounts({ revision, user, onOpenHelp, connected }: 
             <div style={{ background: "#f8f9fa", border: "1px solid #dee2e6", borderRadius: "6px", padding: "16px", marginBottom: "16px" }}>
               <div style={{ marginBottom: "10px" }}>
                 <span style={{ fontSize: "12px", color: "#666", display: "block" }}>{t("Username", "صارف نام")}</span>
-                <span style={{ fontFamily: "monospace", fontSize: "16px", fontWeight: "bold", color: "#007bff" }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: "16px", fontWeight: "bold", color: "#007bff" }}>
                   {createdCredentials.username}
                 </span>
               </div>
@@ -731,7 +732,7 @@ export function PhcInspectorAccounts({ revision, user, onOpenHelp, connected }: 
                 <div style={{ display: "flex", gap: "8px", alignItems: "center", marginTop: "4px" }}>
                   <code
                     style={{
-                      fontFamily: "monospace",
+                      fontFamily: "var(--font-mono)",
                       fontSize: "18px",
                       background: "#e9ecef",
                       padding: "6px 12px",
@@ -911,14 +912,14 @@ export function PhcInspectorAccounts({ revision, user, onOpenHelp, connected }: 
               <h2 style={{ margin: 0, fontSize: "20px" }}>
                 {t("Inspector Activity Audit", "انسپکٹر سرگرمی آڈٹ")}
               </h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="btn-secondary"
                 data-help="phc_inspector_accounts.activity"
                 onClick={() => setActivityTarget(null)}
                 style={{ padding: "4px 8px" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -964,7 +965,7 @@ export function PhcInspectorAccounts({ revision, user, onOpenHelp, connected }: 
                       {activityData.logins.map((lg, idx) => (
                         <tr key={idx} style={{ borderBottom: "1px solid #eee" }}>
                           <td style={{ padding: "6px 8px" }}>{new Date(lg.at).toLocaleString()}</td>
-                          <td style={{ padding: "6px 8px", fontFamily: "monospace" }}>{lg.ip || "—"}</td>
+                          <td style={{ padding: "6px 8px", fontFamily: "var(--font-mono)" }}>{lg.ip || "—"}</td>
                           <td style={{ padding: "6px 8px" }}>
                             <span style={{ color: lg.is_success ? "#28a745" : "#dc3545", fontWeight: "bold" }}>
                               {lg.is_success ? t("Success", "کامیاب") : t("Failed", "ناکام")}
@@ -1005,9 +1006,9 @@ export function PhcInspectorAccounts({ revision, user, onOpenHelp, connected }: 
                       {activityData.documents_read.map((doc, idx) => (
                         <tr key={idx} style={{ borderBottom: "1px solid #eee" }}>
                           <td style={{ padding: "6px 8px" }}>{new Date(doc.at).toLocaleString()}</td>
-                          <td style={{ padding: "6px 8px", fontFamily: "monospace" }}>{doc.resource}</td>
+                          <td style={{ padding: "6px 8px", fontFamily: "var(--font-mono)" }}>{doc.resource}</td>
                           <td style={{ padding: "6px 8px" }}>{doc.resource_id || "—"}</td>
-                          <td style={{ padding: "6px 8px", fontFamily: "monospace" }}>{doc.ip || "—"}</td>
+                          <td style={{ padding: "6px 8px", fontFamily: "var(--font-mono)" }}>{doc.ip || "—"}</td>
                         </tr>
                       ))}
                     </tbody>

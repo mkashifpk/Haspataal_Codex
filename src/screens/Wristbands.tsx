@@ -491,7 +491,7 @@ export function Wristbands({
       data-unsaved={!!reason || ack}
       data-write-pending={locked ? "true" : "false"}
     >
-      <div className="bed-board-heading">
+      <div className="section-heading">
         <div>
           <h1>{t("Identity wristbands", "شناختی پٹیاں")}</h1>
           <p>
@@ -626,6 +626,7 @@ export function Wristbands({
           </Field>
           {can("ipd.admission.view") && (
             <form
+              className="field-action-row"
               onSubmit={(e) => {
                 e.preventDefault();
                 void knownAdmission();

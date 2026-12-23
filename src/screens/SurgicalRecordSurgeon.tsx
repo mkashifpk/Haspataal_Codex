@@ -1,3 +1,7 @@
+import { Modal } from "../components";
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import type {
@@ -739,7 +743,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
   }
 
   return (
-    <div className="p-4 max-w-7xl mx-auto space-y-6">
+    <div className="doctor-form-screen">
       {/* Capability View Mode Banner */}
       {viewMode === "open_work" && (
         <div className="p-3 bg-amber-100 border border-amber-300 text-amber-900 rounded-md">
@@ -755,7 +759,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
       {/* Header and Case Selection */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Surgical Record: Pre-Operative & Operative Notes</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{translate("Surgical Record: Pre-Operative & Operative Notes", "جراحی ریکارڈ: آپریشن سے پہلے اور آپریشن کی روداد")}</h1>
           <p className="text-sm text-gray-600">
             Surgeon clinical journey: pre-op evaluation, operation consent, operative note, and post-op care orders (MSDS COP 31, 32, 34, 38, 40).
           </p>
@@ -778,7 +782,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
             data-help="surgical_record_surgeon.case_select"
           >
             {filteredWorklist.length === 0 ? (
-              <option value="">No active surgical cases</option>
+              <option value="">{translate("No active surgical cases", "کوئی فعال جراحی کیس نہیں")}</option>
             ) : (
               filteredWorklist.map((c) => (
                 <option key={c.booking_id} value={c.booking_id}>
@@ -807,7 +811,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
       {booking && (
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 text-sm">
           <div>
-            <span className="text-gray-500 block text-xs">Patient Name</span>
+            <span className="text-gray-500 block text-xs">{translate("Patient Name", "مریض کا نام")}</span>
             <span className="font-bold text-gray-900">{booking.patient_name}</span>
           </div>
           <div>
@@ -815,15 +819,15 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
             <span className="font-mono">{booking.mrn}</span> {booking.gender} {booking.age_years}y
           </div>
           <div>
-            <span className="text-gray-500 block text-xs">Procedure</span>
+            <span className="text-gray-500 block text-xs">{translate("Procedure", "عمل")}</span>
             <span className="font-medium text-indigo-700">{booking.procedure_name}</span>
           </div>
           <div>
-            <span className="text-gray-500 block text-xs">Theatre Room</span>
+            <span className="text-gray-500 block text-xs">{translate("Theatre Room", "آپریشن تھیٹر")}</span>
             <span>{booking.ot_name || "Main OT"}</span>
           </div>
           <div>
-            <span className="text-gray-500 block text-xs">Primary Surgeon</span>
+            <span className="text-gray-500 block text-xs">{translate("Primary Surgeon", "مرکزی سرجن")}</span>
             <span>{booking.surgeon_name}</span>
           </div>
           <div>
@@ -853,7 +857,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
                     : "bg-gray-100 text-gray-600 border-gray-300"
                 }`}
               >
-                <span>{p.state === "Final" ? "✓" : p.state === "Draft" ? "✎" : "○"}</span>
+                <span>{p.state === "Final" ? <UiIcon name="check" label={symbolLabel("Check mark", "تصدیق کا نشان")} /> : p.state === "Draft" ? "✎" : <UiIcon name="circle" />}</span>
                 <span>{p.label}</span>
                 <span className="text-[10px] opacity-75">({p.state})</span>
               </div>
@@ -872,6 +876,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab("preop")}
+          aria-pressed={activeTab === "preop"}
           className={`py-2 px-4 text-sm font-medium border-b-2 ${
             activeTab === "preop"
               ? "border-indigo-600 text-indigo-600"
@@ -879,11 +884,12 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
           }`}
           data-help="surgical_record_surgeon.tab_preop"
         >
-          1. Pre-Op Clinical Note {Boolean(preOp?.recorded_at) && "✓"}
+          1. Pre-Op Clinical Note {Boolean(preOp?.recorded_at) && <UiIcon name="check" label={symbolLabel("Check mark", "تصدیق کا نشان")} />}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("consent")}
+          aria-pressed={activeTab === "consent"}
           className={`py-2 px-4 text-sm font-medium border-b-2 ${
             activeTab === "consent"
               ? "border-indigo-600 text-indigo-600"
@@ -891,11 +897,12 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
           }`}
           data-help="surgical_record_surgeon.tab_consent"
         >
-          2. Operation Consent {opConsentBrief?.status === "Given" && "✓"}
+          2. Operation Consent {opConsentBrief?.status === "Given" && <UiIcon name="check" label={symbolLabel("Check mark", "تصدیق کا نشان")} />}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("opnote")}
+          aria-pressed={activeTab === "opnote"}
           className={`py-2 px-4 text-sm font-medium border-b-2 ${
             activeTab === "opnote"
               ? "border-indigo-600 text-indigo-600"
@@ -903,11 +910,12 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
           }`}
           data-help="surgical_record_surgeon.tab_opnote"
         >
-          3. Operative Note & Post-Op Plan {isOpNoteFinal && "✓"}
+          3. Operative Note & Post-Op Plan {isOpNoteFinal && <UiIcon name="check" label={symbolLabel("Check mark", "تصدیق کا نشان")} />}
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("overview")}
+          aria-pressed={activeTab === "overview"}
           className={`py-2 px-4 text-sm font-medium border-b-2 ${
             activeTab === "overview"
               ? "border-indigo-600 text-indigo-600"
@@ -923,7 +931,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
       {activeTab === "preop" && (
         <div className="bg-white border rounded-lg p-5 shadow-sm space-y-4">
           <div className="border-b pb-2">
-            <h2 className="text-lg font-bold text-gray-900">Surgeon's Pre-Operative Note</h2>
+            <h2 className="text-lg font-bold text-gray-900">{translate("Surgeon's Pre-Operative Note", "سرجن کا آپریشن سے پہلے کا نوٹ")}</h2>
             <p className="text-xs text-gray-600">
               Mandatory clinical evaluation, provisional diagnosis, ICD-10 mapping, and surgical site marking (Rule 8bbdbdc51d).
             </p>
@@ -1074,7 +1082,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
         <div className="bg-white border rounded-lg p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b pb-2">
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Informed Consent to Operation</h2>
+              <h2 className="text-lg font-bold text-gray-900">{translate("Informed Consent to Operation", "آپریشن کے لیے باخبر رضامندی")}</h2>
               <p className="text-xs text-gray-600">
                 Statutory risk-benefit counseling, vernacular explanation, and decision-maker signature (Rule 451c4b4945).
               </p>
@@ -1246,7 +1254,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
         <div className="bg-white border rounded-lg p-5 shadow-sm space-y-5">
           <div className="flex items-center justify-between border-b pb-2">
             <div>
-              <h2 className="text-lg font-bold text-gray-900">Operative Note & Post-Operative Plan</h2>
+              <h2 className="text-lg font-bold text-gray-900">{translate("Operative Note & Post-Operative Plan", "آپریشن کی روداد اور بعد کی نگہداشت کا منصوبہ")}</h2>
               <p className="text-xs text-gray-600">
                 Surgical procedure details, wound classification, histopathology, and recovery orders (Rule 2b25651d1e, MSDS COP 50).
               </p>
@@ -1256,8 +1264,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
               className={`px-3 py-1 rounded-full text-xs font-bold ${
                 isOpNoteFinal ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"
               }`}
-            >
-              Note: {opNote?.status || "Draft"}
+            >{translate("Note:", "نوٹ:")} {opNote?.status || "Draft"}
             </span>
           </div>
 
@@ -1496,9 +1503,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
             {/* Post-Operative Orders (Rule 2b25651d1e) */}
             <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 space-y-4">
               <div className="border-b border-indigo-200 pb-2">
-                <h3 className="text-sm font-bold text-indigo-900 uppercase tracking-wider">
-                  Post-Operative Care Plan & Instructions
-                </h3>
+                <h3 className="text-sm font-bold text-indigo-900 uppercase tracking-wider">{translate("Post-Operative Care Plan & Instructions", "آپریشن کے بعد نگہداشت اور ہدایات")}</h3>
                 <p className="text-xs text-indigo-700">
                   Every section is required. Signing sets the inpatient ward's vitals monitoring interval automatically.
                 </p>
@@ -1732,7 +1737,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
               className="p-3 border border-amber-300 bg-amber-50 text-amber-800 rounded-lg text-left hover:bg-amber-100"
               data-help="surgical_record_surgeon.open_correction_btn"
             >
-              <div className="font-bold text-sm">Add Correction Addendum</div>
+              <div className="font-bold text-sm">{translate("Add Correction Addendum", "تصحیح کا ضمیمہ درج کریں")}</div>
               <div className="text-xs text-amber-700">Append a statutory retrospective correction to a signed record part.</div>
             </button>
 
@@ -1761,7 +1766,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
                     </div>
                     <div className="mt-1 text-gray-800">{c.correction_text}</div>
                     <div className="mt-1 text-gray-500">
-                      <span className="font-semibold">Reason:</span> {c.correction_reason} | By {c.author_stamp?.name}
+                      <span className="font-semibold">{translate("Reason:", "وجہ:")}</span> {c.correction_reason} | By {c.author_stamp?.name}
                     </div>
                   </div>
                 ))}
@@ -1791,9 +1796,8 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
 
       {/* MODAL: Sign Operation Consent */}
       {showSignConsentModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-green-700">Record Operation Consent as Given</h2>
+        <Modal title={translate("Record Operation Consent as Given", "آپریشن کی رضامندی درج کریں")} closable={!submitting} onClose={() => setShowSignConsentModal(false)}>
+          <div className="space-y-4">
             <p className="text-xs text-gray-600">
               Verify decision maker legal relationship, vernacular understanding, and staff witness.
             </p>
@@ -1884,9 +1888,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
                   onClick={() => setShowSignConsentModal(false)}
                   className="px-4 py-2 border rounded text-sm text-gray-700 hover:bg-gray-100"
                   data-help="surgical_record_surgeon.sign_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -1898,14 +1900,13 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* MODAL: Refuse Operation Consent */}
       {showRefuseConsentModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-red-700">Record Informed Surgical Refusal</h2>
+        <Modal title={translate("Record Informed Surgical Refusal", "آپریشن سے باخبر انکار درج کریں")} closable={!submitting} onClose={() => setShowRefuseConsentModal(false)}>
+          <div className="space-y-4">
             <p className="text-xs text-gray-600">
               Document patient or decision maker refusal in their own words after full risk disclosure.
             </p>
@@ -1941,9 +1942,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
                   onClick={() => setShowRefuseConsentModal(false)}
                   className="px-4 py-2 border rounded text-sm text-gray-700 hover:bg-gray-100"
                   data-help="surgical_record_surgeon.refuse_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -1955,14 +1954,13 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* MODAL: Post-Finality Correction Addendum */}
       {showCorrectionModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-gray-900">Append Correction Addendum</h2>
+        <Modal title={translate("Append Correction Addendum", "تصحیح کا ضمیمہ شامل کریں")} closable={!submitting} onClose={() => setShowCorrectionModal(false)}>
+          <div className="space-y-4">
             <p className="text-xs text-gray-600">
               Signed surgical parts are legally final (OT_RECORD_FINAL). Retrospective modifications require mandatory audit reasons.
             </p>
@@ -2017,9 +2015,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
                   onClick={() => setShowCorrectionModal(false)}
                   className="px-4 py-2 border rounded text-sm text-gray-700 hover:bg-gray-100"
                   data-help="surgical_record_surgeon.corr_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -2031,14 +2027,13 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
 
       {/* MODAL: Adverse Incident Reporting */}
       {showIncidentModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-red-700">Report In-Theatre Adverse Incident</h2>
+        <Modal title={translate("Report In-Theatre Adverse Incident", "آپریشن تھیٹر کا واقعہ رپورٹ کریں")} closable={!submitting} onClose={() => setShowIncidentModal(false)}>
+          <div className="space-y-4">
             <p className="text-xs text-gray-600">
               Document adverse events, complications, or near-misses to hospital quality assurance (area: Surgery).
             </p>
@@ -2081,9 +2076,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
                   onClick={() => setShowIncidentModal(false)}
                   className="px-4 py-2 border rounded text-sm text-gray-700 hover:bg-gray-100"
                   data-help="surgical_record_surgeon.incident_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -2095,7 +2088,7 @@ export const SurgicalRecordSurgeon: React.FC<SurgicalRecordSurgeonProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

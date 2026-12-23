@@ -10,13 +10,13 @@ import {
 } from "../src/id-card-policy.ts";
 
 test("IdCard capability view evaluates facility profiles and mode gates", () => {
-  const full = getIdCardCapabilityView({});
+  const full = getIdCardCapabilityView({ views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } });
   assert.equal(full.mode, "full");
   assert.equal(full.canViewIdCard, true);
   assert.equal(full.canPrintIdCard, true);
 
   const records = getIdCardCapabilityView({
-    views: { records_only: true, screens: ["id_card"] },
+    views: { screens: [{ screen_id: "id_card", view: "records" }] },
   });
   assert.equal(records.mode, "records");
   assert.equal(records.canViewIdCard, true);
@@ -24,14 +24,14 @@ test("IdCard capability view evaluates facility profiles and mode gates", () => 
   assert(records.noticeEn?.includes("Records Mode"));
 
   const openWork = getIdCardCapabilityView({
-    views: { open_work_only: true, screens: ["id_card"] },
+    views: { screens: [{ screen_id: "id_card", view: "open_work" }] },
   });
   assert.equal(openWork.mode, "open_work");
   assert.equal(openWork.canViewIdCard, true);
   assert.equal(openWork.canPrintIdCard, true);
 
   const setup = getIdCardCapabilityView({
-    views: { setup_only: true, screens: ["id_card"] },
+    views: { screens: [{ screen_id: "id_card", view: "setup" }] },
   });
   assert.equal(setup.mode, "setup");
   assert.equal(setup.canViewIdCard, true);
@@ -39,7 +39,7 @@ test("IdCard capability view evaluates facility profiles and mode gates", () => 
   assert(setup.noticeEn?.includes("Setup Mode"));
 
   const hidden = getIdCardCapabilityView({
-    views: { screens: ["other_screen"] },
+    views: { screens: [{ screen_id: "id_card", view: "hidden" }] },
   });
   assert.equal(hidden.mode, "hidden");
   assert.equal(hidden.canViewIdCard, false);
@@ -137,8 +137,12 @@ test("Error dictionary provides complete bilingual English and Urdu messages", (
 test("Contracts and generated TypeScript definitions are present and valid", () => {
   assert.ok(fs.existsSync("contracts/id_card.json"), "contracts/id_card.json must exist");
   assert.ok(fs.existsSync("src/generated/id_card.ts"), "src/generated/id_card.ts must exist");
-  assert.ok(fs.existsSync("public/handbook/id_card-en.png"), "public/handbook/id_card-en.png must exist");
-  assert.ok(fs.existsSync("public/handbook/id_card-ur.png"), "public/handbook/id_card-ur.png must exist");
+  const { pending } = JSON.parse(fs.readFileSync("src/handbook-media.json", "utf8"));
+  for (const language of ["en", "ur"]) {
+    const screenshot = `public/handbook/id_card-${language}.png`;
+    assert.equal(fs.existsSync(screenshot), !Object.hasOwn(pending, "id_card"),
+      `${screenshot} must match the verified media manifest`);
+  }
 
   const contract = JSON.parse(fs.readFileSync("contracts/id_card.json", "utf8"));
   assert.equal(contract.screen_id, "id_card");

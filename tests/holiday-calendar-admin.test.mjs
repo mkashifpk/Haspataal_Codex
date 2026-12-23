@@ -13,38 +13,26 @@ import {
 test("holiday calendar admin capability view assigns full, records, and hidden modes", () => {
   // Full executive/admin management permissions
   const full = getHolidayCalendarAdminCapabilityView(
-    { views: { screens: ["holiday_calendar_admin"] } },
-    ["hr.holiday.manage"],
-    "hospital_admin"
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
+    ["hr.holiday.manage"]
   );
   assert.equal(full.mode, "full");
   assert.equal(full.canView, true);
   assert.equal(full.canManage, true);
 
-  // Executive role (e.g. owner, clinic_director) automatically has manage capability
-  const execFull = getHolidayCalendarAdminCapabilityView(
-    { views: { screens: ["holiday_calendar_admin"] } },
-    [],
-    "owner"
-  );
-  assert.equal(execFull.mode, "full");
-  assert.equal(execFull.canManage, true);
-
   // View-only records mode for regular staff without hr.holiday.manage
   const records = getHolidayCalendarAdminCapabilityView(
-    { views: { screens: ["holiday_calendar_admin"] } },
-    ["opd.ticket.create"],
-    "receptionist"
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
+    ["opd.ticket.create"]
   );
   assert.equal(records.mode, "records");
   assert.equal(records.canView, true);
   assert.equal(records.canManage, false);
 
-  // Hidden when establishment explicitly excludes screen
+  // Hidden when establishment explicitly hides the screen
   const hidden = getHolidayCalendarAdminCapabilityView(
-    { views: { screens: ["other_screen"] } },
-    ["hr.holiday.manage"],
-    "hospital_admin"
+    { views: { screens: [{ screen_id: "holiday_calendar_admin", view: "hidden" }] } },
+    ["hr.holiday.manage"]
   );
   assert.equal(hidden.mode, "hidden");
   assert.equal(hidden.canView, false);

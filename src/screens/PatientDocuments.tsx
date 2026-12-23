@@ -47,12 +47,16 @@ export function PatientDocuments({ user, revision }: { user: any; revision: numb
     <p>{tr("Verify the patient's name and MRN before attaching or opening a document. Files open only when you choose them.")}</p>
     {!canSearch || !canViewPatient ? <Empty>{tr("Your account cannot search and open patient records.")}</Empty> : <>
       <form className="card" onSubmit={event => { event.preventDefault(); void search(); }}>
-        <Field label={tr("Patient name, mobile, CNIC or MRN")}><input data-help="documents.select" value={query} minLength={2} maxLength={100} onChange={event => { ++generation.current; setSearching(false); setQuery(event.target.value); setHits([]); setSearched(false); setSearchError(undefined); }} /></Field>
-        <button data-help="documents.select" disabled={searching || query.trim().length < 2}>{tr("Search")}</button>
+        <div className="reception-control-row">
+          <Field label={tr("Patient name, mobile, CNIC or MRN")}><input data-help="documents.select" value={query} minLength={2} maxLength={100} onChange={event => { ++generation.current; setSearching(false); setQuery(event.target.value); setHits([]); setSearched(false); setSearchError(undefined); }} /></Field>
+          <button type="submit" className="primary" data-help="documents.select" disabled={searching || query.trim().length < 2}>{tr("Search")}</button>
+        </div>
         {searching && <p role="status">{tr("Loading from the hospital server…")}</p>}
         <ErrorBox error={searchError} />
         {searched && !hits.length && <Empty>{tr("No matching patients. Check the identifier; this screen does not register a patient.")}</Empty>}
-        {hits.map(hit => <p key={hit.patient_id}><button data-help="documents.select" type="button" onClick={() => changePatient(hit.patient_id)}><bdi>{hit.mrn} · {hit.full_name} · {hit.mobile || tr("Not recorded")}</bdi></button></p>)}
+        {!!hits.length && <div className="reception-vault-results">
+          {hits.map(hit => <button key={hit.patient_id} data-help="documents.select" type="button" onClick={() => changePatient(hit.patient_id)}><bdi>{hit.mrn} · {hit.full_name} · {hit.mobile || tr("Not recorded")}</bdi></button>)}
+        </div>}
       </form>
       {id && <>
         <LoadState {...profile} retry={profile.reload} />

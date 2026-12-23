@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -496,7 +497,7 @@ export function PhcCpsaDocuments({
               onClick={() => handleOpenExternal(cpsaData.guidelines_url)}
               title={t("Download PHC CPSA guidelines as published (Word)", "پنجاب ہیلتھ کیئر کمیشن کے رہنما اصول ڈاؤن لوڈ کریں")}
             >
-              📄 {t("CPSA Guidelines (Word)", "رہنما اصول (ورڈ)")}
+              <UiIcon name="document" /> {t("CPSA Guidelines (Word)", "رہنما اصول (ورڈ)")}
             </button>
           )}
 
@@ -520,7 +521,7 @@ export function PhcCpsaDocuments({
               }}
               title={t("Preview or download official PHC Declaration (Annexure A)", "سرکاری اعلامیہ پی ڈی ایف دیکھیں یا ڈاؤن لوڈ کریں")}
             >
-              📑 {t("Declaration (Annexure A, PDF)", "اعلامیہ (ضمیمہ الف)")}
+              <UiIcon name="document" /> {t("Declaration (Annexure A, PDF)", "اعلامیہ (ضمیمہ الف)")}
             </button>
           )}
 
@@ -533,7 +534,7 @@ export function PhcCpsaDocuments({
               onClick={handleOpenServicesModal}
               title={t("Review and declare hospital services (CPSA 1.2, Annexure B)", "ہسپتال کی خدمات کا جائزہ لیں اور اعلان کریں")}
             >
-              🏥 {t("Declared Services (Annexure B)", "منظور شدہ خدمات (ضمیمہ ب)")}
+              <UiIcon name="hospital" /> {t("Declared Services (Annexure B)", "منظور شدہ خدمات (ضمیمہ ب)")}
             </button>
           )}
         </div>
@@ -634,7 +635,7 @@ export function PhcCpsaDocuments({
         </div>
 
         <div style={{ fontSize: "0.85rem", color: periodTooLong ? "#dc3545" : "#6c757d" }}>
-          ℹ️{" "}
+          <UiIcon name="info" />{" "}
           {periodTooLong
             ? t("Statutory inspection period cannot exceed 366 days.", "معائنے کی قانونی مدت 366 دن سے زیادہ نہیں ہو سکتی۔")
             : t(
@@ -922,7 +923,7 @@ export function PhcCpsaDocuments({
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                     <span style={{ fontSize: "1.1rem", fontWeight: "bold" }}>
-                      {isExpanded ? "▼" : "▶"}
+                      {isExpanded ? <UiIcon name="chevronDown" /> : <UiIcon name="play" />}
                     </span>
                     <h2 style={{ margin: 0, fontSize: "1.05rem" }}>
                       {t(`Area ${area.area}: ${area.title}`, `باب ${area.area}: ${area.title}`)}
@@ -994,7 +995,7 @@ export function PhcCpsaDocuments({
                                         borderRadius: "3px",
                                       }}
                                     >
-                                      🔒 {t("PHI Protected (Downloads logged)", "طبی رازداری (ڈاؤن لوڈ ریکارڈ ہوتا ہے)")}
+                                      <UiIcon name="lock" /> {t("PHI Protected (Downloads logged)", "طبی رازداری (ڈاؤن لوڈ ریکارڈ ہوتا ہے)")}
                                     </span>
                                   )}
                                   {/* Inline error for CPSA_DOCUMENT_UNAVAILABLE (rule:b79d20645a) */}
@@ -1009,7 +1010,7 @@ export function PhcCpsaDocuments({
                                         fontSize: "0.8rem",
                                       }}
                                     >
-                                      ⚠️ {err}
+                                      <UiIcon name="alert" /> {err}
                                     </div>
                                   )}
                                 </td>
@@ -1103,7 +1104,7 @@ export function PhcCpsaDocuments({
                                         style={{ fontSize: "0.78rem", padding: "3px 6px" }}
                                         title={t(`PHC Template: ${doc.template || "Download"}`, `پنجاب ہیلتھ کیئر کمیشن فارمیٹ: ${doc.template}`)}
                                       >
-                                        📥 {t("Template", "فارمیٹ")}
+                                        <UiIcon name="download" /> {t("Template", "فارمیٹ")}
                                       </button>
                                     )}
 
@@ -1119,7 +1120,7 @@ export function PhcCpsaDocuments({
                                           style={{ fontSize: "0.78rem", padding: "3px 6px" }}
                                           title={t("Preview filled statutory PDF", "پی ڈی ایف دیکھیں")}
                                         >
-                                          👁️ {t("Preview", "دیکھیں")}
+                                          <UiIcon name="eye" /> {t("Preview", "دیکھیں")}
                                         </button>
                                         <button
                                           type="button"
@@ -1130,7 +1131,7 @@ export function PhcCpsaDocuments({
                                           style={{ fontSize: "0.78rem", padding: "3px 6px" }}
                                           title={t("Save filled statutory PDF", "پی ڈی ایف محفوظ کریں")}
                                         >
-                                          💾 {t("Save PDF", "محفوظ")}
+                                          <UiIcon name="save" /> {t("Save PDF", "محفوظ")}
                                         </button>
                                       </>
                                     )}
@@ -1145,7 +1146,7 @@ export function PhcCpsaDocuments({
                                         style={{ fontSize: "0.78rem", padding: "3px 6px" }}
                                         title={t("Download filled Excel sheet as required by PHC", "ایکسل شیٹ ڈاؤن لوڈ کریں")}
                                       >
-                                        📊 {t("Excel", "ایکسل")}
+                                        <UiIcon name="chart" /> {t("Excel", "ایکسل")}
                                       </button>
                                     )}
                                   </div>
@@ -1183,7 +1184,7 @@ export function PhcCpsaDocuments({
                                         style={{ fontSize: "0.75rem", padding: "2px 6px" }}
                                         title={t("Record upload to PHC HCE web portal", "پورٹل پر اپ لوڈ درج کریں")}
                                       >
-                                        📤 {t("Upload", "اپ لوڈ")}
+                                        <UiIcon name="upload" /> {t("Upload", "اپ لوڈ")}
                                       </button>
                                     )}
 
@@ -1196,7 +1197,7 @@ export function PhcCpsaDocuments({
                                       style={{ fontSize: "0.75rem", padding: "2px 6px" }}
                                       title={t("View upload history", "اپ لوڈ ہسٹری دیکھیں")}
                                     >
-                                      🕒 {t("Uploads", "اپ لوڈز")}
+                                      <UiIcon name="clock" /> {t("Uploads", "اپ لوڈز")}
                                     </button>
 
                                     {/* Answer History */}
@@ -1208,7 +1209,7 @@ export function PhcCpsaDocuments({
                                       style={{ fontSize: "0.75rem", padding: "2px 6px" }}
                                       title={t("View declaration confirmation history", "اعلامیہ ہسٹری دیکھیں")}
                                     >
-                                      📝 {t("Answers", "جوابات")}
+                                      <UiIcon name="edit" /> {t("Answers", "جوابات")}
                                     </button>
                                   </div>
                                 </td>
@@ -1256,7 +1257,7 @@ export function PhcCpsaDocuments({
                                                       <div style={{ fontSize: "0.72rem", color: "#6c757d" }}>
                                                         {isConfirmed ? (
                                                           <span style={{ color: "#007bff" }}>
-                                                            ✓ {ans.confirmation?.decided_by_name}
+                                                            <UiIcon name="check" /> {ans.confirmation?.decided_by_name}
                                                           </span>
                                                         ) : (
                                                           <span style={{ color: "#e65100" }}>
@@ -1575,14 +1576,14 @@ export function PhcCpsaDocuments({
               <h3 style={{ margin: 0 }}>
                 {t("Upload History", "اپ لوڈ ہسٹری")} — {historyUploadDoc.number}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="secondary"
                 data-help={screenId === "phc_cpsa_documents_owner" ? "phc_cpsa_documents_owner.upload" : "phc_cpsa_documents.upload"}
                 onClick={() => setHistoryUploadDoc(null)}
                 style={{ padding: "2px 8px" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1652,14 +1653,14 @@ export function PhcCpsaDocuments({
               <h3 style={{ margin: 0 }}>
                 {t("Declaration Answers History", "اعلامیہ جوابات کی ہسٹری")} — {historyAnswerDoc.number}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="secondary"
                 data-help={screenId === "phc_cpsa_documents_inspector" ? "phc_cpsa_documents_inspector.declaration" : screenId === "phc_cpsa_documents_owner" ? "phc_cpsa_documents_owner.declaration" : "phc_cpsa_documents.declaration"}
                 onClick={() => setHistoryAnswerDoc(null)}
                 style={{ padding: "2px 8px" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1738,14 +1739,14 @@ export function PhcCpsaDocuments({
               <h3 style={{ margin: 0 }}>
                 {t("Declared Services (CPSA 1.2, Annexure B)", "ہسپتال کی منظور شدہ خدمات (ضمیمہ ب)")}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="secondary"
                 data-help={screenId === "phc_cpsa_documents_owner" ? "phc_cpsa_documents_owner.services" : "phc_cpsa_documents.services"}
                 onClick={() => setServicesModalOpen(false)}
                 style={{ padding: "2px 8px" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1779,7 +1780,7 @@ export function PhcCpsaDocuments({
                         onClick={() => handleDownloadPdf("services_pdf", servicesData.pdf_url, true)}
                         style={{ fontSize: "0.8rem", padding: "3px 8px" }}
                       >
-                        📄 {t("PDF", "پی ڈی ایف")}
+                        <UiIcon name="document" /> {t("PDF", "پی ڈی ایف")}
                       </button>
                     )}
                     {servicesData.xlsx_url && (
@@ -1790,7 +1791,7 @@ export function PhcCpsaDocuments({
                         onClick={() => handleOpenExternal(servicesData.xlsx_url)}
                         style={{ fontSize: "0.8rem", padding: "3px 8px" }}
                       >
-                        📊 {t("Excel", "ایکسل")}
+                        <UiIcon name="chart" /> {t("Excel", "ایکسل")}
                       </button>
                     )}
                   </div>
@@ -1884,7 +1885,7 @@ export function PhcCpsaDocuments({
                         }
                         style={{ padding: "2px 6px", color: "#dc3545", fontSize: "0.75rem" }}
                       >
-                        ✕ {t("Remove", "حذف")}
+                        <UiIcon name="close" /> {t("Remove", "حذف")}
                       </button>
                     </div>
                   ))}

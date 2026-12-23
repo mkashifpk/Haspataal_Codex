@@ -23,6 +23,7 @@ import {
   type CharityHandoff,
 } from "../charity-policy";
 import { useCharityWrite } from "../charity-write";
+import { formatApprovalPatient } from "../patient-identity";
 type Review = {
   body: CharityBody;
   snapshot: string;
@@ -307,6 +308,7 @@ export function CharityOverride({
     >
       <div className="section-heading">
         <div>
+          <span className="eyebrow">{t("PHARMACY COUNTER", "فارمیسی کاؤنٹر")}</span>
           <h1>{t("Zakat / charity override", "زکوٰۃ / فلاحی امداد")}</h1>
           <p>
             {t(
@@ -326,7 +328,7 @@ export function CharityOverride({
           {t("Refresh assistance requests", "امداد درخواستیں تازہ کریں")}
         </button>
       </div>
-      <p role="status">
+      <p role="status" className="muted pharmacy-status-line">
         {tr(connected ? stream : "Offline")} ·{" "}
         {view === "records"
           ? t(
@@ -339,12 +341,13 @@ export function CharityOverride({
                 "نیا فراہمی کام نہیں؛ موجودہ نسخوں کی امداد جاری ہے۔",
               )
             : t("Hospital pharmacy", "ہسپتال کی فارمیسی")}
+        {currency && (
+          <>
+            {" · "}
+            {t("Currency", "کرنسی")}: <bdi>{currency}</bdi>
+          </>
+        )}
       </p>
-      {currency && (
-        <p>
-          {t("Currency", "کرنسی")}: <bdi>{currency}</bdi>
-        </p>
-      )}
       {!live && (
         <p className="notice">
           {t(
@@ -383,7 +386,7 @@ export function CharityOverride({
               )}
             </h2>
             <form
-              className="actions"
+              className="field-action-row"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (
@@ -420,7 +423,7 @@ export function CharityOverride({
             </form>
             <LoadState {...prescription} retry={prescription.reload} />
             {p && (
-              <div data-testid="charity-prescription">
+              <div data-testid="charity-prescription" className="pharmacy-stack pharmacy-secondary-action">
                 <h3>
                   <bdi>
                     {p.prescription_number} · {p.patient_name} · {p.mrn}
@@ -438,8 +441,14 @@ export function CharityOverride({
                 {p.items.map((i) => (
                   <p key={i.prescription_item_id}>
                     <bdi>
-                      {i.drug_name || i.external_drug_name} · {i.dose_text} ·{" "}
-                      {i.route} · {i.frequency_code}
+                      {[
+                        i.drug_name || i.external_drug_name,
+                        i.dose_text,
+                        i.route,
+                        i.frequency_code,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </bdi>{" "}
                     · {tr(i.item_status)} · {t("Remaining", "باقی")}:{" "}
                     {i.qty_remaining}
@@ -467,7 +476,7 @@ export function CharityOverride({
                         onChange={(e) => setReason(e.target.value)}
                       />
                     </Field>
-                    <label>
+                    <label className="check">
                       <input
                         data-help="charity.mode"
                         type="checkbox"
@@ -509,13 +518,16 @@ export function CharityOverride({
                         />
                       </Field>
                     )}
-                    <button
-                      data-help="charity.review"
-                      onClick={prepare}
-                      disabled={write.remaining > 0}
-                    >
-                      {t("Review assistance request", "امداد درخواست کا جائزہ")}
-                    </button>
+                    <div>
+                      <button
+                        className="primary"
+                        data-help="charity.review"
+                        onClick={prepare}
+                        disabled={write.remaining > 0}
+                      >
+                        {t("Review assistance request", "امداد درخواست کا جائزہ")}
+                      </button>
+                    </div>
                   </>
                 )}
               </div>
@@ -567,7 +579,8 @@ export function CharityOverride({
               />
             </Field>
           </div>
-          <label>
+          <div className="field-action-row pharmacy-filter-actions">
+          <label className="check">
             <input
               data-help="charity.filters"
               type="checkbox"
@@ -597,10 +610,11 @@ export function CharityOverride({
           >
             {t("Apply assistance filters", "امداد چھانٹی لاگو کریں")}
           </button>
-          <p>
+          </div>
+          <p className="muted pharmacy-filter-hint">
             {t(
-              "Mine shows your own requests. Otherwise the server returns requests you may decide. Only pharmacy charity entries are displayed here; results are bounded, with no cursor paging.",
-              "میری سے آپ کی درخواستیں؛ ورنہ سرور مجاز فیصلے والی درخواستیں دے۔ یہاں صرف فارمیسی امداد، نتائج محدود اور اگلا صفحہ کرسر نہیں۔",
+              "Ticked: only requests you raised. Unticked: requests you may decide. Only pharmacy assistance is listed, up to the maximum you choose.",
+              "نشان لگانے پر: صرف آپ کی درخواستیں۔ بغیر نشان: وہ درخواستیں جن کا آپ فیصلہ کر سکتے ہیں۔ یہاں صرف فارمیسی امداد، منتخب حد تک دکھائی جاتی ہے۔",
             )}
           </p>
           <Field
@@ -635,9 +649,11 @@ export function CharityOverride({
                 )}
               </p>
             )}
+          {rows.length > 0 && (
+          <div className="pharmacy-stack">
           {rows.map((r) => (
             <article
-              className="card"
+              className="pharmacy-result-card"
               key={r.request_id}
               data-testid="charity-request-row"
             >
@@ -646,8 +662,14 @@ export function CharityOverride({
               </h3>
               <p>
                 {t("Prescription / patient", "نسخہ / مریض")}: {r.subject_id} /{" "}
-                {r.patient_id ?? "—"} ·{" "}
-                {tr(String(r.payload_jsonb.fund_type || ""))}
+                <bdi>
+                  {[formatApprovalPatient(r)?.patientName, formatApprovalPatient(r)?.mrn]
+                    .filter(Boolean)
+                    .join(" · ") ||
+                    r.patient_id ||
+                    "—"}
+                </bdi>{" "}
+                · {tr(String(r.payload_jsonb.fund_type || ""))}
               </p>
               <p>
                 {t("Requested by / at", "درخواست گزار / وقت")}:{" "}
@@ -667,13 +689,15 @@ export function CharityOverride({
               </button>
             </article>
           ))}
+          </div>
+          )}
         </section>
       </fieldset>
       <fieldset disabled={blocked}>
         <section className="card">
           <h2>{t("Current decision and handover", "تازہ فیصلہ اور حوالگی")}</h2>
           <form
-            className="actions"
+            className="field-action-row"
             onSubmit={(e) => {
               e.preventDefault();
               setError(undefined);
@@ -711,14 +735,20 @@ export function CharityOverride({
           </form>
           <LoadState {...detail} retry={detail.reload} />
           {a && (
-            <div data-testid="charity-decision">
+            <div data-testid="charity-decision" className="pharmacy-stack pharmacy-secondary-action">
               <h3>
                 #{a.request_id} · {tr(a.status)} · <bdi>{a.summary}</bdi>
               </h3>
               <p>
                 {t("Prescription / patient", "نسخہ / مریض")}: {a.subject_id} /{" "}
-                {a.patient_id ?? "—"} ·{" "}
-                {tr(String(a.payload_jsonb.fund_type || ""))}
+                <bdi>
+                  {[formatApprovalPatient(a)?.patientName, formatApprovalPatient(a)?.mrn]
+                    .filter(Boolean)
+                    .join(" · ") ||
+                    a.patient_id ||
+                    "—"}
+                </bdi>{" "}
+                · {tr(String(a.payload_jsonb.fund_type || ""))}
               </p>
               {a.status === "Pending" ? (
                 <p className="notice">
@@ -737,29 +767,32 @@ export function CharityOverride({
                   </bdi>
                 </p>
               )}
-              {can("prescription.view") && (
-                <button
-                  data-help="charity.prescription"
-                  onClick={() => open(a.subject_id)}
-                >
-                  {t("Review request prescription", "درخواست کا نسخہ دیکھیں")}
-                </button>
-              )}
-              {a.status === "Approved" &&
-                onDispense &&
-                p?.prescription_id === a.subject_id &&
-                p.patient_id === a.patient_id && (
+              <div className="card-actions">
+                {can("prescription.view") && (
                   <button
-                    data-help="charity.handoff"
-                    disabled={!live}
-                    onClick={() => void handoff(a)}
+                    data-help="charity.prescription"
+                    onClick={() => open(a.subject_id)}
                   >
-                    {t(
-                      "Use approved assistance in Dispense",
-                      "منظور امداد فراہمی میں استعمال کریں",
-                    )}
+                    {t("Review request prescription", "درخواست کا نسخہ دیکھیں")}
                   </button>
                 )}
+                {a.status === "Approved" &&
+                  onDispense &&
+                  p?.prescription_id === a.subject_id &&
+                  p.patient_id === a.patient_id && (
+                    <button
+                      className="primary"
+                      data-help="charity.handoff"
+                      disabled={!live}
+                      onClick={() => void handoff(a)}
+                    >
+                      {t(
+                        "Use approved assistance in Dispense",
+                        "منظور امداد فراہمی میں استعمال کریں",
+                      )}
+                    </button>
+                  )}
+              </div>
               <p>
                 {t(
                   "Approval is not a supply or refund. Dispense rereads the exact authorisation and order; it chooses no quantity automatically. IPD billing is not changed into outpatient charity by this screen.",
@@ -769,7 +802,7 @@ export function CharityOverride({
             </div>
           )}
           {onApprovals && (
-            <button data-help="charity.approvals" onClick={onApprovals}>
+            <button className="pharmacy-secondary-action" data-help="charity.approvals" onClick={onApprovals}>
               {t(
                 "Open approvals for decisions or withdrawal",
                 "فیصلے یا واپسی کے لیے منظوریوں کو کھولیں",
@@ -917,17 +950,20 @@ export function CharityOverride({
                   "ایک بار تصدیق۔ قطار درخواست انتظار؛ کاؤنٹر شریک منظوری صرف سرور جانچ پر منظور۔ یہاں دوا یا رقم حرکت نہیں۔",
                 )}
               </p>
-              <button
-                data-help="charity.confirm"
-                disabled={
-                  write.busy ||
-                  write.remaining > 0 ||
-                  (!!review.body.approver_username && !password)
-                }
-                onClick={confirm}
-              >
-                {t("Confirm assistance request", "امداد درخواست کی تصدیق")}
-              </button>
+              <div className="modal-actions">
+                <button
+                  className="primary"
+                  data-help="charity.confirm"
+                  disabled={
+                    write.busy ||
+                    write.remaining > 0 ||
+                    (!!review.body.approver_username && !password)
+                  }
+                  onClick={confirm}
+                >
+                  {t("Confirm assistance request", "امداد درخواست کی تصدیق")}
+                </button>
+              </div>
             </>
           )}
         </Modal>

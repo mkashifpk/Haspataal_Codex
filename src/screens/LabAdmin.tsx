@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
 import {bilingual as t} from '../i18n';
 /**
@@ -19,7 +21,8 @@ import {bilingual as t} from '../i18n';
  *                    on establishment.changed. Never decide it from the profile's category.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useId } from "react";
+import { DialogFrame, Field } from "../components";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import {
   listTests,
@@ -100,6 +103,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
   timeZone = "Asia/Karachi",
   onNavigateScreen,
 }) => {
+    const fid = useId();
   const capabilityView: LabAdminCapabilityView = useMemo(
     () => getLabAdminCapabilityView(establishment),
     [establishment]
@@ -847,7 +851,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
           }`}
           data-help="lab_admin.tab_tests"
         >
-          📋 Test Catalogue ({tests.length}) | ٹیسٹ کیٹلاگ
+          <UiIcon name="clipboard" /> Test Catalogue ({tests.length}) | ٹیسٹ کیٹلاگ
         </button>
 
         {(canManageReagents || canManageBom) && (
@@ -861,7 +865,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
             }`}
             data-help="lab_admin.tab_reagents"
           >
-            🧪 Reagents & Batches ({reagentsList.length}) | ری ایجنٹ اسٹاک
+            <UiIcon name="flask" /> Reagents & Batches ({reagentsList.length}) | ری ایجنٹ اسٹاک
           </button>
         )}
 
@@ -876,7 +880,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
             }`}
             data-help="lab_admin.tab_dashboard"
           >
-            📊 Profit & Contractor Share | منافع اور کنٹریکٹر حصہ
+            <UiIcon name="chart" /> Profit & Contractor Share | منافع اور کنٹریکٹر حصہ
           </button>
         )}
       </div>
@@ -886,8 +890,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-gray-50 p-3 rounded border">
             <div className="flex items-center gap-2 w-full sm:w-auto">
-              <input
+                            <input
                 type="text"
+                aria-label="Search test code or name"
                 placeholder="Search test code or name..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -898,7 +903,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <button
                 type="button"
                 onClick={fetchTests}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-medium"
+                className="btn-sm"
                 data-help="lab_admin.search_query"
               >
                 Search
@@ -909,7 +914,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <button
                 type="button"
                 onClick={handleOpenAddTest}
-                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-sm font-semibold shadow flex items-center gap-1.5 transition"
+                className="primary flex items-center gap-1.5"
                 data-help="lab_admin.btn_open_add_test"
               >
                 + Add Lab Test | نیا لیب ٹیسٹ
@@ -954,7 +959,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                           )}
                           {test.notifiable_disease && (
                             <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
-                              ⚠️ {test.notifiable_disease}
+                              <UiIcon name="alert" /> {test.notifiable_disease}
                             </span>
                           )}
                         </div>
@@ -1073,7 +1078,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                       setReagentNearExpiryDays("90");
                       setShowAddReagentModal(true);
                     }}
-                    className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold shadow transition"
+                                        className="primary"
                     data-help="lab_admin.btn_open_add_reagent"
                   >
                     + Add Reagent | نیا ری ایجنٹ
@@ -1089,10 +1094,10 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                       setBatchVendorInvoiceId("");
                       setShowReceiveBatchModal(true);
                     }}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold shadow transition"
+                                        className="primary"
                     data-help="lab_admin.btn_open_receive_batch"
                   >
-                    📥 Receive Batch | بیچ وصولی
+                    <UiIcon name="download" /> Receive Batch | بیچ وصولی
                   </button>
 
                   <button
@@ -1107,7 +1112,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                     className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-semibold shadow transition"
                     data-help="lab_admin.btn_open_adjust_stock"
                   >
-                    📉 Write Off / Adjust | اسٹاک ایڈجسٹمنٹ
+                    <UiIcon name="chartDown" /> Write Off / Adjust | اسٹاک ایڈجسٹمنٹ
                   </button>
                 </>
               )}
@@ -1149,11 +1154,11 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                         <td className="p-3">
                           {isLow ? (
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-red-100 text-red-800">
-                              ⚠️ Low Stock
+                              <UiIcon name="alert" /> Low Stock
                             </span>
                           ) : (
                             <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-800">
-                              ✓ Normal
+                              <UiIcon name="check" /> Normal
                             </span>
                           )}
                         </td>
@@ -1177,17 +1182,19 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 Financial Performance & Revenue Split | آمدن اور اخراجات
               </h2>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="text-xs font-medium text-gray-600">From:</label>
+                            <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor={`${fid}-dash-from`} className="text-xs font-medium text-gray-600">From:</label>
                 <input
+                  id={`${fid}-dash-from`}
                   type="date"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
                   className="px-2 py-1 border rounded text-xs"
                   data-help="lab_admin.input_date_from"
                 />
-                <label className="text-xs font-medium text-gray-600">To:</label>
+                <label htmlFor={`${fid}-dash-to`} className="text-xs font-medium text-gray-600">To:</label>
                 <input
+                  id={`${fid}-dash-to`}
                   type="date"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
@@ -1197,7 +1204,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 <button
                   type="button"
                   onClick={fetchDashboard}
-                  className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold"
+                  className="primary btn-sm"
                   data-help="lab_admin.btn_apply_date_filter"
                 >
                   Apply Filter
@@ -1271,15 +1278,18 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <h3 className="text-sm font-semibold text-gray-900 border-b pb-2">
                 Configure Contractor Revenue Share Agreement | کنٹریکٹر معاہدہ ریونیو شیئرنگ
               </h3>
-              <label>{t('Or choose a contracting laboratory firm','یا معاہدہ کرنے والی لیبارٹری چنیں')}<DirectoryPicker path="/finance/vendors?vendor_type=Contractor" idField="vendor_id" value={contractorVendorId} onChange={e=>{setContractorVendorId(e.target.value);if(e.target.value)setSelectedStaffId(null);}} data-help="lab_admin.select_contractor_employee"/></label>
+                            <Field label={t('Or choose a contracting laboratory firm','یا معاہدہ کرنے والی لیبارٹری چنیں')}>
+                <DirectoryPicker path="/finance/vendors?vendor_type=Contractor" idField="vendor_id" value={contractorVendorId} onChange={e=>{setContractorVendorId(e.target.value);if(e.target.value)setSelectedStaffId(null);}} data-help="lab_admin.select_contractor_employee"/>
+              </Field>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label htmlFor={`${fid}-staff-lookup`} className="block text-xs font-semibold text-gray-700 mb-1">
                     Contractor Staff Lookup (PMDC / Staff)
                   </label>
-                  <div className="flex gap-2">
+                  <div className="field-action-row">
                     <input
+                      id={`${fid}-staff-lookup`}
                       type="text"
                       placeholder="Search employee name or PMDC..."
                       value={staffQuery}
@@ -1290,7 +1300,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                     <button
                       type="button"
                       onClick={handleLookupStaff}
-                      className="px-3 py-1.5 bg-gray-200 hover:bg-gray-300 rounded text-xs font-semibold"
+                      className="btn-sm"
                       data-help="lab_admin.btn_lookup_staff"
                     >
                       Find
@@ -1298,6 +1308,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                   </div>
                   {staffResults.length > 0 && (
                     <select
+                      aria-label="Select contracting employee"
                       value={selectedStaffId || ""}
                       onChange={(e) => {setSelectedStaffId(Number(e.target.value) || null);setContractorVendorId('');}}
                       className="mt-2 px-2 py-1.5 border rounded text-xs w-full bg-white"
@@ -1313,10 +1324,11 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                  <label htmlFor={`${fid}-hosp-share`} className="block text-xs font-semibold text-gray-700 mb-1">
                     Hospital Share % (Contractor receives {100 - (Number(hospitalSharePct) || 0)}%)
                   </label>
                   <input
+                    id={`${fid}-hosp-share`}
                     type="number"
                     min="0"
                     max="100"
@@ -1328,8 +1340,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Effective From Date</label>
+                  <label htmlFor={`${fid}-ctr-eff-from`} className="block text-xs font-semibold text-gray-700 mb-1">Effective From Date</label>
                   <input
+                    id={`${fid}-ctr-eff-from`}
                     type="date"
                     value={contractorEffectiveFrom}
                     onChange={(e) => setContractorEffectiveFrom(e.target.value)}
@@ -1343,7 +1356,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 <button
                   type="button"
                   onClick={handleSubmitContractor}
-                  className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold shadow transition"
+                  className="primary"
                   data-help="lab_admin.btn_submit_contractor"
                 >
                   Save Revenue Share Agreement | معاہدہ محفوظ کریں
@@ -1355,32 +1368,41 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
       )}
 
       {/* MODAL: ADD / EDIT LAB TEST */}
-      {(showAddTestModal || showEditTestModal) && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b pb-3">
+            {(showAddTestModal || showEditTestModal) && (
+        <DialogFrame
+          label={showAddTestModal ? "Add New Lab Test" : `Edit Test: ${editingTest?.name || ""}`}
+          className="native-dialog"
+          onClose={() => {
+            setShowAddTestModal(false);
+            setShowEditTestModal(false);
+            setEditingTest(null);
+          }}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <h2 className="text-lg font-bold text-gray-900">
                 {showAddTestModal ? "Add New Lab Test | نیا لیب ٹیسٹ" : `Edit Test: ${editingTest?.name}`}
               </h2>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => {
                   setShowAddTestModal(false);
                   setShowEditTestModal(false);
                   setEditingTest(null);
                 }}
-                className="text-gray-400 hover:text-gray-600 text-lg font-bold"
+                className="btn-sm"
                 data-help="lab_admin.btn_cancel_test"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             {/* Test Core Attributes */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Test Code *</label>
+                <label htmlFor={`${fid}-test-code`} className="block text-xs font-semibold text-gray-700 mb-1">Test Code *</label>
                 <input
+                  id={`${fid}-test-code`}
                   type="text"
                   placeholder="e.g. CBC, LFT, FBS, DengueNS1"
                   value={formCode}
@@ -1392,8 +1414,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Test Name *</label>
+                                <label htmlFor={`${fid}-test-name`} className="block text-xs font-semibold text-gray-700 mb-1">Test Name *</label>
                 <input
+                  id={`${fid}-test-name`}
                   type="text"
                   placeholder="e.g. Complete Blood Count"
                   value={formName}
@@ -1404,8 +1427,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Section *</label>
+                                <label htmlFor={`${fid}-test-sec`} className="block text-xs font-semibold text-gray-700 mb-1">Section *</label>
                 <select
+                  id={`${fid}-test-sec`}
                   value={formSection}
                   onChange={(e) => setFormSection(e.target.value)}
                   className="px-3 py-1.5 border rounded text-xs w-full bg-white"
@@ -1420,8 +1444,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Specimen / Sample Type *</label>
+                                <label htmlFor={`${fid}-test-sample`} className="block text-xs font-semibold text-gray-700 mb-1">Specimen / Sample Type *</label>
                 <select
+                  id={`${fid}-test-sample`}
                   value={formSampleType}
                   onChange={(e) => setFormSampleType(e.target.value)}
                   className="px-3 py-1.5 border rounded text-xs w-full bg-white"
@@ -1437,8 +1462,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
 
               {showAddTestModal && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Initial Price (PKR)</label>
+                                    <label htmlFor={`${fid}-test-price`} className="block text-xs font-semibold text-gray-700 mb-1">Initial Price (PKR)</label>
                   <input
+                    id={`${fid}-test-price`}
                     type="number"
                     min="0"
                     value={formPrice}
@@ -1450,8 +1476,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Routine Turnaround (mins)</label>
+                                <label htmlFor={`${fid}-test-tat`} className="block text-xs font-semibold text-gray-700 mb-1">Routine Turnaround (mins)</label>
                 <input
+                  id={`${fid}-test-tat`}
                   type="number"
                   min="1"
                   placeholder="e.g. 120"
@@ -1463,10 +1490,11 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label htmlFor={`${fid}-test-emg-tat`} className="block text-xs font-semibold text-gray-700 mb-1">
                   Urgent / STAT Turnaround (mins)
                 </label>
                 <input
+                  id={`${fid}-test-emg-tat`}
                   type="number"
                   min="1"
                   placeholder="e.g. 30"
@@ -1478,8 +1506,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Availability *</label>
+                                <label htmlFor={`${fid}-test-avail`} className="block text-xs font-semibold text-gray-700 mb-1">Availability *</label>
                 <select
+                  id={`${fid}-test-avail`}
                   value={formAvailability}
                   onChange={(e) => setFormAvailability(e.target.value as "InHouse" | "SendOut")}
                   className="px-3 py-1.5 border rounded text-xs w-full bg-white"
@@ -1492,10 +1521,11 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
 
               {formAvailability === "SendOut" && (
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                    <label htmlFor={`${fid}-test-partner`} className="block text-xs font-semibold text-gray-700 mb-1">
                     SendOut Partner Laboratory *
                   </label>
                   <select
+                    id={`${fid}-test-partner`}
                     value={formSendOutPartnerId || ""}
                     onChange={(e) => setFormSendOutPartnerId(Number(e.target.value) || null)}
                     className="px-3 py-1.5 border rounded text-xs w-full bg-white"
@@ -1512,10 +1542,11 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
+                                <label htmlFor={`${fid}-test-notifiable`} className="block text-xs font-semibold text-gray-700 mb-1">
                   Statutory Notifiable Priority Disease
                 </label>
                 <input
+                  id={`${fid}-test-notifiable`}
                   type="text"
                   list="notifiable_list"
                   placeholder="e.g. Dengue Fever, Cholera"
@@ -1531,17 +1562,16 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 </datalist>
               </div>
 
-              <div className="flex items-center gap-2 pt-4">
-                <input
-                  type="checkbox"
-                  id="avail_24h"
-                  checked={formAvailable24h}
-                  onChange={(e) => setFormAvailable24h(e.target.checked)}
-                  className="rounded text-blue-600"
-                  data-help="lab_admin.checkbox_available_24h"
-                />
-                <label htmlFor="avail_24h" className="text-xs font-medium text-gray-800">
-                  Available 24/7 (MSDS AAC 1 v emergency test)
+                            <div className="pt-4">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    id={`${fid}-avail-24h`}
+                    checked={formAvailable24h}
+                    onChange={(e) => setFormAvailable24h(e.target.checked)}
+                    data-help="lab_admin.checkbox_available_24h"
+                  />
+                  <span>Available 24/7 (MSDS AAC 1 v emergency test)</span>
                 </label>
               </div>
             </div>
@@ -1551,7 +1581,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-sm font-bold text-gray-900">
-                    Result Metric Schema (rule:26ecdbf976) | نتائج کے پیرامیٹرز
+                                        Result Metric Schema | نتائج کے پیرامیٹرز
                   </h3>
                   <p className="text-xs text-gray-500">
                     Define result parameters, data types, units, reference intervals and critical panic limits.
@@ -1586,8 +1616,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                       <div>
-                        <label className="text-[11px] font-medium text-gray-600">Key (Internal ID) *</label>
+                                                <label htmlFor={`${fid}-m-${idx}-key`} className="text-[11px] font-medium text-gray-600">Key (Internal ID) *</label>
                         <input
+                          id={`${fid}-m-${idx}-key`}
                           type="text"
                           value={metric.key}
                           onChange={(e) => handleUpdateMetric(idx, { key: e.target.value })}
@@ -1597,8 +1628,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-medium text-gray-600">Label (Report Heading) *</label>
+                                                <label htmlFor={`${fid}-m-${idx}-label`} className="text-[11px] font-medium text-gray-600">Label (Report Heading) *</label>
                         <input
+                          id={`${fid}-m-${idx}-label`}
                           type="text"
                           value={metric.label}
                           onChange={(e) => handleUpdateMetric(idx, { label: e.target.value })}
@@ -1608,8 +1640,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-medium text-gray-600">Type *</label>
+                                                <label htmlFor={`${fid}-m-${idx}-type`} className="text-[11px] font-medium text-gray-600">Type *</label>
                         <select
+                          id={`${fid}-m-${idx}-type`}
                           value={metric.type || "number"}
                           onChange={(e) =>
                             handleUpdateMetric(idx, {
@@ -1627,8 +1660,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
 
                       {metric.type !== "text" && (
                         <div>
-                          <label className="text-[11px] font-medium text-gray-600">Unit (e.g. mg/dL, g/L)</label>
+                                                    <label htmlFor={`${fid}-m-${idx}-unit`} className="text-[11px] font-medium text-gray-600">Unit (e.g. mg/dL, g/L)</label>
                           <input
+                            id={`${fid}-m-${idx}-unit`}
                             type="text"
                             value={metric.unit || ""}
                             onChange={(e) => handleUpdateMetric(idx, { unit: e.target.value })}
@@ -1643,8 +1677,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                     {metric.type !== "text" ? (
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 pt-1 border-t border-gray-200">
                         <div>
-                          <label className="text-[11px] font-medium text-gray-600">Normal Low</label>
+                                                    <label htmlFor={`${fid}-m-${idx}-ref-low`} className="text-[11px] font-medium text-gray-600">Normal Low</label>
                           <input
+                            id={`${fid}-m-${idx}-ref-low`}
                             type="number"
                             step="any"
                             value={metric.ref?.default ? metric.ref.default[0] : ""}
@@ -1659,8 +1694,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-medium text-gray-600">Normal High</label>
+                                                    <label htmlFor={`${fid}-m-${idx}-ref-high`} className="text-[11px] font-medium text-gray-600">Normal High</label>
                           <input
+                            id={`${fid}-m-${idx}-ref-high`}
                             type="number"
                             step="any"
                             value={metric.ref?.default ? metric.ref.default[1] : ""}
@@ -1675,8 +1711,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-medium text-red-700">Panic Critical Low</label>
+                                                    <label htmlFor={`${fid}-m-${idx}-crit-low`} className="text-[11px] font-medium text-red-700">Panic Critical Low</label>
                           <input
+                            id={`${fid}-m-${idx}-crit-low`}
                             type="number"
                             step="any"
                             placeholder="e.g. 7.0"
@@ -1693,8 +1730,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-medium text-red-700">Panic Critical High</label>
+                                                    <label htmlFor={`${fid}-m-${idx}-crit-high`} className="text-[11px] font-medium text-red-700">Panic Critical High</label>
                           <input
+                            id={`${fid}-m-${idx}-crit-high`}
                             type="number"
                             step="any"
                             placeholder="e.g. 20.0"
@@ -1712,10 +1750,11 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                       </div>
                     ) : (
                       <div className="pt-1 border-t border-gray-200">
-                        <label className="text-[11px] font-medium text-red-700">
+                                                <label htmlFor={`${fid}-m-${idx}-crit-vals`} className="text-[11px] font-medium text-red-700">
                           Critical Qualitative Values (comma-separated, e.g. Positive, Reactive)
                         </label>
                         <input
+                          id={`${fid}-m-${idx}-crit-vals`}
                           type="text"
                           value={metric.critical?.values?.join(", ") || ""}
                           onChange={(e) => {
@@ -1732,8 +1771,8 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
             </div>
 
-            {/* Modal Actions */}
-            <div className="flex justify-end gap-2 border-t pt-4">
+                        {/* Modal Actions */}
+            <div className="modal-footer">
               <button
                 type="button"
                 onClick={() => {
@@ -1741,7 +1780,6 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                   setShowEditTestModal(false);
                   setEditingTest(null);
                 }}
-                className="px-4 py-2 border rounded text-xs font-semibold text-gray-700 hover:bg-gray-100"
                 data-help="lab_admin.btn_cancel_test"
               >
                 Cancel | منسوخ
@@ -1749,38 +1787,43 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <button
                 type="button"
                 onClick={showAddTestModal ? handleSubmitAddTest : handleSubmitEditTest}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold shadow"
+                className="primary"
                 data-help="lab_admin.btn_submit_test"
               >
                 {showAddTestModal ? "Create Test | ٹیسٹ بنائیں" : "Save Changes | تبدیلیاں محفوظ کریں"}
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: SET PRICE */}
-      {showPriceModal && pricingTest && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-4">
-            <div className="flex justify-between items-center border-b pb-2">
+            {showPriceModal && pricingTest && (
+        <DialogFrame
+          label={`Update Test Price: ${pricingTest.name}`}
+          className="native-dialog"
+          onClose={() => setShowPriceModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <h3 className="text-base font-bold text-gray-900">
                 Update Test Price: {pricingTest.name}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => setShowPriceModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
                 data-help="lab_admin.btn_cancel_price"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">New Price (PKR) *</label>
+                <label htmlFor={`${fid}-new-price`} className="block text-xs font-semibold text-gray-700 mb-1">New Price (PKR) *</label>
                 <input
+                  id={`${fid}-new-price`}
                   type="number"
                   min="0"
                   value={newPrice}
@@ -1791,8 +1834,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Reason for Price Change *</label>
+                                <label htmlFor={`${fid}-price-reason`} className="block text-xs font-semibold text-gray-700 mb-1">Reason for Price Change *</label>
                 <textarea
+                  id={`${fid}-price-reason`}
                   rows={3}
                   value={priceReason}
                   onChange={(e) => setPriceReason(e.target.value)}
@@ -1802,11 +1846,10 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-3">
+                        <div className="modal-footer">
               <button
                 type="button"
                 onClick={() => setShowPriceModal(false)}
-                className="px-3 py-1.5 border rounded text-xs font-semibold text-gray-700"
                 data-help="lab_admin.btn_cancel_price"
               >
                 Cancel
@@ -1814,21 +1857,25 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <button
                 type="button"
                 onClick={handleSubmitPrice}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold shadow"
+                className="primary"
                 data-help="lab_admin.btn_submit_price"
               >
                 Set Price | قیمت مقرر کریں
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: BILL OF MATERIALS (BOM) */}
-      {showBomModal && bomTest && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full p-5 space-y-4 max-h-[85vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b pb-2">
+            {showBomModal && bomTest && (
+        <DialogFrame
+          label={`Bill of Materials: ${bomTest.name}`}
+          className="native-dialog"
+          onClose={() => setShowBomModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="text-base font-bold text-gray-900">
                   Bill of Materials (BOM): {bomTest.name}
@@ -1837,13 +1884,13 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                   Reagents automatically deducted from inventory each time this test result is validated.
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => setShowBomModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
                 data-help="lab_admin.btn_cancel_bom"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1851,8 +1898,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
             {canManageBom && capabilityView === "full" && (
               <div className="bg-gray-50 p-3 rounded border flex flex-wrap items-end gap-2">
                 <div className="flex-1 min-w-[200px]">
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Select Reagent</label>
+                  <label htmlFor={`${fid}-bom-reagent`} className="block text-xs font-semibold text-gray-700 mb-1">Select Reagent</label>
                   <select
+                    id={`${fid}-bom-reagent`}
                     value={selectedBomReagentId}
                     onChange={(e) => setSelectedBomReagentId(Number(e.target.value))}
                     className="px-2 py-1.5 border rounded text-xs w-full bg-white"
@@ -1868,8 +1916,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 </div>
 
                 <div className="w-28">
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">Qty Per Test</label>
+                                    <label htmlFor={`${fid}-bom-qty`} className="block text-xs font-semibold text-gray-700 mb-1">Qty Per Test</label>
                   <input
+                    id={`${fid}-bom-qty`}
                     type="number"
                     step="any"
                     min="0.001"
@@ -1880,10 +1929,10 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                   />
                 </div>
 
-                <button
+                                <button
                   type="button"
                   onClick={handleAddBomLine}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold"
+                  className="btn-sm primary"
                   data-help="lab_admin.btn_add_bom_line"
                 >
                   + Add Line
@@ -1892,7 +1941,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
             )}
 
             {/* Current BOM Lines */}
-            <div className="border rounded overflow-hidden">
+            <div className="table-wrap border rounded">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-gray-100 text-gray-700 font-semibold border-b">
                   <tr>
@@ -1939,11 +1988,10 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </table>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-3">
+                        <div className="modal-footer">
               <button
                 type="button"
                 onClick={() => setShowBomModal(false)}
-                className="px-3 py-1.5 border rounded text-xs font-semibold text-gray-700"
                 data-help="lab_admin.btn_cancel_bom"
               >
                 Close
@@ -1952,7 +2000,7 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 <button
                   type="button"
                   onClick={handleSubmitBom}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold shadow"
+                  className="primary"
                   data-help="lab_admin.btn_submit_bom"
                 >
                   Save BOM | بل آف میٹیریل محفوظ کریں
@@ -1960,29 +2008,34 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               )}
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: ADD REAGENT */}
-      {showAddReagentModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-4">
-            <div className="flex justify-between items-center border-b pb-2">
+            {showAddReagentModal && (
+        <DialogFrame
+          label="Add New Reagent"
+          className="native-dialog"
+          onClose={() => setShowAddReagentModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <h3 className="text-base font-bold text-gray-900">Add New Reagent | نیا ری ایجنٹ</h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => setShowAddReagentModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
                 data-help="lab_admin.btn_cancel_reagent"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Reagent Code *</label>
+                <label htmlFor={`${fid}-rg-code`} className="block text-xs font-semibold text-gray-700 mb-1">Reagent Code *</label>
                 <input
+                  id={`${fid}-rg-code`}
                   type="text"
                   placeholder="e.g. RG-LYSE-01"
                   value={reagentCode}
@@ -1993,8 +2046,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Reagent Name *</label>
+                                <label htmlFor={`${fid}-rg-name`} className="block text-xs font-semibold text-gray-700 mb-1">Reagent Name *</label>
                 <input
+                  id={`${fid}-rg-name`}
                   type="text"
                   placeholder="e.g. Hematology Stromatolyser 500ml"
                   value={reagentName}
@@ -2005,8 +2059,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Unit of Measurement *</label>
+                                <label htmlFor={`${fid}-rg-unit`} className="block text-xs font-semibold text-gray-700 mb-1">Unit of Measurement *</label>
                 <input
+                  id={`${fid}-rg-unit`}
                   type="text"
                   placeholder="e.g. ml, strip, test, kit"
                   value={reagentUnit}
@@ -2017,8 +2072,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Low Stock Threshold</label>
+                                <label htmlFor={`${fid}-rg-thresh`} className="block text-xs font-semibold text-gray-700 mb-1">Low Stock Threshold</label>
                 <input
+                  id={`${fid}-rg-thresh`}
                   type="number"
                   min="0"
                   value={reagentThreshold}
@@ -2029,8 +2085,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Near Expiry Alert (Days)</label>
+                                <label htmlFor={`${fid}-rg-expiry-days`} className="block text-xs font-semibold text-gray-700 mb-1">Near Expiry Alert (Days)</label>
                 <input
+                  id={`${fid}-rg-expiry-days`}
                   type="number"
                   min="0"
                   value={reagentNearExpiryDays}
@@ -2041,11 +2098,10 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-3">
+                        <div className="modal-footer">
               <button
                 type="button"
                 onClick={() => setShowAddReagentModal(false)}
-                className="px-3 py-1.5 border rounded text-xs font-semibold text-gray-700"
                 data-help="lab_admin.btn_cancel_reagent"
               >
                 Cancel
@@ -2053,36 +2109,41 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <button
                 type="button"
                 onClick={handleSubmitAddReagent}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold shadow"
+                className="primary"
                 data-help="lab_admin.btn_submit_reagent"
               >
                 Add Reagent | ری ایجنٹ درج کریں
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: RECEIVE REAGENT BATCH */}
-      {showReceiveBatchModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-4">
-            <div className="flex justify-between items-center border-b pb-2">
+            {showReceiveBatchModal && (
+        <DialogFrame
+          label="Receive Reagent Batch"
+          className="native-dialog"
+          onClose={() => setShowReceiveBatchModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <h3 className="text-base font-bold text-gray-900">Receive Reagent Batch | بیچ وصولی</h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => setShowReceiveBatchModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
                 data-help="lab_admin.btn_cancel_batch"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Select Reagent *</label>
+                <label htmlFor={`${fid}-rb-reagent`} className="block text-xs font-semibold text-gray-700 mb-1">Select Reagent *</label>
                 <select
+                  id={`${fid}-rb-reagent`}
                   value={batchReagentId}
                   onChange={(e) => setBatchReagentId(Number(e.target.value))}
                   className="px-3 py-1.5 border rounded text-xs w-full bg-white"
@@ -2097,8 +2158,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Batch Number *</label>
+                                <label htmlFor={`${fid}-rb-no`} className="block text-xs font-semibold text-gray-700 mb-1">Batch Number *</label>
                 <input
+                  id={`${fid}-rb-no`}
                   type="text"
                   placeholder="e.g. BATCH-2026-X01"
                   value={batchNo}
@@ -2109,8 +2171,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Expiry Date *</label>
+                                <label htmlFor={`${fid}-rb-expiry`} className="block text-xs font-semibold text-gray-700 mb-1">Expiry Date *</label>
                 <input
+                  id={`${fid}-rb-expiry`}
                   type="date"
                   value={batchExpiry}
                   onChange={(e) => setBatchExpiry(e.target.value)}
@@ -2120,8 +2183,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Quantity Received *</label>
+                                <label htmlFor={`${fid}-rb-qty`} className="block text-xs font-semibold text-gray-700 mb-1">Quantity Received *</label>
                 <input
+                  id={`${fid}-rb-qty`}
                   type="number"
                   min="1"
                   value={batchQty}
@@ -2132,8 +2196,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Total Cost (PKR)</label>
+                                <label htmlFor={`${fid}-rb-cost`} className="block text-xs font-semibold text-gray-700 mb-1">Total Cost (PKR)</label>
                 <input
+                  id={`${fid}-rb-cost`}
                   type="number"
                   min="0"
                   value={batchTotalCost}
@@ -2143,22 +2208,20 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Vendor Invoice ID (Optional)</label>
+                            <Field label="Vendor Invoice ID (Optional)">
                 <DirectoryPicker
                   value={batchVendorInvoiceId}
                   onChange={(e) => setBatchVendorInvoiceId(e.target.value)}
                   className="px-3 py-1.5 border rounded text-xs w-full"
                   data-help="lab_admin.input_batch_vendor_invoice"
                  path="/pharmacy-admin/vendor-invoices?module=Lab" idField="vendor_invoice_id" />
-              </div>
+              </Field>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-3">
+            <div className="modal-footer">
               <button
                 type="button"
                 onClick={() => setShowReceiveBatchModal(false)}
-                className="px-3 py-1.5 border rounded text-xs font-semibold text-gray-700"
                 data-help="lab_admin.btn_cancel_batch"
               >
                 Cancel
@@ -2166,44 +2229,48 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <button
                 type="button"
                 onClick={handleSubmitReceiveBatch}
-                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold shadow"
+                className="primary"
                 data-help="lab_admin.btn_submit_batch"
               >
                 Receive Batch | اسٹاک میں شامل کریں
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: WRITE OFF / ADJUST REAGENT STOCK */}
-      {showAdjustModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-5 space-y-4">
-            <div className="flex justify-between items-center border-b pb-2">
+            {showAdjustModal && (
+        <DialogFrame
+          label="Write-off / Adjust Reagent Stock"
+          className="native-dialog"
+          onClose={() => setShowAdjustModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <h3 className="text-base font-bold text-gray-900">
                 Write-off / Adjust Reagent Stock | اسٹاک ایڈجسٹمنٹ
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => setShowAdjustModal(false)}
-                className="text-gray-400 hover:text-gray-600 font-bold"
+                className="btn-sm"
                 data-help="lab_admin.btn_cancel_adjust"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <div className="space-y-3">
-              <div>
-                <label>{t('Reagent and batch (first to expire first)','ری ایجنٹ اور بیچ (پہلے ختم ہونے والا پہلے)')}</label>
-                <select data-help="lab_admin.input_adjust_batch_id" value={adjustReagentId} onChange={e=>{setAdjustReagentId(e.target.value);setAdjustBatchId('');}}><option value="">{t('Choose reagent','ری ایجنٹ چنیں')}</option>{reagentsList.map(r=><option key={r.reagent_id} value={r.reagent_id}>{r.name}</option>)}</select>
+              <Field label={t('Reagent and batch (first to expire first)','ری ایجنٹ اور بیچ (پہلے ختم ہونے والا پہلے)')}>
+                <select aria-label={t('Choose reagent','ری ایجنٹ چنیں')} data-help="lab_admin.input_adjust_batch_id" value={adjustReagentId} onChange={e=>{setAdjustReagentId(e.target.value);setAdjustBatchId('');}}><option value="">{t('Choose reagent','ری ایجنٹ چنیں')}</option>{reagentsList.map(r=><option key={r.reagent_id} value={r.reagent_id}>{r.name}</option>)}</select>
                 {adjustReagentId&&<DirectoryPicker path={`/lab/reagents/${adjustReagentId}/batches`} idField="reagent_batch_id" value={adjustBatchId} onChange={e=>setAdjustBatchId(e.target.value)} required data-help="lab_admin.input_adjust_batch_id"/>}
-              </div>
+              </Field>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Quantity to Deduct *</label>
+                <label htmlFor={`${fid}-adj-qty`} className="block text-xs font-semibold text-gray-700 mb-1">Quantity to Deduct *</label>
                 <input
+                  id={`${fid}-adj-qty`}
                   type="number"
                   min="0.001"
                   step="any"
@@ -2215,8 +2282,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Reason *</label>
+                                <label htmlFor={`${fid}-adj-reason`} className="block text-xs font-semibold text-gray-700 mb-1">Reason *</label>
                 <select
+                  id={`${fid}-adj-reason`}
                   value={adjustReason}
                   onChange={(e) => setAdjustReason(e.target.value as "Adjustment" | "Expiry" | "Damage")}
                   className="px-3 py-1.5 border rounded text-xs w-full bg-white"
@@ -2231,8 +2299,9 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">Audit Note *</label>
+                                <label htmlFor={`${fid}-adj-note`} className="block text-xs font-semibold text-gray-700 mb-1">Audit Note *</label>
                 <textarea
+                  id={`${fid}-adj-note`}
                   rows={3}
                   placeholder="Mandatory explanation for surveyor audit..."
                   value={adjustNote}
@@ -2243,11 +2312,10 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-3">
+                        <div className="modal-footer">
               <button
                 type="button"
                 onClick={() => setShowAdjustModal(false)}
-                className="px-3 py-1.5 border rounded text-xs font-semibold text-gray-700"
                 data-help="lab_admin.btn_cancel_adjust"
               >
                 Cancel
@@ -2255,14 +2323,14 @@ export const LabAdmin: React.FC<LabAdminProps> = ({
               <button
                 type="button"
                 onClick={handleSubmitAdjust}
-                className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-semibold shadow"
+                className="btn-danger"
                 data-help="lab_admin.btn_submit_adjust"
               >
                 Confirm Write-Off | تصدیق کریں
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

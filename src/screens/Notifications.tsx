@@ -206,16 +206,22 @@ export function Notifications({
             className={"card notification " + (n.is_read ? "read" : "")}
             key={n.notification_id}
           >
-            <span className="badge">{tr(n.severity)}</span>{" "}
-            <span>{tr(n.is_read ? "Read" : "Unread")}</span>
-            <h3>{n.title}</h3>
-            <p>{n.body}</p>
-            <small>
-              {zoneProblem
-                ? tr("Hospital timezone unavailable")
-                : formatHospitalTime(n.created_at, timeZone!)}
-            </small>
-            <div className="actions">
+            <div className="notification-body">
+              <p className="notification-meta">
+                <span className="badge">
+                  {tr(n.severity.charAt(0).toUpperCase() + n.severity.slice(1))}
+                </span>
+                <span>{tr(n.is_read ? "Read" : "Unread")}</span>
+                <small>
+                  {zoneProblem
+                    ? tr("Hospital timezone unavailable")
+                    : formatHospitalTime(n.created_at, timeZone!)}
+                </small>
+              </p>
+              <h3>{n.title}</h3>
+              <p>{n.body}</p>
+            </div>
+            <div className="actions notification-actions">
               {!n.is_read && (
                 <button
                   data-help="notifications.read"

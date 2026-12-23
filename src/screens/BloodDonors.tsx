@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState } from "react";
 import {
   Empty,
@@ -267,7 +268,7 @@ export function BloodDonors({
 
   return (
     <div
-      className="p-6 max-w-7xl mx-auto space-y-6"
+      className="lab-form-screen"
       data-help="blood_donors.screen"
     >
       {/* Retiring / Read-only banners (rule:6a58b93e99) */}
@@ -277,7 +278,7 @@ export function BloodDonors({
           data-help="blood_donors.retiring_banner"
         >
           <div className="flex items-center space-x-2">
-            <span className="font-semibold text-lg">⚠ Service Retiring:</span>
+            <span className="font-semibold text-lg"><UiIcon name="alert" /> Service Retiring:</span>
             <span>{access.retiringBannerText}</span>
           </div>
           <p className="text-sm text-amber-700 mt-1">
@@ -313,7 +314,7 @@ export function BloodDonors({
               data-help="blood_donors.refresh"
               title="Click to refresh donor search results"
             >
-              {live ? "● Live Updates" : "Offline / Refresh"}
+              {live ? <><UiIcon name="statusSuccess" /> {"Live Updates"}</> : "Offline / Refresh"}
             </button>
           </div>
           <p className="text-sm text-gray-600 mt-1">
@@ -365,7 +366,7 @@ export function BloodDonors({
             e.preventDefault();
             handleSearch();
           }}
-          className="flex flex-col sm:flex-row gap-3"
+          className="field-action-row lab-donor-search"
         >
           <div className="relative flex-1">
             <input
@@ -378,7 +379,7 @@ export function BloodDonors({
               data-help="blood_donors.search_input"
             />
             {searchQuery && (
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 onClick={() => {
                   setSearchQuery("");
@@ -387,7 +388,7 @@ export function BloodDonors({
                 className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600 text-sm"
                 data-help="blood_donors.search_clear"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             )}
           </div>
@@ -400,7 +401,7 @@ export function BloodDonors({
             {searching ? (
               <span>{t("Searching...", "تلاش جاری ہے...")}</span>
             ) : (
-              <span>🔍 {t("Search", "تلاش")}</span>
+              <span><UiIcon name="search" /> {t("Search", "تلاش")}</span>
             )}
           </button>
         </form>
@@ -412,7 +413,7 @@ export function BloodDonors({
         )}
 
         <div className="text-xs text-gray-500 flex items-center space-x-1.5 pt-1">
-          <span>ℹ</span>
+          <span><UiIcon name="info" /></span>
           <span>
             {t(
               "Privacy Notice: There is no unauthenticated list of every donor. Each donor record viewed is logged for audit and regulatory compliance (rule:71bc3f69b3).",
@@ -423,7 +424,7 @@ export function BloodDonors({
       </div>
 
       {/* Main Grid: Results & Detail */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="lab-worklist-layout">
         {/* Left Column: Search Results */}
         <div className="lg:col-span-5 space-y-4">
           <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
@@ -440,7 +441,7 @@ export function BloodDonors({
 
             {!hasSearched ? (
               <div className="p-8 text-center" data-help="blood_donors.prompt_search">
-                <span className="text-4xl">🔍</span>
+                <span className="text-4xl"><UiIcon name="search" /></span>
                 <p className="text-sm font-medium text-gray-600 mt-2">
                   {t("Search first to find a donor", "عطیہ دہندہ تلاش کرنے کے لیے اوپر تلاش کریں")}
                 </p>
@@ -571,7 +572,7 @@ export function BloodDonors({
               className="bg-white p-12 rounded-lg border border-dashed border-gray-300 text-center text-gray-500"
               data-help="blood_donors.select_prompt"
             >
-              <span className="text-4xl text-gray-300">👤</span>
+              <span className="text-4xl text-gray-300"><UiIcon name="user" /></span>
               <p className="text-sm font-medium mt-2">
                 {t("Select a donor from search results to view their full record.", "مکمل تفصیلات دیکھنے کے لیے بائیں جانب سے ڈونر منتخب کریں۔")}
               </p>
@@ -587,7 +588,7 @@ export function BloodDonors({
                 data-help="blood_donors.audit_notice"
               >
                 <span>
-                  🔒 <strong>Regulatory Audit:</strong> Opening this donor's record is logged on the server with your staff identity (PBTA Act s.10).
+                  <UiIcon name="lock" /> <strong>Regulatory Audit:</strong> Opening this donor's record is logged on the server with your staff identity (PBTA Act s.10).
                 </span>
                 <span className="text-blue-700 font-mono">
                   v{selectedDonor.row_version}
@@ -641,7 +642,7 @@ export function BloodDonors({
                       className="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium rounded transition-colors"
                       data-help="blood_donors.edit_button"
                     >
-                      ✏ {t("Correct Particulars", "معلومات درست کریں")}
+                      <UiIcon name="edit" /> {t("Correct Particulars", "معلومات درست کریں")}
                     </button>
                   )}
                 </div>
@@ -654,7 +655,7 @@ export function BloodDonors({
                   data-help="blood_donors.permanent_deferral_warning"
                 >
                   <div className="font-bold text-base flex items-center space-x-2">
-                    <span>⛔</span>
+                    <span><UiIcon name="stop" /></span>
                     <span>{t("Permanently Deferred — Never Accept Blood", "مستقل مسترد — کبھی خون قبول نہ کریں")}</span>
                   </div>
                   <p className="mt-1 text-xs text-rose-800">
@@ -670,7 +671,7 @@ export function BloodDonors({
                   data-help="blood_donors.temporary_deferral_warning"
                 >
                   <div className="font-bold flex items-center space-x-2">
-                    <span>⏳</span>
+                    <span><UiIcon name="clock" /></span>
                     <span>{t("Active Temporary Deferral in Force", "عارضی التواء لاگو ہے")}</span>
                   </div>
                   <p className="mt-1 text-xs text-amber-800">
@@ -690,7 +691,7 @@ export function BloodDonors({
                   data-help="blood_donors.eligible_notice"
                 >
                   <div>
-                    <span className="font-bold">✓ {t("Eligible to Donate", "عطیہ دینے کے اہل ہیں")}</span>
+                    <span className="font-bold"><UiIcon name="check" /> {t("Eligible to Donate", "عطیہ دینے کے اہل ہیں")}</span>
                     <p className="text-xs text-emerald-700 mt-0.5">
                       {t("No active deferrals in force.", "کوئی التواء لاگو نہیں ہے۔")}
                     </p>
@@ -772,59 +773,61 @@ export function BloodDonors({
                   </p>
                 ) : (
                   <div className="border border-gray-200 rounded-lg overflow-hidden text-xs">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Type", "قسم")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Reason", "وجہ")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Dates", "تواریخ")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Decided By", "فیصلہ کن")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Status", "حیثیت")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100 bg-white">
-                        {selectedDonor.deferrals.map((def) => (
-                          <tr key={def.deferral_id}>
-                            <td className="px-3 py-2 font-medium">
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                  def.kind === "Permanent"
-                                    ? "bg-rose-100 text-rose-800"
-                                    : "bg-amber-100 text-amber-800"
-                                }`}
-                              >
-                                {def.kind}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2 text-gray-800">{def.reason}</td>
-                            <td className="px-3 py-2 text-gray-600">
-                              {def.deferred_from}
-                              {def.deferred_until ? ` to ${def.deferred_until}` : " (Permanent)"}
-                            </td>
-                            <td className="px-3 py-2 text-gray-500 font-mono text-[11px]">
-                              {def.decided_stamp?.text || "—"}
-                            </td>
-                            <td className="px-3 py-2 font-semibold">
-                              {def.in_force ? (
-                                <span className="text-amber-700">● In Force</span>
-                              ) : (
-                                <span className="text-gray-400">Expired / Revoked</span>
-                              )}
-                            </td>
+                    <div className="table-wrap laboratory-table" role="region" aria-label={t("Donor donations", "عطیہ دہندہ کے عطیات")} tabIndex={0}>
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Type", "قسم")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Reason", "وجہ")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Dates", "تواریخ")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Decided By", "فیصلہ کن")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Status", "حیثیت")}
+                            </th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 bg-white">
+                          {selectedDonor.deferrals.map((def) => (
+                            <tr key={def.deferral_id}>
+                              <td className="px-3 py-2 font-medium">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                    def.kind === "Permanent"
+                                      ? "bg-rose-100 text-rose-800"
+                                      : "bg-amber-100 text-amber-800"
+                                  }`}
+                                >
+                                  {def.kind}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-gray-800">{def.reason}</td>
+                              <td className="px-3 py-2 text-gray-600">
+                                {def.deferred_from}
+                                {def.deferred_until ? ` to ${def.deferred_until}` : " (Permanent)"}
+                              </td>
+                              <td className="px-3 py-2 text-gray-500 font-mono text-[11px]">
+                                {def.decided_stamp?.text || "—"}
+                              </td>
+                              <td className="px-3 py-2 font-semibold">
+                                {def.in_force ? (
+                                  <span className="text-amber-700"><UiIcon name="statusSuccess" /> In Force</span>
+                                ) : (
+                                  <span className="text-gray-400">Expired / Revoked</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </div>
@@ -846,60 +849,62 @@ export function BloodDonors({
                   </p>
                 ) : (
                   <div className="border border-gray-200 rounded-lg overflow-hidden text-xs">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Donation #", "عطیہ نمبر")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Date", "تاریخ")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Venue", "مقام")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Hb", "ایچ بی")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Volume", "مقدار")}
-                          </th>
-                          <th className="px-3 py-2 text-left font-semibold text-gray-600">
-                            {t("Status", "حیثیت")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-100 bg-white">
-                        {selectedDonor.donations.map((don) => (
-                          <tr key={don.donation_id}>
-                            <td className="px-3 py-2 font-mono font-medium text-rose-700">
-                              {don.donation_number}
-                            </td>
-                            <td className="px-3 py-2 text-gray-700">
-                              {new Date(don.attended_at).toLocaleDateString()}
-                            </td>
-                            <td className="px-3 py-2 text-gray-600">{don.venue}</td>
-                            <td className="px-3 py-2 text-gray-800">{don.hb_g_dl} g/dL</td>
-                            <td className="px-3 py-2 text-gray-800">
-                              {don.volume_ml ? `${don.volume_ml} mL` : "—"}
-                            </td>
-                            <td className="px-3 py-2">
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                  don.status === "Cleared"
-                                    ? "bg-emerald-100 text-emerald-800"
-                                    : don.status === "Reactive" || don.status === "Rejected"
-                                    ? "bg-rose-100 text-rose-800"
-                                    : "bg-blue-100 text-blue-800"
-                                }`}
-                              >
-                                {don.status}
-                              </span>
-                            </td>
+                    <div className="table-wrap laboratory-table" role="region" aria-label={t("Donor deferrals", "عطیہ دہندہ کا التواء")} tabIndex={0}>
+                      <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                          <tr>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Donation #", "عطیہ نمبر")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Date", "تاریخ")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Venue", "مقام")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Hb", "ایچ بی")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Volume", "مقدار")}
+                            </th>
+                            <th className="px-3 py-2 text-left font-semibold text-gray-600">
+                              {t("Status", "حیثیت")}
+                            </th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100 bg-white">
+                          {selectedDonor.donations.map((don) => (
+                            <tr key={don.donation_id}>
+                              <td className="px-3 py-2 font-mono font-medium text-rose-700">
+                                {don.donation_number}
+                              </td>
+                              <td className="px-3 py-2 text-gray-700">
+                                {new Date(don.attended_at).toLocaleDateString()}
+                              </td>
+                              <td className="px-3 py-2 text-gray-600">{don.venue}</td>
+                              <td className="px-3 py-2 text-gray-800">{don.hb_g_dl} g/dL</td>
+                              <td className="px-3 py-2 text-gray-800">
+                                {don.volume_ml ? `${don.volume_ml} mL` : "—"}
+                              </td>
+                              <td className="px-3 py-2">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                    don.status === "Cleared"
+                                      ? "bg-emerald-100 text-emerald-800"
+                                      : don.status === "Reactive" || don.status === "Rejected"
+                                      ? "bg-rose-100 text-rose-800"
+                                      : "bg-blue-100 text-blue-800"
+                                  }`}
+                                >
+                                  {don.status}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </div>

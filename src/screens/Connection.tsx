@@ -32,7 +32,7 @@ export function Connection({ onConnected }: { onConnected: () => void }) {
       data-write-pending={busy}
     >
       <span className="eyebrow">{tr("FIRST CONNECTION")}</span>
-      <h1>{tr("Your hospital, connected.")}</h1>
+      <h1>{tr("Connect to your hospital")}</h1>
       <p className="muted">
         {tr(
           "Find your hospital on this network, then confirm its identity with IT.",

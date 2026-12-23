@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { HolidayOut, HolidayIn, HolidayPatch } from "../generated/holiday_calendar_admin";
 import { listHolidays, createHolidays, updateHoliday } from "../generated/holiday_calendar_admin";
@@ -24,7 +26,6 @@ export interface HolidayCalendarAdminProps {
     permissions?: string[];
   };
   userPermissions?: string[];
-  currentUserRole?: string;
   currentEmployeeId?: number | null;
   connected?: boolean;
 }
@@ -34,7 +35,6 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
   establishment,
   user,
   userPermissions = [],
-  currentUserRole,
   currentEmployeeId
 }) => {
   const isUrdu = lang === "ur";
@@ -44,11 +44,10 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
     return userPermissions.length > 0 ? userPermissions : (user?.permissions || []);
   }, [userPermissions, user?.permissions]);
 
-  const effectiveRole = currentUserRole || user?.role || "";
 
   const capability = useMemo(() => {
-    return getHolidayCalendarAdminCapabilityView(establishment, effectivePermissions, effectiveRole);
-  }, [establishment, effectivePermissions, effectiveRole]);
+    return getHolidayCalendarAdminCapabilityView(establishment, effectivePermissions);
+  }, [establishment, effectivePermissions]);
 
   // Current year default (e.g. 2026)
   const currentYear = useMemo(() => new Date().getFullYear(), []);
@@ -396,7 +395,7 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 text-xs shadow-sm leading-relaxed">
             <span className="font-bold flex items-center gap-1 mb-1">
-              <span>ℹ</span>
+              <span><UiIcon name="info" /></span>
               <span>{isUrdu ? "مستقل اور روسٹر عملے کا قانونی ضابطہ (قاعدہ e7b6fb1f5e):" : "Statutory Rule e7b6fb1f5e (Paid Rest vs Rostered Service):"}</span>
             </span>
             {isUrdu
@@ -406,7 +405,7 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
 
           <div className="p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 text-xs shadow-sm leading-relaxed">
             <span className="font-bold flex items-center gap-1 mb-1">
-              <span>ℹ</span>
+              <span><UiIcon name="info" /></span>
               <span>{isUrdu ? "حذف کی ممانعت اور عدم تکرار (قواعد 748c506511 و 6b35ae8101):" : "Statutory Rules 748c506511 & 6b35ae8101 (Non-Recurring & Audit):"}</span>
             </span>
             {isUrdu
@@ -420,13 +419,13 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
       {successMessage && (
         <div className="mx-6 mt-4 p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center justify-between shadow-sm">
           <p className="text-sm font-medium">{isUrdu ? successMessage.ur : successMessage.en}</p>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="holiday_calendar_admin.banner_dismiss_success"
             onClick={() => setSuccessMessage(null)}
             className="text-emerald-600 hover:text-emerald-800 dark:text-emerald-400 text-sm font-semibold ml-4"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -434,13 +433,13 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
       {errorMessage && (
         <div className="mx-6 mt-4 p-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 flex items-center justify-between shadow-sm">
           <p className="text-sm font-medium">{isUrdu ? errorMessage.ur : errorMessage.en}</p>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="holiday_calendar_admin.banner_dismiss_error"
             onClick={() => setErrorMessage(null)}
             className="text-rose-600 hover:text-rose-800 dark:text-rose-400 text-sm font-semibold ml-4"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -455,7 +454,7 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
               onClick={handlePrevYear}
               className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 transition-colors"
             >
-              ◀ {isUrdu ? "پچھلا سال" : "Prev Year"}
+              <UiIcon name="arrowLeft" /> {isUrdu ? "پچھلا سال" : "Prev Year"}
             </button>
 
             <select
@@ -481,7 +480,7 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
               onClick={handleNextYear}
               className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 transition-colors"
             >
-              {isUrdu ? "اگلا سال" : "Next Year"} ▶
+              {isUrdu ? "اگلا سال" : "Next Year"} <UiIcon name="play" />
             </button>
           </div>
 
@@ -566,7 +565,7 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
       <main className="flex-1 p-6 overflow-auto">
         {holidays.length === 0 ? (
           <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-12 text-center text-slate-500 shadow-sm">
-            <div className="text-4xl mb-3">📅</div>
+            <div className="text-4xl mb-3"><UiIcon name="calendar" /></div>
             <h3 className="text-base font-semibold text-slate-800 dark:text-slate-200 mb-1">
               {isUrdu
                 ? `سال ${selectedYear} کے لیے کوئی سرکاری تعطیلات درج نہیں ہیں`
@@ -827,13 +826,13 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
                     : "Rule 748c506511: Enter the gazetted list at once (POST /holidays is all or nothing)."}
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="holiday_calendar_admin.batch_btn_cancel"
                 onClick={() => setShowBatchModal(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -945,7 +944,7 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
                               className="text-rose-500 hover:text-rose-700 font-bold p-1"
                               title={isUrdu ? "قطار خارج کریں" : "Remove Row"}
                             >
-                              ✕
+                              <UiIcon name="close" />
                             </button>
                           )}
                         </td>
@@ -1001,13 +1000,13 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
               <h3 className="font-bold text-base text-slate-900 dark:text-white">
                 {isUrdu ? "تعطیل میں ترمیم / تاریخ تبدیلی" : "Edit / Move Public Holiday"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="holiday_calendar_admin.edit_btn_cancel"
                 onClick={() => setEditingHoliday(null)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1105,13 +1104,13 @@ export const HolidayCalendarAdmin: React.FC<HolidayCalendarAdminProps> = ({
               <h3 className="font-bold text-base text-slate-900 dark:text-white text-rose-600 dark:text-rose-400">
                 {isUrdu ? "سرکاری تعطیل کی واپسی (منسوخی)" : "Withdraw Public Holiday"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="holiday_calendar_admin.withdraw_btn_cancel"
                 onClick={() => setWithdrawingHoliday(null)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

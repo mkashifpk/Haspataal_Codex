@@ -30,13 +30,13 @@ export const COMPARISON_OPTIONS = [
 ] as const;
 
 export const COLOUR_PALETTE: Record<string, { bg: string; text: string; border: string }> = {
-  Red: { bg: "#dc3545", text: "#ffffff", border: "#b02a37" },
-  Orange: { bg: "#fd7e14", text: "#ffffff", border: "#c76107" },
-  Yellow: { bg: "#ffc107", text: "#212529", border: "#d39e00" },
-  Green: { bg: "#198754", text: "#ffffff", border: "#146c43" },
-  Blue: { bg: "#0d6efd", text: "#ffffff", border: "#0a58ca" },
-  White: { bg: "#f8f9fa", text: "#212529", border: "#ced4da" },
-  Black: { bg: "#212529", text: "#ffffff", border: "#000000" },
+  Red: { bg: "#b91c1c", text: "#ffffff", border: "#991b1b" },
+  Orange: { bg: "#b45309", text: "#ffffff", border: "#92400e" },
+  Yellow: { bg: "#facc15", text: "#111827", border: "#ca8a04" },
+  Green: { bg: "#15803d", text: "#ffffff", border: "#166534" },
+  Blue: { bg: "#1d4ed8", text: "#ffffff", border: "#1e40af" },
+  White: { bg: "#f1f5f9", text: "#111827", border: "#94a3b8" },
+  Black: { bg: "#111827", text: "#ffffff", border: "#000000" },
 };
 
 /**
@@ -130,13 +130,13 @@ export function validateDiscriminatorInput(input: {
 
   if (input.kind === "VitalSign") {
     if (!input.vital) {
-      errors.vital = "Vital parameter is required for VitalSign discriminator (rule 023ae1126f).";
+      errors.vital = "Vital parameter is required for a vital-sign limit.";
     }
     if (!input.comparison) {
-      errors.comparison = "Comparison operator (<, <=, >, >=) is required for VitalSign discriminator (rule 023ae1126f).";
+      errors.comparison = "Comparison operator (<, <=, >, >=) is required for a vital-sign limit.";
     }
     if (input.threshold === null || input.threshold === undefined || input.threshold === "") {
-      errors.threshold = "Threshold numeric value is required for VitalSign discriminator (rule 023ae1126f).";
+      errors.threshold = "Threshold numeric value is required for a vital-sign limit.";
     } else {
       const num = Number(input.threshold);
       if (isNaN(num) || num < 0 || num > 1000) {

@@ -129,9 +129,19 @@ function request(
         });
       },
     );
-    req.on("timeout", () =>
-      req.destroy(new Error("Server connection timed out")),
-    );
+    const onTimeout = () => req.destroy(new Error("Server connection timed out"));
+    // The request's inactivity timer only covers an established connection.
+    const connecting = setTimeout(onTimeout, timeoutMs);
+    const connected = () => clearTimeout(connecting);
+    req.once("socket", socket => {
+      if (req.reusedSocket) connected();
+      else if (target.protocol === "https:") socket.once("secureConnect", connected);
+      else if (socket.connecting) socket.once("connect", connected);
+      else connected();
+    });
+    req.once("response", connected);
+    req.once("close", connected);
+    req.on("timeout", onTimeout);
     req.on("error", reject);
     if (data) req.write(data);
     req.end();

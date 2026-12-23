@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { tr } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { api, call } from "../bridge";
@@ -89,7 +90,7 @@ export function Settings({
                   }}
                 >
                   {tr(s.label)}
-                  {s.danger ? " ⚠" : ""}
+                  {s.danger ? <UiIcon name="alert" /> : ""}
                 </button>
               ))}
             </div>

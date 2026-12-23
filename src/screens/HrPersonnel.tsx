@@ -327,7 +327,7 @@ export function HrPersonnel({ screenId, revision, onOpenHelp, canManage = false,
           canManage ? <button type="button" data-help="hr.personnel.employee" disabled={saving} onClick={() => {
             setEmployee(x); setIssued(undefined); setError(undefined);
           }}>{x.emp_number} · {x.full_name}</button> : <bdi>{x.emp_number} · {x.full_name}</bdi>,
-          <span style={{ color: x.overdue ? "var(--color-danger, #d32f2f)" : undefined, fontWeight: x.overdue ? "bold" : "normal" }}>
+          <span style={{ color: x.overdue ? "var(--danger-ink)" : undefined, fontWeight: x.overdue ? "bold" : "normal" }}>
             {x.due_on ?? "—"}{x.overdue ? ` (${t("Overdue", "تاخیر")})` : ""}
           </span>,
           x.done + "/" + x.topics, x.missing.join(", "),
@@ -546,7 +546,7 @@ export function HrPersonnel({ screenId, revision, onOpenHelp, canManage = false,
             <bdi>{x.emp_number} · {x.full_name}</bdi>,
             x.requirement_title,
             x.next_due ?? "—",
-            <span style={{ color: x.state === "Overdue" || x.state === "Never" ? "var(--color-danger, #d32f2f)" : undefined, fontWeight: x.state === "Overdue" ? "bold" : "normal" }}>
+            <span style={{ color: x.state === "Overdue" || x.state === "Never" ? "var(--danger-ink)" : undefined, fontWeight: x.state === "Overdue" ? "bold" : "normal" }}>
               {x.state}
             </span>,
           ] }))} />}

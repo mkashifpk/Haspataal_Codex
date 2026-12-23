@@ -1,20 +1,20 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { EstablishmentOut } from "../generated/facility_profile";
-import { TheaterBoardOut, statusBoard } from "../generated/ot_board";
+import { useEffect, useId, useMemo, useState } from "react";
+import { ApiError } from "../bridge";
+import { DialogFrame, Empty, Field, useLoad } from "../components";
+import type { EstablishmentOut } from "../generated/facility_profile";
+import { statusBoard, type TheaterBoardOut } from "../generated/ot_board";
+import { bilingual as t } from "../i18n";
 import {
+  explainOtBoardError,
+  formatDurationMinutes,
   getOtBoardScreenView,
-  isSurgeryActive,
-  canViewOtStatus,
   getStateBadgeInfo,
   sortTheatersForBoard,
-  formatDurationMinutes,
-  explainOtBoardError,
-  ClinicalUser,
 } from "../ot-board-policy";
+import { UiIcon } from "../UiIcon";
 
 interface OTBoardProps {
   establishment?: EstablishmentOut | null;
-  currentUser?: ClinicalUser | null;
   connected?: boolean;
   stream?: string | null;
   timeZone?: string;
@@ -22,611 +22,509 @@ interface OTBoardProps {
   onNavigateScreen?: (screenId: string) => void;
 }
 
-export const OTBoard: React.FC<OTBoardProps> = ({
+const roomStates = [
+  "InSurgery",
+  "Available",
+  "CleaningPrep",
+  "EmergencyHold",
+  "OutOfService",
+] satisfies TheaterBoardOut["current_state"][];
+const noTheaters: TheaterBoardOut[] = [];
+
+function stateLabel(state: TheaterBoardOut["current_state"]) {
+  const { label, labelUr } = getStateBadgeInfo(state);
+  return t(label, labelUr);
+}
+
+function StateBadge({ state }: { state: TheaterBoardOut["current_state"] }) {
+  return (
+    <span className="ot-board-state" data-state={state}>
+      <span className="ot-board-state-mark" aria-hidden="true">
+        {state === "EmergencyHold" ? "!" : null}
+      </span>
+      {stateLabel(state)}
+    </span>
+  );
+}
+
+type RoomTime = (value: string | null) => string;
+
+function RoomCases({ room, time }: { room: TheaterBoardOut; time: RoomTime }) {
+  return (
+    <dl className="ot-board-cases">
+      <div>
+        <dt>{t("Current case", "موجودہ آپریشن")}</dt>
+        <dd>
+          {room.active_procedure ? (
+            <>
+              <strong>
+                <bdi>{room.active_procedure}</bdi>
+              </strong>
+              <span>
+                {t("Started", "آغاز")} <bdi>{time(room.actual_start)}</bdi>
+              </span>
+              {room.actual_start && (
+                <span>
+                  {formatDurationMinutes(room.actual_start, t("en", "ur"))}
+                </span>
+              )}
+              {room.expected_end && (
+                <span>
+                  {t("Estimated finish", "متوقع اختتام")}{" "}
+                  <bdi>{time(room.expected_end)}</bdi>
+                </span>
+              )}
+            </>
+          ) : (
+            <span>{t("No active procedure", "کوئی آپریشن جاری نہیں")}</span>
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt>{t("Next scheduled case", "اگلا مقررہ آپریشن")}</dt>
+        <dd>
+          {room.next_procedure ? (
+            <>
+              <strong>
+                <bdi>{room.next_procedure}</bdi>
+              </strong>
+              {room.next_start && (
+                <span>
+                  <bdi>{time(room.next_start)}</bdi>
+                </span>
+              )}
+            </>
+          ) : (
+            <span>{t("None scheduled", "کوئی آپریشن مقرر نہیں")}</span>
+          )}
+        </dd>
+      </div>
+    </dl>
+  );
+}
+
+export function OTBoard({
   establishment,
-  currentUser,
   connected = true,
   stream,
   timeZone = "Asia/Karachi",
   onNavigate,
   onNavigateScreen,
-}) => {
+}: OTBoardProps) {
   const navigate = onNavigate || onNavigateScreen;
-  const viewMode = getOtBoardScreenView(establishment);
-  const isServiceActive = isSurgeryActive(establishment);
-  const canView = canViewOtStatus(currentUser);
-
-  const [theaters, setTheaters] = useState<TheaterBoardOut[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [errorBanner, setErrorBanner] = useState<{ en: string; ur: string } | null>(null);
+  const view = getOtBoardScreenView(establishment);
+  const boardAvailable = view !== "hidden";
   const [viewLayout, setViewLayout] = useState<"grid" | "table">("grid");
+  const [filterState, setFilterState] = useState("");
+  const [filterType, setFilterType] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [inspectingId, setInspectingId] = useState<number>();
+  const [revision, setRevision] = useState(0);
+  const [dismissedError, setDismissedError] = useState<unknown>();
+  const dialogTitleId = useId();
 
-  // Filters
-  const [filterState, setFilterState] = useState<string>("");
-  const [filterType, setFilterType] = useState<string>("");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-
-  // Inspect modal
-  const [selectedTheater, setSelectedTheater] = useState<TheaterBoardOut | null>(null);
-
-  // Fetch board data
-  const loadData = useCallback(async () => {
-    if (!connected) return;
-    setLoading(true);
-    setErrorBanner(null);
-
-    try {
-      const data = await statusBoard();
-      setTheaters(data);
-    } catch (err: any) {
-      console.error("Failed to load OT status board", err);
-      setErrorBanner(explainOtBoardError(err?.code || "NETWORK_ERROR", err?.details));
-    } finally {
-      setLoading(false);
-    }
-  }, [connected]);
-
+  const { data, error, loading, reload } = useLoad(
+    () =>
+      boardAvailable && connected ? statusBoard() : Promise.resolve(undefined),
+    [boardAvailable, connected, revision],
+  );
   useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  // Listen for realtime updates: ot.status.updated
-  useEffect(() => {
-    if (!stream) return;
-    try {
-      const parsed = JSON.parse(stream);
-      if (parsed.event === "ot.status.updated") {
-        loadData();
+    if (!boardAvailable || !connected || !window.terminal) return;
+    return window.terminal.subscribe((event) => {
+      if (
+        (event.type === "event" && event.event_type === "ot.status.updated") ||
+        (event.type === "stream" && event.resync)
+      ) {
+        setRevision((current) => current + 1);
       }
-    } catch {
-      // Ignore non-json stream frames
-    }
-  }, [stream, loadData]);
-
-  // Unique theatre types for dropdown
-  const theaterTypes = useMemo(() => {
-    const set = new Set<string>();
-    theaters.forEach((t) => {
-      if (t.theater_type) set.add(t.theater_type);
     });
-    return Array.from(set).sort();
-  }, [theaters]);
+  }, [boardAvailable, connected]);
 
-  // Filtered and sorted theatres
+  const theaters = data ?? noTheaters;
+  const theaterTypes = useMemo(
+    () =>
+      [
+        ...new Set(theaters.map((room) => room.theater_type).filter(Boolean)),
+      ].sort(),
+    [theaters],
+  );
+  const activeType = theaterTypes.includes(filterType) ? filterType : "";
   const filteredTheaters = useMemo(() => {
-    let list = sortTheatersForBoard(theaters);
-
-    if (filterState) {
-      list = list.filter((t) => t.current_state === filterState);
-    }
-    if (filterType) {
-      list = list.filter((t) => t.theater_type === filterType);
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(
-        (t) =>
-          t.name.toLowerCase().includes(q) ||
-          t.code.toLowerCase().includes(q) ||
-          (t.active_procedure && t.active_procedure.toLowerCase().includes(q)) ||
-          (t.next_procedure && t.next_procedure.toLowerCase().includes(q))
-      );
-    }
-
-    return list;
-  }, [theaters, filterState, filterType, searchQuery]);
-
-  // Counts for summary pills
-  const counts = useMemo(() => {
-    return {
-      total: theaters.length,
-      inSurgery: theaters.filter((t) => t.current_state === "InSurgery").length,
-      available: theaters.filter((t) => t.current_state === "Available").length,
-      cleaning: theaters.filter((t) => t.current_state === "CleaningPrep").length,
-      emergencyHold: theaters.filter((t) => t.current_state === "EmergencyHold").length,
-      outOfService: theaters.filter((t) => t.current_state === "OutOfService").length,
-    };
-  }, [theaters]);
-
-  if (viewMode === "hidden") {
-    return (
-      <div className="p-8 text-center text-gray-500">
-        <p className="text-lg font-semibold">OT Status Board is not available for this facility.</p>
-        <p className="text-sm font-urdu">آپریشن تھیٹر سٹیٹس بورڈ اس ہسپتال کے لیے فعال نہیں ہے۔</p>
-      </div>
+    const query = searchQuery.trim().toLowerCase();
+    return sortTheatersForBoard(theaters).filter(
+      (room) =>
+        (!filterState || room.current_state === filterState) &&
+        (!activeType || room.theater_type === activeType) &&
+        (!query ||
+          [
+            room.name,
+            room.code,
+            room.active_procedure,
+            room.next_procedure,
+          ].some((value) => value?.toLowerCase().includes(query))),
     );
-  }
+  }, [theaters, filterState, activeType, searchQuery]);
+  const selectedTheater = connected
+    ? filteredTheaters.find((room) => room.ot_id === inspectingId)
+    : undefined;
+  const clock = useMemo(
+    () =>
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    [timeZone],
+  );
+  const time: RoomTime = (value) =>
+    value ? clock.format(new Date(value)) : "—";
+  const errorCopy = error
+    ? explainOtBoardError(
+        error instanceof ApiError
+          ? (error.response.error?.code ?? "NETWORK_ERROR")
+          : "NETWORK_ERROR",
+      )
+    : undefined;
+  const inspect = (room: TheaterBoardOut) => (
+    <button
+      type="button"
+      data-help="ot_board.inspect_theater_button"
+      aria-label={t(`Inspect ${room.name}`, `${room.name} کا معائنہ`)}
+      onClick={() => setInspectingId(room.ot_id)}
+    >
+      {t("Inspect", "معائنہ")}
+    </button>
+  );
+
+  useEffect(() => {
+    if (!selectedTheater) setInspectingId(undefined);
+  }, [selectedTheater]);
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-100 p-4 space-y-4 font-sans">
-      {/* Top Header - Airport Flight Display Board Style */}
-      <header className="flex flex-wrap items-center justify-between gap-4 bg-slate-800/90 border border-slate-700 p-4 rounded-xl shadow-lg backdrop-blur">
-        <div className="flex items-center space-x-3">
-          <button
-            data-help="ot_board.back_button"
-            onClick={() => navigate?.("ot_scheduling")}
-            className="px-3 py-1.5 text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg transition font-medium border border-slate-600"
-          >
-            ← Back / واپسی
-          </button>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">📋</span>
-              <h1 className="text-xl font-bold tracking-wide uppercase text-amber-400">
-                Live Operating Theatre Status Board
-              </h1>
-              <span className="text-sm font-normal text-slate-300 font-urdu">
-                (براہ راست آپریشن تھیٹر سٹیٹس بورڈ)
-              </span>
-            </div>
-            <p className="text-xs text-slate-400">
-              Real-time theatre readiness, active procedures, and turnover timeline (Rule 01511e9050 - Privacy protected, no patient names)
-            </p>
+    <section className="ot-board">
+      <header className="ot-board-header">
+        <h1>
+          {t("Live OT status board", "براہ راست آپریشن تھیٹر سٹیٹس بورڈ")}
+        </h1>
+        {boardAvailable && (
+          <div className="ot-board-actions">
+            {navigate && (
+              <button
+                type="button"
+                data-help="ot_board.back_button"
+                onClick={() => navigate("ot_scheduling")}
+              >
+                {t("Theatre scheduling", "تھیٹر شیڈولنگ")}
+              </button>
+            )}
+            <button
+              type="button"
+              data-help="ot_board.toggle_view_mode"
+              onClick={() =>
+                setViewLayout((current) =>
+                  current === "grid" ? "table" : "grid",
+                )
+              }
+            >
+              {viewLayout === "grid"
+                ? t("Table view", "جدول کی ترتیب")
+                : t("Grid view", "کارڈز کی ترتیب")}
+            </button>
+            <button
+              type="button"
+              className="primary"
+              data-help="ot_board.refresh_button"
+              onClick={reload}
+              disabled={loading || !connected}
+            >
+              {t("Refresh board", "بورڈ تازہ کریں")}
+            </button>
           </div>
-        </div>
-
-        <div className="flex items-center space-x-2">
-          <button
-            data-help="ot_board.toggle_view_mode"
-            onClick={() => setViewLayout((prev) => (prev === "grid" ? "table" : "grid"))}
-            className="px-3 py-1.5 text-xs bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg font-medium border border-slate-600 transition flex items-center gap-1.5"
-          >
-            <span>{viewLayout === "grid" ? "☰ Table View" : "☵ Grid View"}</span>
-          </button>
-
-          <button
-            data-help="ot_board.refresh_button"
-            onClick={loadData}
-            disabled={loading}
-            className="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold shadow transition flex items-center gap-1"
-          >
-            {loading ? "Updating..." : "↻ Refresh / ریفریش"}
-          </button>
-        </div>
+        )}
       </header>
 
-      {/* Retiring / Service Inactive Banner */}
-      {viewMode === "open_work" && (
-        <div className="bg-amber-900/60 border border-amber-600 text-amber-200 p-3 rounded-lg text-xs flex justify-between items-center">
-          <span>Notice: Surgery service is retiring. Existing surgical procedures may be monitored and completed.</span>
-          <span className="font-urdu">سروس ریٹائر ہو رہی ہے: صرف پہلے سے جاری سرجریز کی نگرانی ممکن ہے۔</span>
-        </div>
-      )}
-
-      {/* Error Banner */}
-      {errorBanner && (
-        <div className="bg-rose-900/80 border border-rose-600 text-rose-200 p-3 rounded-lg text-xs flex justify-between items-center">
-          <div>
-            <p className="font-semibold">{errorBanner.en}</p>
-            <p className="font-urdu text-[11px]">{errorBanner.ur}</p>
-          </div>
-          <button
-            data-help="ot_board.dismiss_alert_button"
-            onClick={() => setErrorBanner(null)}
-            className="px-2 py-0.5 text-rose-300 hover:text-white font-bold"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {/* Summary KPI Counters (Airport Board Banner) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-slate-800/80 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
-          <div>
-            <div className="text-[11px] text-slate-400 font-medium">TOTAL SUITES</div>
-            <div className="text-xl font-mono font-bold text-slate-100">{counts.total}</div>
-          </div>
-          <span className="text-lg">🏥</span>
-        </div>
-
-        <div className="bg-slate-800/80 border border-rose-900/50 p-3 rounded-xl flex items-center justify-between">
-          <div>
-            <div className="text-[11px] text-rose-400 font-medium">🔴 IN SURGERY</div>
-            <div className="text-xl font-mono font-bold text-rose-400">{counts.inSurgery}</div>
-          </div>
-          <span className="relative flex h-3 w-3">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
-          </span>
-        </div>
-
-        <div className="bg-slate-800/80 border border-emerald-900/50 p-3 rounded-xl flex items-center justify-between">
-          <div>
-            <div className="text-[11px] text-emerald-400 font-medium">🟢 AVAILABLE</div>
-            <div className="text-xl font-mono font-bold text-emerald-400">{counts.available}</div>
-          </div>
-          <span className="text-lg">✅</span>
-        </div>
-
-        <div className="bg-slate-800/80 border border-amber-900/50 p-3 rounded-xl flex items-center justify-between">
-          <div>
-            <div className="text-[11px] text-amber-400 font-medium">🟡 CLEANING-PREP</div>
-            <div className="text-xl font-mono font-bold text-amber-400">{counts.cleaning}</div>
-          </div>
-          <span className="text-lg">🧹</span>
-        </div>
-
-        <div className="bg-slate-800/80 border border-orange-900/50 p-3 rounded-xl flex items-center justify-between">
-          <div>
-            <div className="text-[11px] text-orange-400 font-medium">⚠️ EMERGENCY HOLD</div>
-            <div className="text-xl font-mono font-bold text-orange-400">{counts.emergencyHold}</div>
-          </div>
-          <span className="text-lg">🚨</span>
-        </div>
-
-        <div className="bg-slate-800/80 border border-slate-700 p-3 rounded-xl flex items-center justify-between">
-          <div>
-            <div className="text-[11px] text-slate-400 font-medium">⚪ OUT OF SERVICE</div>
-            <div className="text-xl font-mono font-bold text-slate-400">{counts.outOfService}</div>
-          </div>
-          <span className="text-lg">🔧</span>
-        </div>
-      </div>
-
-      {/* Filter Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 bg-slate-800/70 p-3 rounded-xl border border-slate-700">
-        <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-300 font-medium">Search / تلاش:</label>
-          <input
-            type="text"
-            data-help="ot_board.search_input"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Room name, procedure..."
-            className="px-2.5 py-1 text-xs bg-slate-900 border border-slate-600 rounded-lg text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-400"
-          />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <label className="text-xs text-slate-300 font-medium">Status / حالت:</label>
-          <select
-            data-help="ot_board.filter_state_select"
-            value={filterState}
-            onChange={(e) => setFilterState(e.target.value)}
-            className="px-2.5 py-1 text-xs bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
-          >
-            <option value="">All States / تمام</option>
-            <option value="InSurgery">🔴 In-Surgery</option>
-            <option value="Available">🟢 Available</option>
-            <option value="CleaningPrep">🟡 Cleaning-Prep</option>
-            <option value="EmergencyHold">⚠️ Emergency Hold</option>
-            <option value="OutOfService">⚪ Out of Service</option>
-          </select>
-        </div>
-
-        {theaterTypes.length > 0 && (
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-slate-300 font-medium">Type / قسم:</label>
-            <select
-              data-help="ot_board.filter_type_select"
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="px-2.5 py-1 text-xs bg-slate-900 border border-slate-600 rounded-lg text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-400"
-            >
-              <option value="">All Types / تمام اقسام</option>
-              {theaterTypes.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-      </div>
-
-      {/* Main Board Content */}
-      <main className="flex-1 overflow-auto">
-        {filteredTheaters.length === 0 ? (
-          <div className="bg-slate-800/40 border border-slate-700 rounded-2xl p-16 text-center text-slate-400">
-            <p className="text-base font-semibold">No operating theatres found matching the selected filters.</p>
-            <p className="text-xs font-urdu mt-1">منتخب فلٹرز کے مطابق کوئی آپریشن تھیٹر دستیاب نہیں ہے۔</p>
-          </div>
-        ) : viewLayout === "grid" ? (
-          /* GRID VIEW */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {filteredTheaters.map((th) => {
-              const badge = getStateBadgeInfo(th.current_state);
-              const isInSurgery = th.current_state === "InSurgery";
-              const isEmergency = th.current_state === "EmergencyHold";
-
-              return (
-                <div
-                  key={th.ot_id}
-                  className={`flex flex-col justify-between p-4 rounded-2xl border transition-all shadow-md bg-slate-800/90 ${
-                    isInSurgery
-                      ? "border-rose-500/80 shadow-rose-950/40"
-                      : isEmergency
-                      ? "border-orange-500/80 shadow-orange-950/40"
-                      : "border-slate-700 hover:border-slate-500"
-                  }`}
-                >
-                  <div>
-                    {/* Header: Suite Name and Status Badge */}
-                    <div className="flex items-start justify-between gap-2 border-b border-slate-700/60 pb-2.5">
-                      <div>
-                        <div className="flex items-center gap-1.5">
-                          <h3 className="font-bold text-base text-slate-100 tracking-wide">{th.name}</h3>
-                          <span className="font-mono text-[10px] bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded">
-                            {th.code}
-                          </span>
-                        </div>
-                        <span className="text-[11px] text-slate-400">{th.theater_type}</span>
-                      </div>
-
-                      <div className="flex flex-col items-end">
-                        <span
-                          className={`text-xs px-2.5 py-1 rounded-full border flex items-center gap-1 ${badge.badgeClass}`}
-                        >
-                          <span>{badge.icon}</span>
-                          <span>{badge.label}</span>
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-urdu mt-0.5">{badge.labelUr}</span>
-                      </div>
-                    </div>
-
-                    {/* Active Case Section */}
-                    <div className="mt-3 space-y-2">
-                      <div className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                        Current Case (موجودہ کیس)
-                      </div>
-
-                      {th.active_procedure ? (
-                        <div className="bg-slate-900/80 p-2.5 rounded-xl border border-slate-700/70 space-y-1">
-                          <div className="text-xs font-bold text-amber-300 flex items-start gap-1">
-                            <span>⚡</span>
-                            <span>{th.active_procedure}</span>
-                          </div>
-
-                          <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
-                            <span>
-                              Start:{" "}
-                              {th.actual_start
-                                ? new Date(th.actual_start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                                : "Pending"}
-                            </span>
-                            {th.actual_start && (
-                              <span className="text-amber-400 font-mono font-medium">
-                                {formatDurationMinutes(th.actual_start)}
-                              </span>
-                            )}
-                          </div>
-
-                          {th.expected_end && (
-                            <div className="text-[11px] text-slate-400">
-                              Est. Finish:{" "}
-                              <span className="text-slate-200 font-mono">
-                                {new Date(th.expected_end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="p-3 bg-slate-900/40 rounded-xl text-center text-xs text-slate-500 italic">
-                          No active procedure in room
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Next Scheduled Case */}
-                    <div className="mt-3 space-y-1">
-                      <div className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                        Next Up (اگلا آپریشن)
-                      </div>
-                      {th.next_procedure ? (
-                        <div className="text-xs text-slate-300 bg-slate-900/50 p-2 rounded-lg border border-slate-800 flex justify-between items-center">
-                          <span className="font-medium truncate max-w-[180px]">{th.next_procedure}</span>
-                          {th.next_start && (
-                            <span className="text-[11px] font-mono text-blue-400">
-                              {new Date(th.next_start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="text-xs text-slate-500 italic">None scheduled</div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Card Footer */}
-                  <div className="mt-4 pt-2.5 border-t border-slate-700/60 flex items-center justify-between text-[11px] text-slate-400">
-                    <span>
-                      Changed: {new Date(th.state_changed_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </span>
-                    <button
-                      data-help="ot_board.inspect_theater_button"
-                      onClick={() => setSelectedTheater(th)}
-                      className="px-2 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded font-medium transition text-xs"
-                    >
-                      Inspect / معائنہ
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          /* TABLE VIEW (Airport Style Departure Board) */
-          <div className="overflow-x-auto bg-slate-800/90 border border-slate-700 rounded-2xl shadow">
-            <table className="w-full text-left text-xs text-slate-200">
-              <thead className="bg-slate-950 text-slate-400 uppercase tracking-wider text-[11px]">
-                <tr>
-                  <th className="p-3">Theatre Suite</th>
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Active Case & Surgeon</th>
-                  <th className="p-3">Start / Elapsed</th>
-                  <th className="p-3">Est. End</th>
-                  <th className="p-3">Next Case</th>
-                  <th className="p-3">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-700">
-                {filteredTheaters.map((th) => {
-                  const badge = getStateBadgeInfo(th.current_state);
-                  return (
-                    <tr key={th.ot_id} className="hover:bg-slate-750/50">
-                      <td className="p-3 font-bold text-slate-100">
-                        <div>{th.name}</div>
-                        <div className="text-[10px] text-slate-400 font-mono">
-                          {th.code} ({th.theater_type})
-                        </div>
-                      </td>
-                      <td className="p-3">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs border ${badge.badgeClass}`}
-                        >
-                          <span>{badge.icon}</span>
-                          <span>{badge.label}</span>
-                        </span>
-                      </td>
-                      <td className="p-3">
-                        {th.active_procedure ? (
-                          <span className="font-semibold text-amber-300">{th.active_procedure}</span>
-                        ) : (
-                          <span className="text-slate-500 italic">—</span>
-                        )}
-                      </td>
-                      <td className="p-3 font-mono">
-                        {th.actual_start ? (
-                          <div>
-                            <div>{new Date(th.actual_start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
-                            <div className="text-amber-400 text-[10px]">{formatDurationMinutes(th.actual_start)}</div>
-                          </div>
-                        ) : (
-                          <span className="text-slate-500">—</span>
-                        )}
-                      </td>
-                      <td className="p-3 font-mono">
-                        {th.expected_end ? (
-                          new Date(th.expected_end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                        ) : (
-                          <span className="text-slate-500">—</span>
-                        )}
-                      </td>
-                      <td className="p-3">
-                        {th.next_procedure ? (
-                          <div>
-                            <div className="font-medium text-slate-200">{th.next_procedure}</div>
-                            {th.next_start && (
-                              <div className="text-[10px] font-mono text-blue-400">
-                                {new Date(th.next_start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-500">—</span>
-                        )}
-                      </td>
-                      <td className="p-3">
-                        <button
-                          data-help="ot_board.inspect_theater_button"
-                          onClick={() => setSelectedTheater(th)}
-                          className="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded text-xs transition"
-                        >
-                          Inspect
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </main>
-
-      {/* INSPECT MODAL */}
-      {selectedTheater && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-slate-850 bg-slate-800 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100 space-y-4">
-            <div className="flex items-start justify-between border-b border-slate-700 pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-slate-100">{selectedTheater.name}</h2>
-                <p className="text-xs text-slate-400 font-mono">
-                  Code: {selectedTheater.code} | Type: {selectedTheater.theater_type}
+      {!boardAvailable ? (
+        <Empty>
+          {t(
+            "The OT status board is unavailable.",
+            "آپریشن تھیٹر سٹیٹس بورڈ دستیاب نہیں ہے۔",
+          )}
+        </Empty>
+      ) : (
+        <>
+          {view === "open_work" && (
+            <p className="notice">
+              {t(
+                "Surgery service is retiring. The board shows existing work.",
+                "سرجری سروس بند ہو رہی ہے۔ بورڈ پر موجودہ کام دکھایا جا رہا ہے۔",
+              )}
+            </p>
+          )}
+          {!connected ? (
+            <p className="notice" role="status">
+              {t(
+                "The board is offline. Reconnect to see current room status.",
+                "بورڈ آف لائن ہے۔ کمروں کی موجودہ حالت دیکھنے کے لیے دوبارہ رابطہ کریں۔",
+              )}
+            </p>
+          ) : (
+            <>
+              {!loading && !error && stream !== "Live" && (
+                <p className="notice" role="status">
+                  {t(
+                    "Live updates are unavailable. Use Refresh board for current room status.",
+                    "براہ راست اپ ڈیٹس دستیاب نہیں۔ کمروں کی موجودہ حالت کے لیے بورڈ تازہ کریں۔",
+                  )}
                 </p>
-              </div>
-              <button
-                data-help="ot_board.close_modal_button"
-                onClick={() => setSelectedTheater(null)}
-                className="text-slate-400 hover:text-white font-bold text-lg"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="flex items-center justify-between p-2.5 bg-slate-900/80 rounded-xl border border-slate-700">
-                <span className="text-slate-400">Current Room State:</span>
-                <span className={`px-2 py-0.5 rounded-full border ${getStateBadgeInfo(selectedTheater.current_state).badgeClass}`}>
-                  {getStateBadgeInfo(selectedTheater.current_state).icon} {selectedTheater.current_state}
-                </span>
-              </div>
-
-              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-700 space-y-2">
-                <div className="font-semibold text-slate-300 uppercase tracking-wider text-[11px]">
-                  Active Surgical Case
+              )}
+              {loading && (
+                <p className="muted" role="status">
+                  {t("Updating room status…", "کمروں کی حالت تازہ ہو رہی ہے…")}
+                </p>
+              )}
+              {errorCopy && error !== dismissedError && (
+                <div className="error ot-board-error" role="alert">
+                  <span>{t(errorCopy.en, errorCopy.ur)}</span>
+                  <button
+                    type="button"
+                    aria-label={t("Dismiss alert", "انتباہ بند کریں")}
+                    data-help="ot_board.dismiss_alert_button"
+                    onClick={() => setDismissedError(error)}
+                  >
+                    <UiIcon name="close" />
+                  </button>
                 </div>
-                {selectedTheater.active_procedure ? (
-                  <>
-                    <div className="text-sm font-bold text-amber-300">{selectedTheater.active_procedure}</div>
-                    <div className="grid grid-cols-2 gap-2 text-slate-400 pt-1 border-t border-slate-800">
-                      <div>
-                        <span>Actual Start: </span>
-                        <span className="font-mono text-slate-200">
-                          {selectedTheater.actual_start
-                            ? new Date(selectedTheater.actual_start).toLocaleTimeString()
-                            : "—"}
-                        </span>
-                      </div>
-                      <div>
-                        <span>Expected End: </span>
-                        <span className="font-mono text-slate-200">
-                          {selectedTheater.expected_end
-                            ? new Date(selectedTheater.expected_end).toLocaleTimeString()
-                            : "—"}
-                        </span>
-                      </div>
+              )}
+              {!!error && data && (
+                <p className="notice" role="status">
+                  {t(
+                    "Showing the last successful update. Refresh to check current room status.",
+                    "آخری کامیاب اپ ڈیٹ دکھائی جا رہی ہے۔ کمروں کی موجودہ حالت کے لیے بورڈ تازہ کریں۔",
+                  )}
+                </p>
+              )}
+              {data && (
+                <>
+                  <dl className="ot-board-summary">
+                    <div>
+                      <dt>{t("Total theatres", "کل تھیٹر")}</dt>
+                      <dd>{theaters.length}</dd>
                     </div>
-                  </>
-                ) : (
-                  <p className="text-slate-500 italic">No procedure currently in progress.</p>
-                )}
-              </div>
+                    {roomStates.map((state) => (
+                      <div key={state}>
+                        <dt>
+                          <StateBadge state={state} />
+                        </dt>
+                        <dd>
+                          {
+                            theaters.filter(
+                              (room) => room.current_state === state,
+                            ).length
+                          }
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
 
-              <div className="p-3 bg-slate-900/60 rounded-xl border border-slate-700 space-y-1">
-                <div className="font-semibold text-slate-300 uppercase tracking-wider text-[11px]">
-                  Next Scheduled Case
-                </div>
-                {selectedTheater.next_procedure ? (
-                  <div className="flex justify-between items-center text-slate-200">
-                    <span className="font-medium">{selectedTheater.next_procedure}</span>
-                    <span className="font-mono text-blue-400">
-                      {selectedTheater.next_start ? new Date(selectedTheater.next_start).toLocaleTimeString() : "—"}
-                    </span>
+                  <div className="ot-board-filters">
+                    <Field label={t("Room or procedure", "کمرہ یا آپریشن")}>
+                      <input
+                        data-help="ot_board.search_input"
+                        value={searchQuery}
+                        onChange={(event) => setSearchQuery(event.target.value)}
+                      />
+                    </Field>
+                    <Field label={t("Status", "حالت")}>
+                      <select
+                        data-help="ot_board.filter_state_select"
+                        value={filterState}
+                        onChange={(event) => setFilterState(event.target.value)}
+                      >
+                        <option value="">
+                          {t("All statuses", "تمام حالتیں")}
+                        </option>
+                        {roomStates.map((state) => (
+                          <option key={state} value={state}>
+                            {stateLabel(state)}
+                          </option>
+                        ))}
+                      </select>
+                    </Field>
+                    {theaterTypes.length > 0 && (
+                      <Field label={t("Theatre type", "تھیٹر کی قسم")}>
+                        <select
+                          data-help="ot_board.filter_type_select"
+                          value={activeType}
+                          onChange={(event) =>
+                            setFilterType(event.target.value)
+                          }
+                        >
+                          <option value="">
+                            {t("All types", "تمام اقسام")}
+                          </option>
+                          {theaterTypes.map((type) => (
+                            <option key={type}>{type}</option>
+                          ))}
+                        </select>
+                      </Field>
+                    )}
                   </div>
-                ) : (
-                  <p className="text-slate-500 italic">No upcoming procedure scheduled today.</p>
-                )}
-              </div>
 
-              <p className="text-[11px] text-slate-400 text-center italic">
-                Airport-style status display: Patient names are withheld from public display boards per MSDS COP 31 & Rule 01511e9050.
-              </p>
-            </div>
-
-            <div className="flex justify-end pt-3 border-t border-slate-700">
-              <button
-                data-help="ot_board.close_modal_button"
-                onClick={() => setSelectedTheater(null)}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-lg text-xs font-semibold"
-              >
-                Close / بند کریں
-              </button>
-            </div>
-          </div>
-        </div>
+                  {filteredTheaters.length === 0 ? (
+                    <Empty>
+                      {theaters.length
+                        ? t(
+                            "No theatres match these filters.",
+                            "ان فلٹرز سے کوئی تھیٹر نہیں ملا۔",
+                          )
+                        : t(
+                            "No operating theatres were returned.",
+                            "آپریشن تھیٹر کا کوئی ریکارڈ نہیں ملا۔",
+                          )}
+                    </Empty>
+                  ) : viewLayout === "grid" ? (
+                    <div className="ot-board-rooms">
+                      {filteredTheaters.map((room) => (
+                        <article className="ot-board-room" key={room.ot_id}>
+                          <header>
+                            <div>
+                              <h2>
+                                <bdi>{room.name}</bdi>
+                              </h2>
+                              <p className="muted">
+                                <bdi>{room.code}</bdi> ·{" "}
+                                <bdi>{room.theater_type}</bdi>
+                              </p>
+                            </div>
+                            <StateBadge state={room.current_state} />
+                          </header>
+                          <RoomCases room={room} time={time} />
+                          <footer>
+                            <span className="muted">
+                              {t("Status changed", "حالت بدلی")}{" "}
+                              <bdi>{time(room.state_changed_at)}</bdi>
+                            </span>
+                            {inspect(room)}
+                          </footer>
+                        </article>
+                      ))}
+                    </div>
+                  ) : (
+                    <div
+                      className="ot-board-table"
+                      role="region"
+                      aria-label={t(
+                        "Theatre status table",
+                        "تھیٹر کی حالت کا جدول",
+                      )}
+                      tabIndex={0}
+                    >
+                      <table>
+                        <thead>
+                          <tr>
+                            <th scope="col">{t("Theatre", "تھیٹر")}</th>
+                            <th scope="col">{t("Status", "حالت")}</th>
+                            <th scope="col">
+                              {t("Current case", "موجودہ آپریشن")}
+                            </th>
+                            <th scope="col">
+                              {t("Start / elapsed", "آغاز / گزرا وقت")}
+                            </th>
+                            <th scope="col">
+                              {t("Estimated finish", "متوقع اختتام")}
+                            </th>
+                            <th scope="col">
+                              {t("Next scheduled case", "اگلا مقررہ آپریشن")}
+                            </th>
+                            <th scope="col">{t("Action", "کارروائی")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredTheaters.map((room) => (
+                            <tr key={room.ot_id}>
+                              <th scope="row">
+                                <bdi>{room.name}</bdi>
+                                <small>
+                                  <bdi>{room.code}</bdi> ·{" "}
+                                  <bdi>{room.theater_type}</bdi>
+                                </small>
+                              </th>
+                              <td>
+                                <StateBadge state={room.current_state} />
+                              </td>
+                              <td>
+                                <bdi>{room.active_procedure ?? "—"}</bdi>
+                              </td>
+                              <td>
+                                <bdi>{time(room.actual_start)}</bdi>
+                                {room.actual_start && (
+                                  <small>
+                                    {formatDurationMinutes(
+                                      room.actual_start,
+                                      t("en", "ur"),
+                                    )}
+                                  </small>
+                                )}
+                              </td>
+                              <td>
+                                <bdi>{time(room.expected_end)}</bdi>
+                              </td>
+                              <td>
+                                <bdi>{room.next_procedure ?? "—"}</bdi>
+                                {room.next_start && (
+                                  <small>
+                                    <bdi>{time(room.next_start)}</bdi>
+                                  </small>
+                                )}
+                              </td>
+                              <td>{inspect(room)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </>
       )}
-    </div>
+
+      {boardAvailable && selectedTheater && (
+        <DialogFrame
+          className="ot-board-dialog"
+          titleId={dialogTitleId}
+          helpKey="ot_board.inspect_theater_button"
+          onClose={() => setInspectingId(undefined)}
+        >
+          <div className="dialog-head">
+            <h2 id={dialogTitleId}>
+              <bdi>{selectedTheater.name}</bdi>
+            </h2>
+            <button
+              type="button"
+              data-help="ot_board.close_modal_button"
+              aria-label={t("Close", "بند کریں")}
+              onClick={() => setInspectingId(undefined)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+          <div className="ot-board-room-meta">
+            <span className="muted">
+              <bdi>{selectedTheater.code}</bdi> ·{" "}
+              <bdi>{selectedTheater.theater_type}</bdi>
+            </span>
+            <StateBadge state={selectedTheater.current_state} />
+          </div>
+          <RoomCases room={selectedTheater} time={time} />
+          <p className="muted">
+            {t("Status changed", "حالت بدلی")}{" "}
+            <bdi>{time(selectedTheater.state_changed_at)}</bdi>
+          </p>
+        </DialogFrame>
+      )}
+    </section>
   );
-};
+}

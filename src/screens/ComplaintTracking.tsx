@@ -154,7 +154,7 @@ export function ComplaintTracking({
         )}
       </p>
       <form onSubmit={find}>
-        <fieldset disabled={disabled || write.blocked || appeal}>
+        <fieldset className="field-action-row" disabled={disabled || write.blocked || appeal}>
           <Field label={t("Complaint tracking number", "شکایت ٹریکنگ نمبر")}>
             <input
               data-help="ci.track-number"

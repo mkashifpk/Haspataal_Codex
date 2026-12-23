@@ -100,34 +100,34 @@ test("isSurgeryActive and role permissions for OT status board", () => {
 });
 
 test("getStateBadgeInfo maps room state to icons and styles (rule:01511e9050)", () => {
-  // Available -> 🟢
+  // Available -> statusSuccess
   const avail = getStateBadgeInfo("Available");
-  assert.equal(avail.icon, "🟢");
+  assert.equal(avail.icon, "statusSuccess");
   assert.equal(avail.label, "Available");
   assert.equal(avail.labelUr, "دستیاب");
 
-  // InSurgery -> 🔴
+  // InSurgery -> statusDanger
   const inSurg = getStateBadgeInfo("InSurgery");
-  assert.equal(inSurg.icon, "🔴");
+  assert.equal(inSurg.icon, "statusDanger");
   assert.equal(inSurg.label, "In-Surgery");
   assert.equal(inSurg.labelUr, "سرجری جاری ہے");
   assert.match(inSurg.badgeClass, /animate-pulse/);
 
-  // CleaningPrep -> 🟡
+  // CleaningPrep -> statusWarning
   const cleaning = getStateBadgeInfo("CleaningPrep");
-  assert.equal(cleaning.icon, "🟡");
+  assert.equal(cleaning.icon, "statusWarning");
   assert.equal(cleaning.label, "Cleaning-Prep");
   assert.equal(cleaning.labelUr, "صفائی / تیاری");
 
-  // EmergencyHold -> ⚠️
+  // EmergencyHold -> alert
   const emHold = getStateBadgeInfo("EmergencyHold");
-  assert.equal(emHold.icon, "⚠️");
+  assert.equal(emHold.icon, "alert");
   assert.equal(emHold.label, "Emergency Hold");
   assert.equal(emHold.labelUr, "ہنگامی ہولڈ");
 
-  // OutOfService -> ⚪
+  // OutOfService -> statusNeutral
   const outServ = getStateBadgeInfo("OutOfService");
-  assert.equal(outServ.icon, "⚪");
+  assert.equal(outServ.icon, "statusNeutral");
   assert.equal(outServ.label, "Out of Service");
 });
 

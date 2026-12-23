@@ -1,3 +1,5 @@
+import type { EstablishmentOut } from "./generated/workspace_picker";
+
 /**
  * Domain policy and statutory business rules for Duty Rosters & Shift Patterns (Screen 148, workspace: hr).
  *
@@ -38,11 +40,10 @@ export interface DutyRosterCapabilityView {
   noticeUr?: string;
 }
 
-export function getDutyRosterCapabilityView(establishment?: any): DutyRosterCapabilityView {
-  const screens: string[] = establishment?.views?.screens || [];
-  const hasRoster = screens.length === 0 || screens.includes("duty_roster_hr") || screens.includes("duty_roster");
+export function getDutyRosterCapabilityView(establishment?: Pick<EstablishmentOut, "views">): DutyRosterCapabilityView {
+  const view = establishment?.views?.screens.find(screen => screen.screen_id === "duty_roster_hr")?.view;
 
-  if (!hasRoster) {
+  if (view === "hidden") {
     return {
       mode: "hidden",
       canViewRoster: false,
@@ -55,11 +56,7 @@ export function getDutyRosterCapabilityView(establishment?: any): DutyRosterCapa
     };
   }
 
-  const isRecordsOnly = Boolean(establishment?.views?.records_only);
-  const isOpenWorkOnly = Boolean(establishment?.views?.open_work_only);
-  const isSetupOnly = Boolean(establishment?.views?.setup_only);
-
-  if (isRecordsOnly) {
+  if (view === "records") {
     return {
       mode: "records",
       canViewRoster: true,
@@ -72,7 +69,7 @@ export function getDutyRosterCapabilityView(establishment?: any): DutyRosterCapa
     };
   }
 
-  if (isOpenWorkOnly) {
+  if (view === "open_work") {
     return {
       mode: "open_work",
       canViewRoster: true,
@@ -85,7 +82,7 @@ export function getDutyRosterCapabilityView(establishment?: any): DutyRosterCapa
     };
   }
 
-  if (isSetupOnly) {
+  if (view === "setup") {
     return {
       mode: "setup",
       canViewRoster: true,

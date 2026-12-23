@@ -244,7 +244,7 @@ export function BloodCollection({
   const donationsHistory = historyState.data || [];
 
   return (
-    <div className="space-y-4 p-4 text-slate-800" data-help="blood_collection.container">
+    <div className="lab-form-screen" data-help="blood_collection.container">
       {/* Header & Service View Status */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
@@ -324,6 +324,7 @@ export function BloodCollection({
         <button
           type="button"
           onClick={() => setActiveTab("waiting")}
+          aria-pressed={activeTab === "waiting"}
           className={`border-b-2 px-4 py-2 text-sm font-medium ${
             activeTab === "waiting"
               ? "border-rose-600 text-rose-700"
@@ -336,6 +337,7 @@ export function BloodCollection({
         <button
           type="button"
           onClick={() => setActiveTab("history")}
+          aria-pressed={activeTab === "history"}
           className={`border-b-2 px-4 py-2 text-sm font-medium ${
             activeTab === "history"
               ? "border-rose-600 text-rose-700"
@@ -389,111 +391,113 @@ export function BloodCollection({
 
           {!waitingState.loading && !waitingState.error && donationsWaiting.length > 0 && (
             <div className="overflow-x-auto rounded border border-slate-200 bg-white shadow-sm">
-              <table className="w-full text-left text-xs text-slate-700" data-help="blood_collection.table_waiting">
-                <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
-                  <tr>
-                    <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
-                    <th className="p-2.5">{t("Donor # / Demographics", "عطیہ دہندہ نمبر و کوائف")}</th>
-                    <th className="p-2.5">{t("Attended / Waiting", "حاضری / انتظار")}</th>
-                    <th className="p-2.5">{t("Vitals & Eligibility", "معائنہ و موزونیت")}</th>
-                    <th className="p-2.5">{t("Max Volume Limit", "زیادہ سے زیادہ مقدار")}</th>
-                    <th className="p-2.5">{t("Assessed By", "معائنہ کنندہ ڈاکٹر")}</th>
-                    <th className="p-2.5 text-right">{t("Actions", "اقدامات")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {donationsWaiting.map((don) => {
-                    const expired = isAssessmentExpired(don.attended_at);
-                    const maxVol = getMaxAllowableVolumeMl(don.weight_kg);
-                    const elapsedMins = don.attended_at
-                      ? Math.floor((Date.now() - new Date(don.attended_at).getTime()) / (60 * 1000))
-                      : null;
+              <div className="table-wrap laboratory-table" role="region" aria-label={t("Donations waiting for collection", "خون جمع کرنے کے منتظر عطیات")} tabIndex={0}>
+                <table className="w-full text-left text-xs text-slate-700" data-help="blood_collection.table_waiting">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
+                    <tr>
+                      <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
+                      <th className="p-2.5">{t("Donor # / Demographics", "عطیہ دہندہ نمبر و کوائف")}</th>
+                      <th className="p-2.5">{t("Attended / Waiting", "حاضری / انتظار")}</th>
+                      <th className="p-2.5">{t("Vitals & Eligibility", "معائنہ و موزونیت")}</th>
+                      <th className="p-2.5">{t("Max Volume Limit", "زیادہ سے زیادہ مقدار")}</th>
+                      <th className="p-2.5">{t("Assessed By", "معائنہ کنندہ ڈاکٹر")}</th>
+                      <th className="p-2.5 text-right">{t("Actions", "اقدامات")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {donationsWaiting.map((don) => {
+                      const expired = isAssessmentExpired(don.attended_at);
+                      const maxVol = getMaxAllowableVolumeMl(don.weight_kg);
+                      const elapsedMins = don.attended_at
+                        ? Math.floor((Date.now() - new Date(don.attended_at).getTime()) / (60 * 1000))
+                        : null;
 
-                    return (
-                      <tr
-                        key={don.donation_id}
-                        className={`hover:bg-slate-50 ${expired ? "bg-amber-50/50" : ""}`}
-                        data-help="blood_collection.row_donation"
-                      >
-                        <td className="p-2.5 font-mono font-medium text-slate-900">
-                          <div>{don.donation_number}</div>
-                          <span className="text-[10px] text-slate-500">ID: {don.donation_id}</span>
-                        </td>
-                        <td className="p-2.5">
-                          <div className="font-semibold text-slate-900">{don.donor_number}</div>
-                          <div className="text-[11px] text-slate-500">
-                            {don.donor_sex}, {don.age_years}y | {don.donation_kind}
-                          </div>
-                        </td>
-                        <td className="p-2.5">
-                          <div>{new Date(don.attended_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
-                          <div className="text-[11px]">
-                            {elapsedMins !== null && (
-                              <span className={expired ? "font-semibold text-red-600" : "text-slate-500"}>
-                                {expired
-                                  ? t("EXPIRED (>24h)", "معیاد ختم (>24 گھنٹے)")
-                                  : `${elapsedMins} ${t("mins waiting", "منٹ سے منتظر")}`}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="p-2.5">
-                          <div>
-                            {don.weight_kg} kg | Hb {don.hb_g_dl} g/dL
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            BP {don.bp_systolic}/{don.bp_diastolic} | Pulse {don.pulse}
-                          </div>
-                        </td>
-                        <td className="p-2.5">
-                          <span className="inline-block rounded bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-800">
-                            {maxVol} mL
-                          </span>
-                          {don.weight_kg < 50 && (
-                            <div className="text-[10px] text-amber-700">
-                              {t("Donor < 50 kg (9mL/kg + 10%)", "وزن 50 کلو سے کم")}
+                      return (
+                        <tr
+                          key={don.donation_id}
+                          className={`hover:bg-slate-50 ${expired ? "bg-amber-50/50" : ""}`}
+                          data-help="blood_collection.row_donation"
+                        >
+                          <td className="p-2.5 font-mono font-medium text-slate-900">
+                            <div>{don.donation_number}</div>
+                            <span className="text-[10px] text-slate-500">ID: {don.donation_id}</span>
+                          </td>
+                          <td className="p-2.5">
+                            <div className="font-semibold text-slate-900">{don.donor_number}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {don.donor_sex}, {don.age_years}y | {don.donation_kind}
                             </div>
-                          )}
-                        </td>
-                        <td className="p-2.5">
-                          <div className="text-[11px] font-medium text-slate-800">{don.assessed_stamp?.name || `Staff #${don.assessed_by}`}</div>
-                          <div className="text-[10px] text-slate-500">{don.assessed_stamp?.registration || "PMDC verified"}</div>
-                        </td>
-                        <td className="p-2.5 text-right space-x-2">
-                          {/* Print Bedside Labels Button (rule:653f9e21c7) */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenLabels(don)}
-                            disabled={!canPrintLabels}
-                            className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
-                            data-help="blood_collection.btn_print_labels"
-                          >
-                            {t("Print Labels", "لیبلز پرنٹ کریں")}
-                          </button>
-
-                          {/* Start Collection / Phlebotomy Button */}
-                          {canStartNew && (
+                          </td>
+                          <td className="p-2.5">
+                            <div>{new Date(don.attended_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</div>
+                            <div className="text-[11px]">
+                              {elapsedMins !== null && (
+                                <span className={expired ? "font-semibold text-red-600" : "text-slate-500"}>
+                                  {expired
+                                    ? t("EXPIRED (>24h)", "معیاد ختم (>24 گھنٹے)")
+                                    : `${elapsedMins} ${t("mins waiting", "منٹ سے منتظر")}`}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-2.5">
+                            <div>
+                              {don.weight_kg} kg | Hb {don.hb_g_dl} g/dL
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                              BP {don.bp_systolic}/{don.bp_diastolic} | Pulse {don.pulse}
+                            </div>
+                          </td>
+                          <td className="p-2.5">
+                            <span className="inline-block rounded bg-sky-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-sky-800">
+                              {maxVol} mL
+                            </span>
+                            {don.weight_kg < 50 && (
+                              <div className="text-[10px] text-amber-700">
+                                {t("Donor < 50 kg (9mL/kg + 10%)", "وزن 50 کلو سے کم")}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2.5">
+                            <div className="text-[11px] font-medium text-slate-800">{don.assessed_stamp?.name || `Staff #${don.assessed_by}`}</div>
+                            <div className="text-[10px] text-slate-500">{don.assessed_stamp?.registration || "PMDC verified"}</div>
+                          </td>
+                          <td className="p-2.5 text-right space-x-2">
+                            {/* Print Bedside Labels Button (rule:653f9e21c7) */}
                             <button
                               type="button"
-                              onClick={() => handleOpenCollection(don)}
-                              className={`rounded px-2.5 py-1 text-xs font-semibold text-white shadow-sm ${
-                                expired
-                                  ? "bg-amber-600 hover:bg-amber-700"
-                                  : "bg-rose-600 hover:bg-rose-700"
-                              }`}
-                              data-help="blood_collection.btn_record_collection"
+                              onClick={() => handleOpenLabels(don)}
+                              disabled={!canPrintLabels}
+                              className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                              data-help="blood_collection.btn_print_labels"
                             >
-                              {expired
-                                ? t("Handle Expired", "معیاد ختم حل کریں")
-                                : t("Record Bleed", "خون کا اندراج")}
+                              {t("Print Labels", "لیبلز پرنٹ کریں")}
                             </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+
+                            {/* Start Collection / Phlebotomy Button */}
+                            {canStartNew && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenCollection(don)}
+                                className={`rounded px-2.5 py-1 text-xs font-semibold text-white shadow-sm ${
+                                  expired
+                                    ? "bg-amber-600 hover:bg-amber-700"
+                                    : "bg-rose-600 hover:bg-rose-700"
+                                }`}
+                                data-help="blood_collection.btn_record_collection"
+                              >
+                                {expired
+                                  ? t("Handle Expired", "معیاد ختم حل کریں")
+                                  : t("Record Bleed", "خون کا اندراج")}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
@@ -548,117 +552,119 @@ export function BloodCollection({
 
           {!historyState.loading && !historyState.error && donationsHistory.length > 0 && (
             <div className="overflow-x-auto rounded border border-slate-200 bg-white shadow-sm">
-              <table className="w-full text-left text-xs text-slate-700" data-help="blood_collection.table_history">
-                <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
-                  <tr>
-                    <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
-                    <th className="p-2.5">{t("Donor #", "عطیہ دہندہ نمبر")}</th>
-                    <th className="p-2.5">{t("Outcome", "نتیجہ")}</th>
-                    <th className="p-2.5">{t("Pack & Volume", "بیگ و مقدار")}</th>
-                    <th className="p-2.5">{t("Times & Duration", "اوقات و دورانیہ")}</th>
-                    <th className="p-2.5">{t("Reaction & Incident", "ردعمل و رپورٹ")}</th>
-                    <th className="p-2.5">{t("Collected By (Stamp)", "حصول کنندہ اسٹامپ")}</th>
-                    <th className="p-2.5 text-right">{t("Labels", "لیبلز")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {donationsHistory.map((don) => (
-                    <tr key={don.donation_id} className="hover:bg-slate-50" data-help="blood_collection.row_history">
-                      <td className="p-2.5 font-mono font-medium text-slate-900">
-                        {don.donation_number}
-                      </td>
-                      <td className="p-2.5 font-mono text-slate-700">
-                        {don.donor_number}
-                      </td>
-                      <td className="p-2.5">
-                        <span
-                          className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${
-                            don.status === "Collected"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-rose-100 text-rose-800"
-                          }`}
-                        >
-                          {don.status}
-                        </span>
-                      </td>
-                      <td className="p-2.5">
-                        {don.status === "Collected" ? (
-                          <div>
-                            <span className="font-semibold text-slate-800">{don.volume_ml} mL</span>
-                            <div className="text-[10px] text-slate-500">
-                              {don.bag_type} ({don.anticoagulant}) | Lot: {don.bag_lot}
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="text-xs text-rose-700 italic">
-                            {don.unsuccessful_reason || "Unsuccessful bleed"}
-                          </div>
-                        )}
-                      </td>
-                      <td className="p-2.5 text-[11px] text-slate-600">
-                        {don.collection_started_at && don.collection_ended_at ? (
-                          <div>
-                            <div>
-                              {new Date(don.collection_started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} -{" "}
-                              {new Date(don.collection_ended_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                            </div>
-                            <div className="text-[10px] text-slate-400">
-                              {Math.round(
-                                (new Date(don.collection_ended_at).getTime() - new Date(don.collection_started_at).getTime()) /
-                                  (60 * 1000)
-                              )}{" "}
-                              mins
-                            </div>
-                          </div>
-                        ) : (
-                          "-"
-                        )}
-                      </td>
-                      <td className="p-2.5">
-                        {don.donor_reaction && don.donor_reaction !== "None" ? (
-                          <div>
-                            <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
-                              {don.donor_reaction}
-                            </span>
-                            {don.reaction_incident_number && (
-                              <div className="mt-0.5 text-[10px] font-semibold text-rose-700">
-                                Incident: {don.reaction_incident_number}
-                              </div>
-                            )}
-                            {don.reaction_action && (
-                              <div className="text-[10px] text-slate-500 truncate max-w-xs">
-                                {don.reaction_action}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-400">None</span>
-                        )}
-                      </td>
-                      <td className="p-2.5 text-[11px]">
-                        {don.collected_stamp ? (
-                          <div>
-                            <div className="font-semibold text-slate-800">{don.collected_stamp.name}</div>
-                            <div className="text-[10px] text-slate-500">{don.collected_stamp.text}</div>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400">-</span>
-                        )}
-                      </td>
-                      <td className="p-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenLabels(don)}
-                          className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50"
-                          data-help="blood_collection.btn_history_labels"
-                        >
-                          {t("View Labels", "لیبلز دیکھیں")}
-                        </button>
-                      </td>
+              <div className="table-wrap laboratory-table" role="region" aria-label={t("Collection history", "خون جمع کرنے کی تاریخ")} tabIndex={0}>
+                <table className="w-full text-left text-xs text-slate-700" data-help="blood_collection.table_history">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
+                    <tr>
+                      <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
+                      <th className="p-2.5">{t("Donor #", "عطیہ دہندہ نمبر")}</th>
+                      <th className="p-2.5">{t("Outcome", "نتیجہ")}</th>
+                      <th className="p-2.5">{t("Pack & Volume", "بیگ و مقدار")}</th>
+                      <th className="p-2.5">{t("Times & Duration", "اوقات و دورانیہ")}</th>
+                      <th className="p-2.5">{t("Reaction & Incident", "ردعمل و رپورٹ")}</th>
+                      <th className="p-2.5">{t("Collected By (Stamp)", "حصول کنندہ اسٹامپ")}</th>
+                      <th className="p-2.5 text-right">{t("Labels", "لیبلز")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {donationsHistory.map((don) => (
+                      <tr key={don.donation_id} className="hover:bg-slate-50" data-help="blood_collection.row_history">
+                        <td className="p-2.5 font-mono font-medium text-slate-900">
+                          {don.donation_number}
+                        </td>
+                        <td className="p-2.5 font-mono text-slate-700">
+                          {don.donor_number}
+                        </td>
+                        <td className="p-2.5">
+                          <span
+                            className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${
+                              don.status === "Collected"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-rose-100 text-rose-800"
+                            }`}
+                          >
+                            {don.status}
+                          </span>
+                        </td>
+                        <td className="p-2.5">
+                          {don.status === "Collected" ? (
+                            <div>
+                              <span className="font-semibold text-slate-800">{don.volume_ml} mL</span>
+                              <div className="text-[10px] text-slate-500">
+                                {don.bag_type} ({don.anticoagulant}) | Lot: {don.bag_lot}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="text-xs text-rose-700 italic">
+                              {don.unsuccessful_reason || "Unsuccessful bleed"}
+                            </div>
+                          )}
+                        </td>
+                        <td className="p-2.5 text-[11px] text-slate-600">
+                          {don.collection_started_at && don.collection_ended_at ? (
+                            <div>
+                              <div>
+                                {new Date(don.collection_started_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} -{" "}
+                                {new Date(don.collection_ended_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                              </div>
+                              <div className="text-[10px] text-slate-400">
+                                {Math.round(
+                                  (new Date(don.collection_ended_at).getTime() - new Date(don.collection_started_at).getTime()) /
+                                    (60 * 1000)
+                                )}{" "}
+                                mins
+                              </div>
+                            </div>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="p-2.5">
+                          {don.donor_reaction && don.donor_reaction !== "None" ? (
+                            <div>
+                              <span className="inline-block rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-900">
+                                {don.donor_reaction}
+                              </span>
+                              {don.reaction_incident_number && (
+                                <div className="mt-0.5 text-[10px] font-semibold text-rose-700">
+                                  Incident: {don.reaction_incident_number}
+                                </div>
+                              )}
+                              {don.reaction_action && (
+                                <div className="text-[10px] text-slate-500 truncate max-w-xs">
+                                  {don.reaction_action}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-[11px] text-slate-400">None</span>
+                          )}
+                        </td>
+                        <td className="p-2.5 text-[11px]">
+                          {don.collected_stamp ? (
+                            <div>
+                              <div className="font-semibold text-slate-800">{don.collected_stamp.name}</div>
+                              <div className="text-[10px] text-slate-500">{don.collected_stamp.text}</div>
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </td>
+                        <td className="p-2.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenLabels(don)}
+                            className="rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50"
+                            data-help="blood_collection.btn_history_labels"
+                          >
+                            {t("View Labels", "لیبلز دیکھیں")}
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>

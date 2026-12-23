@@ -1,3 +1,6 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
+import { bilingual as t } from "../i18n";
 import {DirectoryPicker} from "../DirectoryPicker";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
@@ -503,7 +506,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
       <div className="d-flex flex-wrap justify-content-between align-items-center pb-2 mb-3 border-bottom">
         <div>
           <div className="d-flex align-items-center gap-2">
-            <h4 className="mb-0 fw-bold text-dark">Staff Duty Rosters & Shift Patterns</h4>
+            <h4 className="mb-0 fw-bold text-dark">{t("Staff Duty Rosters & Shift Patterns", "عملے کے ڈیوٹی روسٹر اور شفٹ ترتیب")}</h4>
             <span className="badge bg-primary">Workspace HR &bull; Position 148</span>
             <span className={`badge ${connected ? "bg-success" : "bg-danger"}`}>
               {connected ? "Realtime Live" : "Offline"}
@@ -590,7 +593,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
             onClick={() => setActiveTab("planner")}
             data-help="duty_roster_hr.tab_planner"
           >
-            📅 Weekly Planner Grid ({weekInfo.weekStart} &mdash; {weekInfo.weekEnd})
+            <UiIcon name="calendar" /> Weekly Planner Grid ({weekInfo.weekStart} &mdash; {weekInfo.weekEnd})
           </button>
         </li>
         <li className="nav-item">
@@ -600,7 +603,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
             onClick={() => setActiveTab("swaps")}
             data-help="duty_roster_hr.tab_swaps"
           >
-            🔄 Duty Swaps & Covers
+            <UiIcon name="refresh" /> Duty Swaps & Covers
           </button>
         </li>
         <li className="nav-item">
@@ -610,7 +613,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
             onClick={() => setActiveTab("patterns")}
             data-help="duty_roster_hr.tab_patterns"
           >
-            ⏰ Shift Patterns Directory
+            <UiIcon name="clock" /> Shift Patterns Directory
           </button>
         </li>
         <li className="nav-item">
@@ -620,7 +623,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
             onClick={() => setActiveTab("week_check")}
             data-help="duty_roster_hr.tab_week_check"
           >
-            📊 Week Check & Rest Audit
+            <UiIcon name="chart" /> Week Check & Rest Audit
           </button>
         </li>
       </ul>
@@ -754,7 +757,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
                                 style={{ fontSize: "10px" }}
                                 title="Public Holiday (rule:2e75984ff7)"
                               >
-                                🎈 {holiday.name}
+                                <UiIcon name="gift" /> {holiday.name}
                               </span>
                             )}
                           </th>
@@ -782,7 +785,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
                             </div>
                             {sp.start_time > sp.end_time && (
                               <span className="badge bg-dark mt-1" style={{ fontSize: "9px" }}>
-                                🌙 Overnight
+                                <UiIcon name="moon" /> Overnight
                               </span>
                             )}
                           </td>
@@ -814,7 +817,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
                                     >
                                       <div className="d-flex justify-content-between align-items-center">
                                         <strong className="text-dark text-truncate">{entry.full_name}</strong>
-                                        {entry.is_on_call && <span title="On-Call">⭐</span>}
+                                        {entry.is_on_call && <span title="On-Call"><UiIcon name="star" /></span>}
                                       </div>
                                       <div className="text-muted text-truncate" style={{ fontSize: "10px" }}>
                                         {entry.designation}
@@ -1215,11 +1218,11 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
 
       {/* MODAL 1: ADD SINGLE DUTY (POST /rosters) */}
       {showAddModal && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} role="dialog">
+        <DialogFrame className="native-dialog" titleId="DutyRosterHr-dialog-title-1" onClose={() => setShowAddModal(false)}>
           <div className="modal-dialog modal-dialog-centered" role="document">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title fw-bold">Assign Staff Duty (POST /rosters)</h5>
+                <h5 id="DutyRosterHr-dialog-title-1" className="modal-title fw-bold">{t("Assign Staff Duty (POST /rosters)", "عملے کو ڈیوٹی تفویض کریں")}</h5>
                 <button
                   type="button"
                   className="btn-close"
@@ -1365,16 +1368,16 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL 2: EDIT OR CANCEL DUTY (PATCH / POST /cancel, Rule rule:e255d6b71a) */}
       {showEditModal && selectedEntry && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} role="dialog">
+        <DialogFrame className="native-dialog" titleId="DutyRosterHr-dialog-title-2" onClose={() => setShowEditModal(false)}>
           <div className="modal-dialog modal-dialog-centered" role="document">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title fw-bold">
+                <h5 id="DutyRosterHr-dialog-title-2" className="modal-title fw-bold">
                   Edit Duty Assignment #{selectedEntry.roster_id}
                 </h5>
                 <button
@@ -1478,16 +1481,16 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL 3: REPEAT LAST WEEK (POST /rosters/copy, Rule rule:f72ed8bfcb) */}
       {showCopyModal && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} role="dialog">
+        <DialogFrame className="native-dialog" titleId="DutyRosterHr-dialog-title-3" onClose={() => setShowCopyModal(false)}>
           <div className="modal-dialog modal-dialog-centered" role="document">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title fw-bold">Repeat Last Week's Roster (POST /rosters/copy)</h5>
+                <h5 id="DutyRosterHr-dialog-title-3" className="modal-title fw-bold">{t("Repeat Last Week's Roster (POST /rosters/copy)", "پچھلے ہفتے کا روسٹر دہرائیں")}</h5>
                 <button
                   type="button"
                   className="btn-close"
@@ -1565,16 +1568,16 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL 4: CREATE SHIFT PATTERN (POST /hr/shift-patterns, Rule rule:f0c97c644e) */}
       {showPatternModal && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} role="dialog">
+        <DialogFrame className="native-dialog" titleId="DutyRosterHr-dialog-title-4" onClose={() => setShowPatternModal(false)}>
           <div className="modal-dialog modal-dialog-centered" role="document">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title fw-bold">Create Shift Pattern (POST /hr/shift-patterns)</h5>
+                <h5 id="DutyRosterHr-dialog-title-4" className="modal-title fw-bold">{t("Create Shift Pattern (POST /hr/shift-patterns)", "شفٹ کی ترتیب بنائیں")}</h5>
                 <button
                   type="button"
                   className="btn-close"
@@ -1675,16 +1678,16 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL 5: RECORD VERBAL SWAP (POST /rosters/swaps, Rule rule:83718fc56e) */}
       {showRecordSwapModal && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} role="dialog">
+        <DialogFrame className="native-dialog" titleId="DutyRosterHr-dialog-title-5" onClose={() => setShowRecordSwapModal(false)}>
           <div className="modal-dialog modal-dialog-centered" role="document">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title fw-bold">Record Verbal Swap (POST /rosters/swaps)</h5>
+                <h5 id="DutyRosterHr-dialog-title-5" className="modal-title fw-bold">{t("Record Verbal Swap (POST /rosters/swaps)", "زبانی شفٹ تبادلہ درج کریں")}</h5>
                 <button
                   type="button"
                   className="btn-close"
@@ -1776,7 +1779,7 @@ export const DutyRosterHr: React.FC<DutyRosterHrProps> = ({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

@@ -1,3 +1,5 @@
+import type { EstablishmentOut } from "./generated/workspace_picker";
+
 // Holiday Calendar domain policies, statutory rules, validations, and formatting
 // Phase 8 Screen 151: holiday_calendar (Public & Gazetted Holiday Calendar)
 
@@ -13,7 +15,7 @@ export interface HolidayCalendarCapabilityView {
 }
 
 export function getHolidayCalendarCapabilityView(
-  establishment?: any,
+  establishment?: Pick<EstablishmentOut, "views">,
   userPermissions?: string[]
 ): HolidayCalendarCapabilityView {
   const perms = new Set(userPermissions || []);
@@ -21,7 +23,7 @@ export function getHolidayCalendarCapabilityView(
   // GET /holidays is accessible to any logged-in user
   const canView = true;
 
-  if (establishment?.views?.screens && !establishment.views.screens.includes("holiday_calendar")) {
+  if (establishment?.views?.screens.some(screen => screen.screen_id === "holiday_calendar" && screen.view === "hidden")) {
     return {
       mode: "hidden",
       reason: "Holiday calendar module is not enabled for this facility profile.",

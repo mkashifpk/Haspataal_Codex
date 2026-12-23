@@ -16,6 +16,7 @@ import * as patients from "../generated/patient_search";
 import { lookupStaff, type StaffLookupOut } from "../generated/radiology_worklist";
 import { resolvePatientMaster } from "../patient-profile";
 import { formatHospitalTime } from "../hospital-time";
+import { PatientAllergyBanner, formatPatientAgeDob } from "../clinical-safety";
 import { ClinicalWriteFeedback, useClinicalWrite } from "../clinical-write";
 import {
   radiologyAccess,
@@ -670,7 +671,7 @@ export function RadiologyWorklist({
             {t("Find an existing imaging order", "موجودہ عکس آرڈر تلاش کریں")}
           </h2>
           <form
-            className="actions"
+            className="field-action-row"
             onSubmit={(e) => {
               e.preventDefault();
               if (
@@ -756,7 +757,7 @@ export function RadiologyWorklist({
               </Empty>
             )}
             {!!rows.length && (
-              <div className="table-wrap">
+              <div className="table-wrap laboratory-table" role="region" aria-label={t("Imaging examination worklist", "عکس معائنوں کی فہرست")} tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -775,7 +776,7 @@ export function RadiologyWorklist({
                     {rows.map((x) => (
                       <tr
                         key={x.imaging_order_id}
-                        className={x.is_overdue ? "error" : ""}
+                        className={x.is_overdue ? "critical-row" : ""}
                       >
                         <td>
                           {x.patient_name}
@@ -885,14 +886,11 @@ export function RadiologyWorklist({
                     {tr(patient.gender || "unknown")} ·{" "}
                     {t("Age / date of birth", "عمر / تاریخ پیدائش")}:{" "}
                     <bdi>
-                      {patient.dob ??
-                        patient.age_years ??
-                        t("Not recorded", "درج نہیں")}
+                      {formatPatientAgeDob(patient) || t("Not recorded", "درج نہیں")}
                     </bdi>
                   </p>
+                  <PatientAllergyBanner allergies={patient.allergies} />
                   <p>
-                    {t("Allergies", "الرجی")}:{" "}
-                    {patient.allergies || t("Not recorded", "درج نہیں")} ·{" "}
                     {t("Blood group", "خون کا گروپ")}:{" "}
                     <bdi>
                       {patient.blood_group || t("Not recorded", "درج نہیں")}
@@ -1196,7 +1194,7 @@ export function RadiologyWorklist({
                   </>
                 )}
                 {editor.form.identity === "TwoIdentifiers" && (
-                  <label>
+                  <label className="check">
                     <input
                       data-help="radiology.identity"
                       type="checkbox"
@@ -1284,6 +1282,7 @@ export function RadiologyWorklist({
             )}
             {editor.action === "Completed" && (
               <>
+                <PatientAllergyBanner allergies={editor.patient?.allergies} />
                 <Field
                   label={t("Was contrast given?", "کیا کانٹراسٹ دیا گیا؟")}
                 >

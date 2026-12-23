@@ -20,6 +20,7 @@ import {
   hospitalTimeInput,
   hospitalTimeToUtc,
 } from "../hospital-time";
+import { VitalBadge, classifyVital } from "../clinical-safety";
 import * as a from "../generated/vitals_tracker";
 import {
   vitalFields,
@@ -475,7 +476,7 @@ function FlowsheetForm({
             {!d.vitals.length && (
               <p>{t("No vitals recorded.", "پیمائش درج نہیں۔")}</p>
             )}
-            <div className="vitals-grid">
+            <div className="table-wrap vitals-grid" role="region" aria-label={t("Recorded vitals", "درج پیمائشیں")} tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -495,15 +496,43 @@ function FlowsheetForm({
                       data-corrected={correctedVitals.has(r.entry_id)}
                     >
                       <td>{stamp(r.observed_at)}</td>
-                      {vitalFields.map(([key]) => (
-                        <td key={key}>
-                          {correctedVitals.has(r.entry_id) ? (
-                            <del>{r[key] ?? "—"}</del>
-                          ) : (
-                            (r[key] ?? "—")
-                          )}
-                        </td>
-                      ))}
+                      {vitalFields.map(([key]) => {
+                        const rawVal = r[key] as number | null | undefined;
+                        const metricMap = {
+                          heart_rate: "hr",
+                          respiratory_rate: "rr",
+                          bp_systolic: "bp_sys",
+                          bp_diastolic: "bp_dia",
+                          spo2: "spo2",
+                          temperature_c: "temp",
+                          gcs: "gcs",
+                          pain_score: "pain",
+                        } as const;
+                        const metric = metricMap[key as keyof typeof metricMap];
+                        const isCorrected = correctedVitals.has(r.entry_id);
+                        const alert = !isCorrected && metric ? classifyVital(metric, rawVal) : null;
+                        return (
+                          <td
+                            key={key}
+                            className={
+                              alert?.level === "critical"
+                                ? "bench-critical"
+                                : alert?.level === "abnormal"
+                                  ? "bench-abnormal"
+                                  : undefined
+                            }
+                          >
+                            {isCorrected ? (
+                              <del>{rawVal ?? "—"}</del>
+                            ) : (
+                              <>
+                                {rawVal ?? "—"}{" "}
+                                {metric && <VitalBadge metric={metric} value={rawVal} />}
+                              </>
+                            )}
+                          </td>
+                        );
+                      })}
                       <td>
                         <p>{r.notes}</p>
                         {r.is_correction && (
@@ -800,7 +829,7 @@ function FlowsheetForm({
               )}
             </>
           )}
-          <label>
+          <label className="check">
             <input
               data-help="vitals.review"
               type="checkbox"

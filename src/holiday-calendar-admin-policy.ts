@@ -1,3 +1,5 @@
+import type { EstablishmentOut } from "./generated/workspace_picker";
+
 // Holiday Calendar Admin domain policies, statutory rules, validations, and formatting
 // Phase 8 Screen 152: holiday_calendar_admin (Executive & Operations Holiday Governance)
 
@@ -13,17 +15,15 @@ export interface HolidayCalendarAdminCapabilityView {
 }
 
 export function getHolidayCalendarAdminCapabilityView(
-  establishment?: any,
-  userPermissions?: string[],
-  userRole?: string
+  establishment?: Pick<EstablishmentOut, "views">,
+  userPermissions?: string[]
 ): HolidayCalendarAdminCapabilityView {
   const perms = new Set(userPermissions || []);
-  const isAdminRole = ["hospital_admin", "clinic_director", "hospital_director", "owner"].includes(userRole || "");
-  const canManage = perms.has("hr.holiday.manage") || perms.has("*") || isAdminRole;
+  const canManage = perms.has("hr.holiday.manage") || perms.has("*");
   // Public holidays directory is accessible to all logged-in personnel
   const canView = true;
 
-  if (establishment?.views?.screens && !establishment.views.screens.includes("holiday_calendar_admin")) {
+  if (establishment?.views?.screens.some(screen => screen.screen_id === "holiday_calendar_admin" && screen.view === "hidden")) {
     return {
       mode: "hidden",
       reason: "Executive holiday calendar administration is not enabled for this facility profile.",

@@ -154,6 +154,7 @@ export function Approvals({
           {tr("My requests")}
         </label>
         <select data-field="status"
+          className="approval-status-filter"
           data-help="approval.filter"
           aria-label={tr("Approval status")}
           value={status}
@@ -176,9 +177,7 @@ export function Approvals({
       )}
       {rows?.length === 0 && (
         <Empty>
-          {tr("No")}
-          {status.toLowerCase()}
-          {tr("requests in this queue.")}
+          {`${tr("No")} ${tr(status).toLowerCase()} ${tr("requests in this queue.")}`}
         </Empty>
       )}
       <div className="split">

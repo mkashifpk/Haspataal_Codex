@@ -37,6 +37,7 @@ export function ReportTable({
     <article className="card">
       <h2>{title}</h2>
       <QualityTable
+        label={title}
         columns={columns}
         rows={rows}
         empty={t(

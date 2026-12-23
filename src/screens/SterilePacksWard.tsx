@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -257,12 +260,12 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
   }, [scannedPack]);
 
   return (
-    <div className="sterile-packs-ward-container p-4 space-y-4 max-w-7xl mx-auto">
+    <div className="sterile-packs-ward-container ward-form-screen">
       {/* Header & Capability Banner */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
-            <span>Sterile Packs: Scan when opened (Ward)</span>
+            <span>{translate("Sterile Packs: Scan when opened (Ward)", "وارڈ میں جراثیم سے پاک پیک کھولتے وقت اسکین کریں")}</span>
             <span className="text-lg font-normal text-gray-600 font-urdu">
               (جراثیم سے پاک پیک: وارڈ پر استعمال کا اسکین)
             </span>
@@ -277,7 +280,7 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
               connected ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
             }`}
           >
-            {connected ? "● Live WebSocket" : "○ Disconnected"}
+            {connected ? <><UiIcon name="statusSuccess" /> {"Live WebSocket"}</> : <><UiIcon name="circle" /> {"Disconnected"}</>}
           </span>
           <button
             type="button"
@@ -287,9 +290,7 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
               loadPacks();
             }}
             className="px-3 py-1.5 text-sm bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 font-medium"
-          >
-            Refresh
-          </button>
+          >{translate("Refresh", "تازہ کریں")}</button>
         </div>
       </div>
 
@@ -314,7 +315,7 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
         <div className="bg-red-600 text-white p-4 rounded-md shadow flex items-start justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2 font-bold text-base">
-              <span>⚠️ CRITICAL CSSD RECALL ALERT</span>
+              <span><UiIcon name="alert" />{" "}{translate("CRITICAL CSSD RECALL ALERT", "جراثیم سے پاک سامان کی فوری واپسی کا انتباہ")}</span>
               <span className="text-xs bg-white text-red-700 px-2 py-0.5 rounded uppercase tracking-wider font-mono">
                 Cycle #{recallAlert.cycleNumber}
               </span>
@@ -333,13 +334,13 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
             >
               Filter Recalled Packs
             </button>
-            <button
+            <button aria-label={symbolLabel("Close", "بند کریں")}
               type="button"
               data-help="sterile_packs_ward.dismiss_alert"
               onClick={() => setRecallAlert(null)}
               className="text-white hover:text-red-200 text-sm font-bold px-2"
             >
-              ✕
+              <UiIcon name="close" />
             </button>
           </div>
         </div>
@@ -360,19 +361,19 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
             <p className="font-medium">{alert.messageEn}</p>
             <p className="font-urdu text-xs opacity-90">{alert.messageUr}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="sterile_packs_ward.dismiss_alert"
             onClick={() => setAlert(null)}
             className="text-gray-500 hover:text-gray-700 font-bold ml-4"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
 
       {/* Main Grid: Left Inpatient Selector & Right Scanner + Used Packs */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid sterile-packs-grid">
         {/* Left Column: Inpatient Context (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
           <div className="bg-white border rounded-lg shadow-sm p-4 space-y-3">
@@ -543,7 +544,7 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
                     >
                       {scannedPack.status}
                     </span>
-                    <button
+                    <button aria-label={symbolLabel("Close", "بند کریں")}
                       type="button"
                       data-help="sterile_packs_ward.clear_pack"
                       onClick={() => {
@@ -552,7 +553,7 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
                       }}
                       className="text-gray-400 hover:text-gray-600 font-bold px-1"
                     >
-                      ✕
+                      <UiIcon name="close" />
                     </button>
                   </div>
                 </div>
@@ -593,7 +594,7 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
                       }`}
                     >
                       {scannedPack.expires_on}
-                      {isPackExpiringSoon(scannedPack) && " ⚠️ Soon"}
+                      {isPackExpiringSoon(scannedPack) && <><UiIcon name="alert" /> {"Soon"}</>}
                     </div>
                   </div>
                 </div>
@@ -603,12 +604,12 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
                   <div>
                     {currentPackUsability?.usable === false ? (
                       <div className="text-red-700 font-bold flex items-center gap-1.5">
-                        <span>🛑 CSSD_PACK_UNUSABLE:</span>
+                        <span><UiIcon name="stop" /> CSSD_PACK_UNUSABLE:</span>
                         <span>{currentPackUsability.reason}</span>
                       </div>
                     ) : (
                       <div className="text-green-700 font-medium">
-                        ✓ Pack is sterilized and verified for ward use.
+                        <UiIcon name="check" /> Pack is sterilized and verified for ward use.
                       </div>
                     )}
                   </div>
@@ -664,7 +665,7 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="table-wrap ward-data-table" role="region" aria-label={translate("Sterile pack history", "جراثیم سے پاک پیک کی تاریخ")} tabIndex={0}>
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-gray-50 border-b text-gray-500">
@@ -672,9 +673,9 @@ export const SterilePacksWard: React.FC<SterilePacksWardProps> = ({
                     <th className="p-2 font-medium">Set Name</th>
                     <th className="p-2 font-medium">Cycle</th>
                     <th className="p-2 font-medium">Expires</th>
-                    <th className="p-2 font-medium">Status</th>
+                    <th className="p-2 font-medium">{translate("Status", "حالت")}</th>
                     <th className="p-2 font-medium">Patient / Stay</th>
-                    <th className="p-2 font-medium">Action</th>
+                    <th className="p-2 font-medium">{translate("Action", "عمل")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">

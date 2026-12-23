@@ -9,7 +9,7 @@ import {
 } from "../src/badges-policy.ts";
 
 test("Badges capability view evaluates facility profiles and mode gates", () => {
-  const full = getBadgesCapabilityView({});
+  const full = getBadgesCapabilityView({ views: { screens: [{ screen_id: "other_service", view: "hidden" }] } });
   assert.equal(full.mode, "full");
   assert.equal(full.canViewBadges, true);
   assert.equal(full.canIssueBadge, true);
@@ -17,7 +17,7 @@ test("Badges capability view evaluates facility profiles and mode gates", () => 
   assert.equal(full.canPrintIdCard, true);
 
   const records = getBadgesCapabilityView({
-    views: { records_only: true, screens: ["badges"] },
+    views: { screens: [{ screen_id: "badges", view: "records" }] },
   });
   assert.equal(records.mode, "records");
   assert.equal(records.canIssueBadge, false);
@@ -26,7 +26,7 @@ test("Badges capability view evaluates facility profiles and mode gates", () => 
   assert(records.noticeEn?.includes("Records Mode"));
 
   const openWork = getBadgesCapabilityView({
-    views: { open_work_only: true, screens: ["badges"] },
+    views: { screens: [{ screen_id: "badges", view: "open_work" }] },
   });
   assert.equal(openWork.mode, "open_work");
   assert.equal(openWork.canIssueBadge, true);
@@ -34,14 +34,14 @@ test("Badges capability view evaluates facility profiles and mode gates", () => 
   assert.equal(openWork.canPrintIdCard, true);
 
   const setup = getBadgesCapabilityView({
-    views: { setup_only: true, screens: ["badges"] },
+    views: { screens: [{ screen_id: "badges", view: "setup" }] },
   });
   assert.equal(setup.mode, "setup");
   assert.equal(setup.canIssueBadge, false);
   assert.equal(setup.canRevokeBadge, false);
 
   const hidden = getBadgesCapabilityView({
-    views: { screens: ["other_screen"] },
+    views: { screens: [{ screen_id: "badges", view: "hidden" }] },
   });
   assert.equal(hidden.mode, "hidden");
   assert.equal(hidden.canViewBadges, false);

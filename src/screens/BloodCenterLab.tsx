@@ -355,7 +355,7 @@ export function BloodCenterLab({
   const quarantineComponents = componentsState.data || [];
 
   return (
-    <div className="space-y-4 p-4 text-slate-800" data-help="blood_center_lab.container">
+    <div className="lab-form-screen" data-help="blood_center_lab.container">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
@@ -453,6 +453,7 @@ export function BloodCenterLab({
         <button
           type="button"
           onClick={() => setActiveTab("donations")}
+          aria-pressed={activeTab === "donations"}
           className={`border-b-2 px-4 py-2 text-sm font-medium ${
             activeTab === "donations"
               ? "border-rose-600 text-rose-700"
@@ -465,6 +466,7 @@ export function BloodCenterLab({
         <button
           type="button"
           onClick={() => setActiveTab("quarantine")}
+          aria-pressed={activeTab === "quarantine"}
           className={`border-b-2 px-4 py-2 text-sm font-medium ${
             activeTab === "quarantine"
               ? "border-rose-600 text-rose-700"
@@ -513,109 +515,111 @@ export function BloodCenterLab({
 
           {!donationsState.loading && !donationsState.error && collectedDonations.length > 0 && (
             <div className="overflow-x-auto rounded border border-slate-200 bg-white shadow-sm">
-              <table className="w-full text-left text-xs text-slate-700" data-help="blood_center_lab.table_donations">
-                <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
-                  <tr>
-                    <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
-                    <th className="p-2.5">{t("Donor # / Group", "عطیہ دہندہ و گروپ")}</th>
-                    <th className="p-2.5">{t("Collection Details", "حصول کی تفصیل")}</th>
-                    <th className="p-2.5">{t("Elapsed / 8h Limit", "گزرے گھنٹے / 8 گھنٹے حد")}</th>
-                    <th className="p-2.5">{t("Testing Status", "ٹیسٹنگ کی حالت")}</th>
-                    <th className="p-2.5 text-right">{t("Actions", "اقدامات")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {collectedDonations.map((don) => {
-                    const timeExceeded = isProcessingTimeExceeded(don.collection_ended_at);
-                    const elapsedHours = don.collection_ended_at
-                      ? Math.round(
-                          ((Date.now() - new Date(don.collection_ended_at).getTime()) / (1000 * 60 * 60)) * 10
-                        ) / 10
-                      : null;
+              <div className="table-wrap laboratory-table" role="region" aria-label={t("Laboratory donations", "لیبارٹری کے عطیات")} tabIndex={0}>
+                <table className="w-full text-left text-xs text-slate-700" data-help="blood_center_lab.table_donations">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
+                    <tr>
+                      <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
+                      <th className="p-2.5">{t("Donor # / Group", "عطیہ دہندہ و گروپ")}</th>
+                      <th className="p-2.5">{t("Collection Details", "حصول کی تفصیل")}</th>
+                      <th className="p-2.5">{t("Elapsed / 8h Limit", "گزرے گھنٹے / 8 گھنٹے حد")}</th>
+                      <th className="p-2.5">{t("Testing Status", "ٹیسٹنگ کی حالت")}</th>
+                      <th className="p-2.5 text-right">{t("Actions", "اقدامات")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {collectedDonations.map((don) => {
+                      const timeExceeded = isProcessingTimeExceeded(don.collection_ended_at);
+                      const elapsedHours = don.collection_ended_at
+                        ? Math.round(
+                            ((Date.now() - new Date(don.collection_ended_at).getTime()) / (1000 * 60 * 60)) * 10
+                          ) / 10
+                        : null;
 
-                    return (
-                      <tr key={don.donation_id} className="hover:bg-slate-50" data-help="blood_center_lab.row_donation">
-                        <td className="p-2.5 font-mono font-medium text-slate-900">
-                          <div>{don.donation_number}</div>
-                          <span className="text-[10px] text-slate-500">ID: {don.donation_id}</span>
-                        </td>
-                        <td className="p-2.5">
-                          <div className="font-semibold text-slate-800">{don.donor_number}</div>
-                          <div className="text-[11px] text-slate-500">
-                            {don.donor_sex}, {don.age_years}y | {don.donation_kind}
-                          </div>
-                        </td>
-                        <td className="p-2.5">
-                          <div className="font-semibold text-slate-800">
-                            {don.volume_ml} mL ({don.bag_type})
-                          </div>
-                          <div className="text-[10px] text-slate-500">
-                            Lot: {don.bag_lot} | {don.anticoagulant}
-                          </div>
-                        </td>
-                        <td className="p-2.5">
-                          <div>{elapsedHours !== null ? `${elapsedHours} hrs ago` : "-"}</div>
-                          {timeExceeded && (
-                            <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                              {t("> 8h Elapsed", "8 گھنٹے سے زائد")}
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-2.5">
-                          {don.reactive_markers && don.reactive_markers.length > 0 ? (
-                            <span className="inline-block rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
-                              REACTIVE: {don.reactive_markers.join(", ")}
-                            </span>
-                          ) : don.abo && don.rh ? (
-                            <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
-                              Grouped: {don.abo} {don.rh}
-                            </span>
-                          ) : (
-                            <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">
-                              Awaiting Tests
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-2.5 text-right space-x-1.5">
-                          {/* Inspect full history */}
-                          <button
-                            type="button"
-                            onClick={() => handleOpenInspect(don.donation_id)}
-                            className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
-                            data-help="blood_center_lab.btn_inspect_donation"
-                          >
-                            {t("Inspect", "معائنہ")}
-                          </button>
-
-                          {/* Record Tests (rule:9f918de113) */}
-                          {canRecordTestsAction && (
+                      return (
+                        <tr key={don.donation_id} className="hover:bg-slate-50" data-help="blood_center_lab.row_donation">
+                          <td className="p-2.5 font-mono font-medium text-slate-900">
+                            <div>{don.donation_number}</div>
+                            <span className="text-[10px] text-slate-500">ID: {don.donation_id}</span>
+                          </td>
+                          <td className="p-2.5">
+                            <div className="font-semibold text-slate-800">{don.donor_number}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {don.donor_sex}, {don.age_years}y | {don.donation_kind}
+                            </div>
+                          </td>
+                          <td className="p-2.5">
+                            <div className="font-semibold text-slate-800">
+                              {don.volume_ml} mL ({don.bag_type})
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                              Lot: {don.bag_lot} | {don.anticoagulant}
+                            </div>
+                          </td>
+                          <td className="p-2.5">
+                            <div>{elapsedHours !== null ? `${elapsedHours} hrs ago` : "-"}</div>
+                            {timeExceeded && (
+                              <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                                {t("> 8h Elapsed", "8 گھنٹے سے زائد")}
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2.5">
+                            {don.reactive_markers && don.reactive_markers.length > 0 ? (
+                              <span className="inline-block rounded bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-800">
+                                REACTIVE: {don.reactive_markers.join(", ")}
+                              </span>
+                            ) : don.abo && don.rh ? (
+                              <span className="inline-block rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                                Grouped: {don.abo} {don.rh}
+                              </span>
+                            ) : (
+                              <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-[10px] text-slate-600">
+                                Awaiting Tests
+                              </span>
+                            )}
+                          </td>
+                          <td className="p-2.5 text-right space-x-1.5">
+                            {/* Inspect full history */}
                             <button
                               type="button"
-                              onClick={() => handleOpenTests(don)}
-                              className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-                              data-help="blood_center_lab.btn_open_tests"
+                              onClick={() => handleOpenInspect(don.donation_id)}
+                              className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700 hover:bg-slate-50"
+                              data-help="blood_center_lab.btn_inspect_donation"
                             >
-                              {t("Record Tests", "ٹیسٹ درج کریں")}
+                              {t("Inspect", "معائنہ")}
                             </button>
-                          )}
 
-                          {/* Prepare Components (rule:6dab3d3a8e) */}
-                          {canPrepareAction && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenPrep(don)}
-                              className="rounded bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700"
-                              data-help="blood_center_lab.btn_open_prep"
-                            >
-                              {t("Separate Components", "اجزاء تیار کریں")}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                            {/* Record Tests (rule:9f918de113) */}
+                            {canRecordTestsAction && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenTests(don)}
+                                className="rounded border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                                data-help="blood_center_lab.btn_open_tests"
+                              >
+                                {t("Record Tests", "ٹیسٹ درج کریں")}
+                              </button>
+                            )}
+
+                            {/* Prepare Components (rule:6dab3d3a8e) */}
+                            {canPrepareAction && (
+                              <button
+                                type="button"
+                                onClick={() => handleOpenPrep(don)}
+                                className="rounded bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-700"
+                                data-help="blood_center_lab.btn_open_prep"
+                              >
+                                {t("Separate Components", "اجزاء تیار کریں")}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
@@ -672,92 +676,94 @@ export function BloodCenterLab({
 
           {!componentsState.loading && !componentsState.error && quarantineComponents.length > 0 && (
             <div className="overflow-x-auto rounded border border-slate-200 bg-white shadow-sm">
-              <table className="w-full text-left text-xs text-slate-700" data-help="blood_center_lab.table_quarantine">
-                <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
-                  <tr>
-                    <th className="p-2.5">{t("Component #", "جزو نمبر")}</th>
-                    <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
-                    <th className="p-2.5">{t("Component Type", "جزو کی قسم")}</th>
-                    <th className="p-2.5">{t("Volume / Expiry", "مقدار و میعاد")}</th>
-                    <th className="p-2.5">{t("Quarantine State", "قرنطینہ حالت")}</th>
-                    <th className="p-2.5">{t("Discard / Release Note", "تلفی یا کلیئرنس")}</th>
-                    <th className="p-2.5 text-right">{t("Actions", "اقدامات")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {quarantineComponents.map((c) => (
-                    <tr
-                      key={c.component_id}
-                      className={`hover:bg-slate-50 ${c.status === "Discarded" ? "opacity-60 bg-slate-50" : ""}`}
-                      data-help="blood_center_lab.row_component"
-                    >
-                      <td className="p-2.5 font-mono font-medium text-slate-900">
-                        <div>CMP-{c.component_id}</div>
-                        <span className="text-[10px] text-slate-500">ID: {c.component_id}</span>
-                      </td>
-                      <td className="p-2.5 font-mono text-slate-700">{c.donation_number}</td>
-                      <td className="p-2.5">
-                        <span className="font-semibold text-slate-900">{c.component}</span>
-                        {c.parent_component_id && (
-                          <div className="text-[10px] text-slate-400">Parent ID: {c.parent_component_id}</div>
-                        )}
-                      </td>
-                      <td className="p-2.5">
-                        <div className="font-semibold text-slate-800">{c.volume_ml} mL</div>
-                        <div className="text-[10px] text-slate-500">
-                          Expires: {new Date(c.expires_at).toLocaleDateString()}
-                        </div>
-                      </td>
-                      <td className="p-2.5">
-                        <span
-                          className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${
-                            c.status === "Quarantine"
-                              ? "bg-amber-100 text-amber-800"
-                              : c.status === "Released"
-                              ? "bg-emerald-100 text-emerald-800"
-                              : "bg-rose-100 text-rose-800"
-                          }`}
-                        >
-                          {c.status}
-                        </span>
-                      </td>
-                      <td className="p-2.5 text-[11px]">
-                        {c.discard_reason ? (
-                          <div className="text-rose-700">
-                            <strong>{c.discard_reason}</strong>
-                            {c.discard_note && <div className="text-[10px] text-slate-500">{c.discard_note}</div>}
+              <div className="table-wrap laboratory-table" role="region" aria-label={t("Quarantined blood components", "قرنطینہ میں خون کے اجزا")} tabIndex={0}>
+                <table className="w-full text-left text-xs text-slate-700" data-help="blood_center_lab.table_quarantine">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
+                    <tr>
+                      <th className="p-2.5">{t("Component #", "جزو نمبر")}</th>
+                      <th className="p-2.5">{t("Donation #", "عطیہ نمبر")}</th>
+                      <th className="p-2.5">{t("Component Type", "جزو کی قسم")}</th>
+                      <th className="p-2.5">{t("Volume / Expiry", "مقدار و میعاد")}</th>
+                      <th className="p-2.5">{t("Quarantine State", "قرنطینہ حالت")}</th>
+                      <th className="p-2.5">{t("Discard / Release Note", "تلفی یا کلیئرنس")}</th>
+                      <th className="p-2.5 text-right">{t("Actions", "اقدامات")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {quarantineComponents.map((c) => (
+                      <tr
+                        key={c.component_id}
+                        className={`hover:bg-slate-50 ${c.status === "Discarded" ? "opacity-60 bg-slate-50" : ""}`}
+                        data-help="blood_center_lab.row_component"
+                      >
+                        <td className="p-2.5 font-mono font-medium text-slate-900">
+                          <div>CMP-{c.component_id}</div>
+                          <span className="text-[10px] text-slate-500">ID: {c.component_id}</span>
+                        </td>
+                        <td className="p-2.5 font-mono text-slate-700">{c.donation_number}</td>
+                        <td className="p-2.5">
+                          <span className="font-semibold text-slate-900">{c.component}</span>
+                          {c.parent_component_id && (
+                            <div className="text-[10px] text-slate-400">Parent ID: {c.parent_component_id}</div>
+                          )}
+                        </td>
+                        <td className="p-2.5">
+                          <div className="font-semibold text-slate-800">{c.volume_ml} mL</div>
+                          <div className="text-[10px] text-slate-500">
+                            Expires: {new Date(c.expires_at).toLocaleDateString()}
                           </div>
-                        ) : (
-                          <span className="text-slate-400">-</span>
-                        )}
-                      </td>
-                      <td className="p-2.5 text-right space-x-1.5">
-                        {/* View Component Label */}
-                        <button
-                          type="button"
-                          onClick={() => handleOpenComponentLabel(c.component_id)}
-                          className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50"
-                          data-help="blood_center_lab.btn_component_label"
-                        >
-                          {t("Label", "لیبل")}
-                        </button>
-
-                        {/* Discard Component (rule:87598ad7aa) */}
-                        {c.status === "Quarantine" && canProcess && (
+                        </td>
+                        <td className="p-2.5">
+                          <span
+                            className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${
+                              c.status === "Quarantine"
+                                ? "bg-amber-100 text-amber-800"
+                                : c.status === "Released"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : "bg-rose-100 text-rose-800"
+                            }`}
+                          >
+                            {c.status}
+                          </span>
+                        </td>
+                        <td className="p-2.5 text-[11px]">
+                          {c.discard_reason ? (
+                            <div className="text-rose-700">
+                              <strong>{c.discard_reason}</strong>
+                              {c.discard_note && <div className="text-[10px] text-slate-500">{c.discard_note}</div>}
+                            </div>
+                          ) : (
+                            <span className="text-slate-400">-</span>
+                          )}
+                        </td>
+                        <td className="p-2.5 text-right space-x-1.5">
+                          {/* View Component Label */}
                           <button
                             type="button"
-                            onClick={() => handleOpenDiscard(c)}
-                            className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
-                            data-help="blood_center_lab.btn_open_discard"
+                            onClick={() => handleOpenComponentLabel(c.component_id)}
+                            className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-50"
+                            data-help="blood_center_lab.btn_component_label"
                           >
-                            {t("Discard", "تلف کریں")}
+                            {t("Label", "لیبل")}
                           </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+
+                          {/* Discard Component (rule:87598ad7aa) */}
+                          {c.status === "Quarantine" && canProcess && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenDiscard(c)}
+                              className="rounded border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                              data-help="blood_center_lab.btn_open_discard"
+                            >
+                              {t("Discard", "تلف کریں")}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           )}
         </div>
@@ -795,166 +801,168 @@ export function BloodCenterLab({
 
             {/* Test Grid */}
             <div className="overflow-x-auto rounded border border-slate-200 bg-white">
-              <table className="w-full text-left text-xs" data-help="blood_center_lab.table_test_grid">
-                <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
-                  <tr>
-                    <th className="p-2">{t("Test Marker", "ٹیسٹ مارکر")}</th>
-                    <th className="p-2">{t("Sample", "نمونہ")}</th>
-                    <th className="p-2">{t("Testing Method", "طریقہ کار")}</th>
-                    <th className="p-2">{t("Kit Lot #", "کٹ لاٹ نمبر")}</th>
-                    <th className="p-2">{t("Result", "نتیجہ")}</th>
-                    <th className="p-2 text-right">{t("Action", "عمل")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {testRows.map((row, idx) => {
-                    const isTTI = ["HBsAg", "AntiHCV", "AntiHIV", "Syphilis", "Malaria"].includes(row.marker);
-                    const isABO = ["ABOForward", "ABOReverse"].includes(row.marker);
-                    const isRh = row.marker === "RhD";
+              <div className="table-wrap laboratory-table" role="region" aria-label={t("Screening tests", "اسکریننگ ٹیسٹ")} tabIndex={0}>
+                <table className="w-full text-left text-xs" data-help="blood_center_lab.table_test_grid">
+                  <thead className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-800">
+                    <tr>
+                      <th className="p-2">{t("Test Marker", "ٹیسٹ مارکر")}</th>
+                      <th className="p-2">{t("Sample", "نمونہ")}</th>
+                      <th className="p-2">{t("Testing Method", "طریقہ کار")}</th>
+                      <th className="p-2">{t("Kit Lot #", "کٹ لاٹ نمبر")}</th>
+                      <th className="p-2">{t("Result", "نتیجہ")}</th>
+                      <th className="p-2 text-right">{t("Action", "عمل")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {testRows.map((row, idx) => {
+                      const isTTI = ["HBsAg", "AntiHCV", "AntiHIV", "Syphilis", "Malaria"].includes(row.marker);
+                      const isABO = ["ABOForward", "ABOReverse"].includes(row.marker);
+                      const isRh = row.marker === "RhD";
 
-                    return (
-                      <tr
-                        key={`${row.marker}-${idx}`}
-                        className={`hover:bg-slate-50 ${row.result === "Reactive" ? "bg-rose-50" : ""}`}
-                        data-help="blood_center_lab.row_test_entry"
-                      >
-                        <td className="p-2 font-semibold text-slate-800">
-                          {row.marker}
-                        </td>
-                        <td className="p-2">
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
-                              row.sample === "Repeat" ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-700"
-                            }`}
-                          >
-                            {row.sample || "Initial"}
-                          </span>
-                        </td>
-                        <td className="p-2">
-                          <select
-                            value={row.method}
-                            onChange={(e) => {
-                              const val = e.target.value as any;
-                              setTestRows((rows) => {
-                                const next = [...rows];
-                                next[idx] = { ...next[idx], method: val };
-                                return next;
-                              });
-                            }}
-                            className="rounded border border-slate-300 bg-white p-1 text-xs"
-                            data-help="blood_center_lab.select_test_method"
-                          >
-                            <option value="ELISA">ELISA</option>
-                            <option value="CLIA">CLIA</option>
-                            <option value="Rapid">Rapid</option>
-                            <option value="Microscopy">Microscopy</option>
-                            <option value="Slide">Slide</option>
-                            <option value="Tube">Tube</option>
-                            <option value="Gel">Gel</option>
-                            <option value="Other">Other</option>
-                          </select>
-                        </td>
-                        <td className="p-2">
-                          <input
-                            type="text"
-                            value={row.kit_lot || ""}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setTestRows((rows) => {
-                                const next = [...rows];
-                                next[idx] = { ...next[idx], kit_lot: val };
-                                return next;
-                              });
-                            }}
-                            className="w-24 rounded border border-slate-300 p-1 font-mono text-xs"
-                            data-help="blood_center_lab.input_kit_lot"
-                          />
-                        </td>
-                        <td className="p-2">
-                          {isTTI && (
-                            <select
-                              value={row.result || ""}
-                              onChange={(e) => {
-                                const val = e.target.value as any;
-                                setTestRows((rows) => {
-                                  const next = [...rows];
-                                  next[idx] = { ...next[idx], result: val };
-                                  return next;
-                                });
-                              }}
-                              className={`rounded border p-1 text-xs font-semibold ${
-                                row.result === "Reactive"
-                                  ? "border-rose-400 bg-rose-50 text-rose-800"
-                                  : "border-slate-300 bg-white text-slate-800"
+                      return (
+                        <tr
+                          key={`${row.marker}-${idx}`}
+                          className={`hover:bg-slate-50 ${row.result === "Reactive" ? "bg-rose-50" : ""}`}
+                          data-help="blood_center_lab.row_test_entry"
+                        >
+                          <td className="p-2 font-semibold text-slate-800">
+                            {row.marker}
+                          </td>
+                          <td className="p-2">
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-mono ${
+                                row.sample === "Repeat" ? "bg-amber-100 text-amber-900" : "bg-slate-100 text-slate-700"
                               }`}
-                              data-help="blood_center_lab.select_tti_result"
                             >
-                              <option value="">{t("-- Select Result --", "-- نتیجہ منتخب کریں --")}</option>
-                              <option value="NonReactive">{t("Non-Reactive", "منفی (نان ری ایکٹیو)")}</option>
-                              <option value="Reactive">{t("REACTIVE", "مثبت (ری ایکٹیو)")}</option>
-                            </select>
-                          )}
-
-                          {isABO && (
+                              {row.sample || "Initial"}
+                            </span>
+                          </td>
+                          <td className="p-2">
                             <select
-                              value={row.result || ""}
+                              value={row.method}
                               onChange={(e) => {
                                 const val = e.target.value as any;
                                 setTestRows((rows) => {
                                   const next = [...rows];
-                                  next[idx] = { ...next[idx], result: val };
+                                  next[idx] = { ...next[idx], method: val };
                                   return next;
                                 });
                               }}
-                              className="rounded border border-slate-300 bg-white p-1 text-xs font-semibold"
-                              data-help="blood_center_lab.select_abo_result"
+                              className="rounded border border-slate-300 bg-white p-1 text-xs"
+                              data-help="blood_center_lab.select_test_method"
                             >
-                              <option value="">{t("-- Group --", "-- گروپ --")}</option>
-                              <option value="A">Group A</option>
-                              <option value="B">Group B</option>
-                              <option value="AB">Group AB</option>
-                              <option value="O">Group O</option>
+                              <option value="ELISA">ELISA</option>
+                              <option value="CLIA">CLIA</option>
+                              <option value="Rapid">Rapid</option>
+                              <option value="Microscopy">Microscopy</option>
+                              <option value="Slide">Slide</option>
+                              <option value="Tube">Tube</option>
+                              <option value="Gel">Gel</option>
+                              <option value="Other">Other</option>
                             </select>
-                          )}
-
-                          {isRh && (
-                            <select
-                              value={row.result || ""}
+                          </td>
+                          <td className="p-2">
+                            <input
+                              type="text"
+                              value={row.kit_lot || ""}
                               onChange={(e) => {
-                                const val = e.target.value as any;
+                                const val = e.target.value;
                                 setTestRows((rows) => {
                                   const next = [...rows];
-                                  next[idx] = { ...next[idx], result: val };
+                                  next[idx] = { ...next[idx], kit_lot: val };
                                   return next;
                                 });
                               }}
-                              className="rounded border border-slate-300 bg-white p-1 text-xs font-semibold"
-                              data-help="blood_center_lab.select_rh_result"
-                            >
-                              <option value="">{t("-- Rh --", "-- آر ایچ --")}</option>
-                              <option value="Positive">Rh Positive (+)</option>
-                              <option value="Negative">Rh Negative (-)</option>
-                            </select>
-                          )}
-                        </td>
-                        <td className="p-2 text-right">
-                          {/* rule:7e769d8e04: Offer repeat test row on another sample from the bag */}
-                          {row.result === "Reactive" && (
-                            <button
-                              type="button"
-                              onClick={() => handleAddRepeatTest(row.marker)}
-                              className="rounded bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-rose-700"
-                              data-help="blood_center_lab.btn_add_repeat_test"
-                            >
-                              {t("Repeat from Bag", "بیگ سے دوبارہ نمونہ لیں")}
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                              className="w-24 rounded border border-slate-300 p-1 font-mono text-xs"
+                              data-help="blood_center_lab.input_kit_lot"
+                            />
+                          </td>
+                          <td className="p-2">
+                            {isTTI && (
+                              <select
+                                value={row.result || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value as any;
+                                  setTestRows((rows) => {
+                                    const next = [...rows];
+                                    next[idx] = { ...next[idx], result: val };
+                                    return next;
+                                  });
+                                }}
+                                className={`rounded border p-1 text-xs font-semibold ${
+                                  row.result === "Reactive"
+                                    ? "border-rose-400 bg-rose-50 text-rose-800"
+                                    : "border-slate-300 bg-white text-slate-800"
+                                }`}
+                                data-help="blood_center_lab.select_tti_result"
+                              >
+                                <option value="">{t("-- Select Result --", "-- نتیجہ منتخب کریں --")}</option>
+                                <option value="NonReactive">{t("Non-Reactive", "منفی (نان ری ایکٹیو)")}</option>
+                                <option value="Reactive">{t("REACTIVE", "مثبت (ری ایکٹیو)")}</option>
+                              </select>
+                            )}
+
+                            {isABO && (
+                              <select
+                                value={row.result || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value as any;
+                                  setTestRows((rows) => {
+                                    const next = [...rows];
+                                    next[idx] = { ...next[idx], result: val };
+                                    return next;
+                                  });
+                                }}
+                                className="rounded border border-slate-300 bg-white p-1 text-xs font-semibold"
+                                data-help="blood_center_lab.select_abo_result"
+                              >
+                                <option value="">{t("-- Group --", "-- گروپ --")}</option>
+                                <option value="A">Group A</option>
+                                <option value="B">Group B</option>
+                                <option value="AB">Group AB</option>
+                                <option value="O">Group O</option>
+                              </select>
+                            )}
+
+                            {isRh && (
+                              <select
+                                value={row.result || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value as any;
+                                  setTestRows((rows) => {
+                                    const next = [...rows];
+                                    next[idx] = { ...next[idx], result: val };
+                                    return next;
+                                  });
+                                }}
+                                className="rounded border border-slate-300 bg-white p-1 text-xs font-semibold"
+                                data-help="blood_center_lab.select_rh_result"
+                              >
+                                <option value="">{t("-- Rh --", "-- آر ایچ --")}</option>
+                                <option value="Positive">Rh Positive (+)</option>
+                                <option value="Negative">Rh Negative (-)</option>
+                              </select>
+                            )}
+                          </td>
+                          <td className="p-2 text-right">
+                            {/* rule:7e769d8e04: Offer repeat test row on another sample from the bag */}
+                            {row.result === "Reactive" && (
+                              <button
+                                type="button"
+                                onClick={() => handleAddRepeatTest(row.marker)}
+                                className="rounded bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-rose-700"
+                                data-help="blood_center_lab.btn_add_repeat_test"
+                              >
+                                {t("Repeat from Bag", "بیگ سے دوبارہ نمونہ لیں")}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </div>
 
             {/* Actions */}

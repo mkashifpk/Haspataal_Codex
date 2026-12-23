@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -430,7 +431,7 @@ export function MsdsInspectionPack({
           </div>
           {profile.needs_confirmation && (
             <div style={{ fontWeight: "bold" }}>
-              ⚠️{" "}
+              <UiIcon name="alert" />{" "}
               {t(
                 "Ask the Hospital Admin to record the PHC category (Facility settings).",
                 "ہسپتال ایڈمن سے کہیں کہ فیسیلٹی ترتیبات میں کیٹیگری کی تصدیق کریں۔"
@@ -490,7 +491,7 @@ export function MsdsInspectionPack({
 
         {periodTooLong && (
           <div style={{ color: "#dc3545", fontWeight: "bold", fontSize: "0.85rem", width: "100%" }}>
-            ⚠️{" "}
+            <UiIcon name="alert" />{" "}
             {t(
               "Selected period exceeds statutory 366-day limit. Please shorten date range.",
               "منتخب کردہ مدت 366 دن کی قانونی حد سے زیادہ ہے۔ براہ کرم تاریخیں درست کریں۔"
@@ -517,7 +518,7 @@ export function MsdsInspectionPack({
         >
           <div>
             <h2 style={{ margin: "0 0 4px 0", fontSize: "1.1rem" }}>
-              📦 {t("Combined PHC Inspection Pack", "مشترکہ پی ایچ سی معائنہ پیک")}
+              <UiIcon name="package" /> {t("Combined PHC Inspection Pack", "مشترکہ پی ایچ سی معائنہ پیک")}
             </h2>
             <p style={{ margin: 0, fontSize: "0.85rem", color: "#495057" }}>
               {t(
@@ -551,7 +552,7 @@ export function MsdsInspectionPack({
                   disabled={!connected}
                   style={{ background: "#28a745", color: "#fff", borderColor: "#28a745" }}
                 >
-                  📥 {t("Download Pack PDF", "پیک پی ڈی ایف ڈاؤن لوڈ")} (
+                  <UiIcon name="download" /> {t("Download Pack PDF", "پیک پی ڈی ایف ڈاؤن لوڈ")} (
                   {activeExport.size_bytes
                     ? `${(activeExport.size_bytes / 1024).toFixed(0)} KB`
                     : "PDF"}
@@ -575,7 +576,7 @@ export function MsdsInspectionPack({
                   onClick={handleStartCombinedExport}
                   disabled={!connected || periodTooLong}
                 >
-                  🔄 {t("Rebuild", "دوبارہ بنائیں")}
+                  <UiIcon name="refresh" /> {t("Rebuild", "دوبارہ بنائیں")}
                 </button>
               </div>
             ) : (
@@ -586,7 +587,7 @@ export function MsdsInspectionPack({
                 disabled={exporting || !connected || periodTooLong}
                 style={{ padding: "8px 16px", fontWeight: "bold" }}
               >
-                📥 {t("Download the inspection pack", "معائنہ پیک تیار کریں")}
+                <UiIcon name="download" /> {t("Download the inspection pack", "معائنہ پیک تیار کریں")}
               </button>
             )}
           </div>
@@ -733,13 +734,13 @@ export function MsdsInspectionPack({
                         {/* Inline Detail Notice */}
                         {doc.detail && (
                           <div style={{ fontSize: "0.75rem", color: "#495057", marginTop: "2px", fontStyle: "italic" }}>
-                            ℹ️ {doc.detail}
+                            <UiIcon name="info" /> {doc.detail}
                           </div>
                         )}
                         {/* Download error / reason (rule:bf04bf5e85) */}
                         {docError && (
                           <div style={{ fontSize: "0.8rem", color: "#dc3545", marginTop: "4px", fontWeight: "bold" }}>
-                            ⚠️ {docError}
+                            <UiIcon name="alert" /> {docError}
                           </div>
                         )}
                       </td>
@@ -823,7 +824,7 @@ export function MsdsInspectionPack({
                                     onClick={() => handleDownloadPdf(`${doc.key}_part_${p.part}`, p.pdf_url, false)}
                                     disabled={downloadingDoc === `${doc.key}_part_${p.part}` || !connected}
                                   >
-                                    📥 {t("Download", "ڈاؤن لوڈ")}
+                                    <UiIcon name="download" /> {t("Download", "ڈاؤن لوڈ")}
                                   </button>
                                   <button
                                     type="button"
@@ -846,7 +847,7 @@ export function MsdsInspectionPack({
                                   onClick={() => handleDownloadPdf(doc.key, doc.pdf_url, false)}
                                   disabled={downloadingDoc === doc.key || !connected}
                                 >
-                                  📥 {t("Download PDF", "ڈاؤن لوڈ")}
+                                  <UiIcon name="download" /> {t("Download PDF", "ڈاؤن لوڈ")}
                                 </button>
                                 <button
                                   type="button"
@@ -871,7 +872,7 @@ export function MsdsInspectionPack({
                               onClick={() => handleDownloadPdf(doc.key, doc.pdf_url, false)}
                               disabled={downloadingDoc === doc.key || !connected}
                             >
-                              📥 {t("Download PDF", "ڈاؤن لوڈ")}
+                              <UiIcon name="download" /> {t("Download PDF", "ڈاؤن لوڈ")}
                             </button>
                             <button
                               type="button"
@@ -907,7 +908,7 @@ export function MsdsInspectionPack({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "8px" }}>
               <h2 style={{ margin: 0, fontSize: "1.15rem" }}>
-                📋 {t("Surveyor's Sample: Selected Medical Records (1–25 patients)", "معائنہ کار سیمپل: منتخب مریضوں کا میڈیکل ریکارڈ")}
+                <UiIcon name="clipboard" /> {t("Surveyor's Sample: Selected Medical Records (1–25 patients)", "معائنہ کار سیمپل: منتخب مریضوں کا میڈیکل ریکارڈ")}
               </h2>
               <span style={{ fontSize: "0.85rem", color: "#6c757d" }}>
                 {t("Rule 65bf4a5335: Prints complete clinical record with retained scans/PDFs", "قانون: مکمل کلینیکل ریکارڈ اور دستاویزات شامل ہوں گی")}
@@ -977,7 +978,7 @@ export function MsdsInspectionPack({
                           </div>
                         </div>
                         {alreadyPicked ? (
-                          <span style={{ fontSize: "0.75rem", color: "#28a745" }}>✓ {t("Added", "شامل")}</span>
+                          <span style={{ fontSize: "0.75rem", color: "#28a745" }}><UiIcon name="check" /> {t("Added", "شامل")}</span>
                         ) : (
                           <button
                             type="button"
@@ -1033,7 +1034,7 @@ export function MsdsInspectionPack({
                       }
                       title={t("Remove patient", "مریض خارج کریں")}
                     >
-                      ✕
+                      <UiIcon name="close" />
                     </button>
                   </div>
                 ))}
@@ -1059,7 +1060,7 @@ export function MsdsInspectionPack({
                 }
                 style={{ padding: "8px 16px", fontWeight: "bold" }}
               >
-                📥 {t("Download Selected Records (PDF)", "منتخب ریکارڈ پی ڈی ایف ڈاؤن لوڈ")} ({selectedPatients.length}/25)
+                <UiIcon name="download" /> {t("Download Selected Records (PDF)", "منتخب ریکارڈ پی ڈی ایف ڈاؤن لوڈ")} ({selectedPatients.length}/25)
               </button>
 
               <button
@@ -1105,7 +1106,7 @@ export function MsdsInspectionPack({
                   fontSize: "0.85rem",
                 }}
               >
-                ⚠️ {sampleError}
+                <UiIcon name="alert" /> {sampleError}
               </div>
             )}
           </div>

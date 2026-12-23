@@ -496,7 +496,7 @@ export function ImagingQualitySetup({
           )}
         </p>
       )}
-      <div className="actions">
+      <div className="toolbar">
         <button
           data-help="imaging-setup.refresh"
           disabled={!connected || locked || targets.loading || findings.loading}
@@ -586,7 +586,7 @@ export function ImagingQualitySetup({
                     )}
                   </Empty>
                 )}
-                <div className="table-wrap">
+                <div className="table-wrap laboratory-table" role="region" aria-label={t("Imaging turnaround targets", "عکس نگاری کی مقررہ مدت")} tabIndex={0}>
                   <table>
                     <thead>
                       <tr>

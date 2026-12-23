@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { bilingual as t } from "../i18n";
 /**
  * Screen 146: badges
  * "Security & staff badges"
@@ -9,7 +11,7 @@
  * - rule:2906081f38: A lost card: revoke it, then issue a new one.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import {
   getHrEmployees,
@@ -92,6 +94,7 @@ export const Badges: React.FC<BadgesProps> = ({
   const [idCardData, setIdCardData] = useState<IdCardOut | null>(null);
   const [loadingIdCard, setLoadingIdCard] = useState<boolean>(false);
   const [idCardError, setIdCardError] = useState<string | null>(null);
+  const idCardRequest = useRef(0);
 
   // 1. Fetch Employee Profile
   const fetchEmployee = useCallback(async (empId: number) => {
@@ -230,23 +233,27 @@ export const Badges: React.FC<BadgesProps> = ({
   // 4. ID Card Preview Handler
   const handleOpenIdCardModal = async () => {
     if (!employee) return;
+    const request = ++idCardRequest.current;
     setIsIdCardModalOpen(true);
+    setIdCardData(null);
     setLoadingIdCard(true);
     setIdCardError(null);
     try {
       const card = await idCard(employee.employee_id);
-      setIdCardData(card);
+      if (request === idCardRequest.current) setIdCardData(card);
     } catch (err: any) {
       const msg = err instanceof ApiError && err.response.error?.message
         ? err.response.error.message
-        : "Failed to load ID card preview payload.";
-      setIdCardError(msg);
+        : t("Unable to load the ID card preview.", "شناختی کارڈ کا پیش نظارہ لوڈ نہیں ہو سکا۔");
+      if (request === idCardRequest.current) setIdCardError(msg);
     } finally {
-      setLoadingIdCard(false);
+      if (request === idCardRequest.current) setLoadingIdCard(false);
     }
   };
 
   const handleCloseIdCardModal = () => {
+    idCardRequest.current++;
+    setLoadingIdCard(false);
     setIsIdCardModalOpen(false);
     setIdCardData(null);
     setIdCardError(null);
@@ -269,7 +276,7 @@ export const Badges: React.FC<BadgesProps> = ({
       <div className="d-flex flex-wrap align-items-center justify-content-between pb-3 mb-3 border-bottom">
         <div>
           <h2 className="h4 mb-0 d-flex align-items-center gap-2">
-            <span>Security & Staff Badges</span>
+            <span>{t("Security & Staff Badges", "عملے کے سکیورٹی بیج")}</span>
             <span className="badge bg-secondary fs-6">§6.1, §6.2</span>
           </h2>
           <div className="text-muted small urdu-text mt-1">
@@ -495,17 +502,17 @@ export const Badges: React.FC<BadgesProps> = ({
       {/* MODAL 1: ISSUE NEW BADGE                                       */}
       {/* ============================================================== */}
       {isIssueModalOpen && employee && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" label={t("Issue Staff Security Badge", "عملے کا سکیورٹی بیج جاری کریں")} onClose={handleCloseIssueModal} closable={!submittingIssue}>
           <div className="modal-dialog">
             <div className="modal-content">
               <form onSubmit={handleIssueSubmit}>
                 <div className="modal-header bg-light">
-                  <h5 className="modal-title mb-0">Issue Staff Security Badge</h5>
+                  <h5 className="modal-title mb-0">{t("Issue Staff Security Badge", "عملے کا سکیورٹی بیج جاری کریں")}</h5>
                   <button
                     type="button"
                     className="btn-close"
                     onClick={handleCloseIssueModal}
-                    aria-label="Close"
+                    aria-label={t("Close", "بند کریں")}
                     disabled={submittingIssue}
                     data-help="badges.issue_modal_close"
                   />
@@ -605,6 +612,8 @@ export const Badges: React.FC<BadgesProps> = ({
                     </label>
                     <input
                       id="issueBadgeCodeInput"
+                      aria-invalid={!!issueErrors.badge_code}
+                      aria-describedby={issueErrors.badge_code ? "issue-badge-code-error" : undefined}
                       type="text"
                       className={`form-control form-control-sm font-monospace ${
                         issueErrors.badge_code ? "is-invalid" : ""
@@ -622,7 +631,7 @@ export const Badges: React.FC<BadgesProps> = ({
                       data-help="badges.badge_code_input"
                     />
                     {issueErrors.badge_code && (
-                      <div className="invalid-feedback">{issueErrors.badge_code}</div>
+                      <div id="issue-badge-code-error" className="invalid-feedback">{issueErrors.badge_code}</div>
                     )}
                   </div>
 
@@ -698,24 +707,24 @@ export const Badges: React.FC<BadgesProps> = ({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ============================================================== */}
       {/* MODAL 2: REVOKE BADGE                                          */}
       {/* ============================================================== */}
       {revokingBadge && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" label={t("Revoke Access Badge", "رسائی کا بیج منسوخ کریں")} onClose={handleCloseRevokeModal} closable={!submittingRevoke}>
           <div className="modal-dialog">
             <div className="modal-content">
               <form onSubmit={handleRevokeSubmit}>
                 <div className="modal-header bg-light">
-                  <h5 className="modal-title mb-0">Revoke Access Badge</h5>
+                  <h5 className="modal-title mb-0">{t("Revoke Access Badge", "رسائی کا بیج منسوخ کریں")}</h5>
                   <button
                     type="button"
                     className="btn-close"
                     onClick={handleCloseRevokeModal}
-                    aria-label="Close"
+                    aria-label={t("Close", "بند کریں")}
                     disabled={submittingRevoke}
                     data-help="badges.revoke_modal_close"
                   />
@@ -774,6 +783,8 @@ export const Badges: React.FC<BadgesProps> = ({
                     </label>
                     <textarea
                       id="revokeReasonInput"
+                      aria-invalid={!!revokeErrors.reason}
+                      aria-describedby={revokeErrors.reason ? "revoke-reason-error" : undefined}
                       rows={3}
                       className={`form-control form-control-sm ${
                         revokeErrors.reason ? "is-invalid" : ""
@@ -784,7 +795,7 @@ export const Badges: React.FC<BadgesProps> = ({
                       data-help="badges.revoke_reason_input"
                     />
                     {revokeErrors.reason && (
-                      <div className="invalid-feedback">{revokeErrors.reason}</div>
+                      <div id="revoke-reason-error" className="invalid-feedback">{revokeErrors.reason}</div>
                     )}
                   </div>
                 </div>
@@ -811,40 +822,41 @@ export const Badges: React.FC<BadgesProps> = ({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ============================================================== */}
       {/* MODAL 3: ID CARD PREVIEW & PRINT                               */}
       {/* ============================================================== */}
       {isIdCardModalOpen && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" label={t("Staff ID Card Print Preview", "عملے کے شناختی کارڈ کا پرنٹ پیش نظارہ")} onClose={handleCloseIdCardModal}>
           <div className="modal-dialog modal-lg">
             <div className="modal-content">
               <div className="modal-header bg-light">
-                <h5 className="modal-title mb-0">Staff ID Card Print Preview</h5>
+                <h5 className="modal-title mb-0">{t("Staff ID Card Print Preview", "عملے کے شناختی کارڈ کا پرنٹ پیش نظارہ")}</h5>
                 <button
                   type="button"
                   className="btn-close"
                   onClick={handleCloseIdCardModal}
-                  aria-label="Close"
+                  aria-label={t("Close", "بند کریں")}
                   data-help="badges.idcard_modal_close"
                 />
               </div>
 
               <div className="modal-body p-4 text-center">
-                {idCardError && (
-                  <div className="alert alert-danger" role="alert">
-                    {idCardError}
+                {loadingIdCard ? (
+                  <div className="py-5" role="status">
+                    <span className="spinner-border" aria-hidden="true" />{" "}
+                    {t("Loading the ID card preview…", "شناختی کارڈ کا پیش نظارہ لوڈ ہو رہا ہے…")}
                   </div>
-                )}
-
-                {loadingIdCard || !idCardData ? (
-                  <div className="py-5">
-                    <div className="spinner-border text-primary me-2" role="status" />
-                    <span>Loading ID card designer payload...</span>
-                  </div>
-                ) : (
+                ) : idCardError ? (
+                  <>
+                    <div className="error" role="alert">{idCardError}</div>
+                    <button type="button" data-help="badges.idcard_retry" onClick={() => void handleOpenIdCardModal()}>
+                      {t("Try again", "دوبارہ کوشش کریں")}
+                    </button>
+                  </>
+                ) : idCardData ? (
                   <div>
                     {/* CR80 Card Preview Container */}
                     <div
@@ -934,7 +946,7 @@ export const Badges: React.FC<BadgesProps> = ({
                       Dimensions: {idCardData.card_size_mm?.[0]}mm x {idCardData.card_size_mm?.[1]}mm (CR80 Standard Card) &bull; Role: {idCardData.printer_role}
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
 
               <div className="modal-footer bg-light">
@@ -958,7 +970,7 @@ export const Badges: React.FC<BadgesProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

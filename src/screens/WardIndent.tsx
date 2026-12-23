@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState } from "react";
 import {
   Empty,
@@ -308,7 +310,7 @@ export function WardIndent({
     <div className="ward-indent-screen container" data-help="ward_indent.root" data-screen="ward_indent" data-unsaved={indentLines.length > 0 || !!indentNote || !!removingBatch} data-write-pending={write.blocked}>
       {/* Header Banner */}
       <div className="screen-header mb-4">
-        <div className="d-flex justify-content-between align-items-center">
+        <div className="section-heading">
           <div>
             <h1 className="h2 mb-1" data-help="ward_indent.header">
               {t("Ward Supply Indent & Inventory", "وارڈ سپلائی انڈینٹ اور کیبنٹ اسٹاک")}
@@ -373,13 +375,9 @@ export function WardIndent({
       {canPickWard && <LoadState {...wards} retry={() => void wards.reload()} />}
       {/* Ward Selector Bar */}
       <div className="card mb-3 p-3 bg-light border">
-        <div className="row g-3 align-items-center">
-          <div className="col-auto">
-            <label htmlFor="wardSelect" className="col-form-label fw-bold">
-              {t("Ward:", "وارڈ:")}
-            </label>
-          </div>
-          <div className="col-auto">
+        <div className="field-action-row">
+          <label htmlFor="wardSelect" className="field">
+            <span>{t("Ward", "وارڈ")}</span>
             <select
               id="wardSelect"
               className="form-select form-select-sm"
@@ -391,28 +389,27 @@ export function WardIndent({
               <option value="">{t("Choose a ward", "وارڈ چنیں")}</option>
               {wardRows?.map(row => <option key={row.ward_id} value={row.ward_id}>{row.name}</option>)}
             </select>
-          </div>
-          <div className="col-auto">
-            <button
-              type="button"
-              className="btn btn-outline-secondary btn-sm"
-              data-help="ward_indent.refresh_inventory"
-              onClick={() => inventoryLoad.reload()}
-              disabled={!wardId || inventoryLoad.loading}
-            >
-              {inventoryLoad.loading ? t("Refreshing...", "تازہ ہو رہا ہے...") : t("Refresh Stock", "اسٹاک تازہ کریں")}
-            </button>
-          </div>
+          </label>
+          <button
+            type="button"
+            className="btn btn-outline-secondary btn-sm"
+            data-help="ward_indent.refresh_inventory"
+            onClick={() => inventoryLoad.reload()}
+            disabled={!wardId || inventoryLoad.loading}
+          >
+            {inventoryLoad.loading ? t("Refreshing...", "تازہ ہو رہا ہے...") : t("Refresh Stock", "اسٹاک تازہ کریں")}
+          </button>
         </div>
       </div>
 
       {/* Tab Navigation */}
-      <ul className="nav nav-tabs mb-3" role="tablist">
+      <ul className="ward-indent-tabs" aria-label={t("Ward supply views", "وارڈ سپلائی کے منظر")}>
         <li className="nav-item">
           <button
             type="button"
             className={`nav-link ${activeTab === "cabinet" ? "active fw-bold" : ""}`}
             data-help="ward_indent.tab_cabinet"
+            aria-pressed={activeTab === "cabinet"}
             onClick={() => setActiveTab("cabinet")}
           >
             {t("Ward Medicine Cabinet", "وارڈ میڈیسن کیبنٹ")}
@@ -426,6 +423,7 @@ export function WardIndent({
             type="button"
             className={`nav-link ${activeTab === "create" ? "active fw-bold" : ""}`}
             data-help="ward_indent.tab_create"
+            aria-pressed={activeTab === "create"}
             onClick={() => setActiveTab("create")}
             disabled={!permissions.canCreate}
           >
@@ -440,6 +438,7 @@ export function WardIndent({
             type="button"
             className={`nav-link ${activeTab === "track" ? "active fw-bold" : ""}`}
             data-help="ward_indent.tab_track"
+            aria-pressed={activeTab === "track"}
             onClick={() => setActiveTab("track")}
             disabled={!permissions.canViewInd}
           >
@@ -455,7 +454,7 @@ export function WardIndent({
           {(expiredCount > 0 || recalledCount > 0) && (
             <div className="alert alert-danger mb-3" role="alert" data-help="ward_indent.hazard_banner">
               <h5 className="alert-heading fw-bold">
-                ⚠️ {t("CRITICAL MEDICATION SAFETY HAZARD (MSDS 59, 60)", "انتہائی اہم دوا ساز سیفٹی خطرہ (MSDS 59, 60)")}
+                <UiIcon name="alert" /> {t("CRITICAL MEDICATION SAFETY HAZARD (MSDS 59, 60)", "انتہائی اہم دوا ساز سیفٹی خطرہ (MSDS 59, 60)")}
               </h5>
               <p className="mb-0">
                 {t(
@@ -467,7 +466,7 @@ export function WardIndent({
           )}
 
           {/* Cabinet Statistics */}
-          <div className="row g-2 mb-3">
+          <div className="ward-indent-summary">
             <div className="col-md-3">
               <div className="card text-center p-2 bg-light border">
                 <span className="text-muted small">{t("Total Batches", "کل بیجز")}</span>
@@ -551,7 +550,7 @@ export function WardIndent({
                 )}
               </Empty>
             ) : (
-              <div className="table-responsive">
+              <div className="table-wrap ward-data-table" role="region" aria-label={t("Ward medicine stock", "وارڈ ادویات کا اسٹاک")} tabIndex={0}>
                 <table className="table table-bordered table-hover align-middle">
                   <thead className="table-light">
                     <tr>
@@ -627,19 +626,14 @@ export function WardIndent({
 
           {/* Remove / Write-off Stock Modal (rule:6c0ce3ff85) */}
           {removingBatch && (
-            <div
-              className="modal show d-block"
-              style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-              tabIndex={-1}
-              role="dialog"
-            >
+            <DialogFrame className="native-dialog" titleId="WardIndent-dialog-title-1" onClose={() => setRemovingBatch(null)} closable={!(write.busy)}>
               <div className="modal-dialog modal-dialog-centered" role="document">
                 <div className="modal-content">
                   <div className="modal-header bg-light">
-                    <h5 className="modal-title fw-bold">
+                    <h5 id="WardIndent-dialog-title-1" className="modal-title fw-bold">
                       {t("Remove Stock from Ward Cabinet", "وارڈ کیبنٹ سے اسٹاک ہٹائیں")}
                     </h5>
-                    <button
+                    <button disabled={write.busy}
                       type="button"
                       className="btn-close"
                       aria-label="Close"
@@ -743,7 +737,7 @@ export function WardIndent({
                   </div>
                 </div>
               </div>
-            </div>
+            </DialogFrame>
           )}
         </div>
       )}
@@ -751,7 +745,7 @@ export function WardIndent({
       {/* TAB 2: CREATE SUPPLY INDENT */}
       {activeTab === "create" && (
         <div className="tab-pane active" data-help="ward_indent.create_pane">
-          <div className="row g-4">
+          <div className="ward-indent-editor">
             {/* Left: Formulary Drug Search */}
             <div className="col-md-5">
               <div className="card h-100 p-3 shadow-sm border">
@@ -874,7 +868,7 @@ export function WardIndent({
                     )}
                   </Empty>
                 ) : (
-                  <div className="table-responsive mb-3" style={{ maxHeight: "350px", overflowY: "auto" }}>
+                  <div className="table-wrap ward-data-table" role="region" aria-label={t("Supply indent lines", "سپلائی انڈینٹ کی مدات")} tabIndex={0}>
                     <table className="table table-sm table-bordered align-middle">
                       <thead className="table-light">
                         <tr>
@@ -925,7 +919,7 @@ export function WardIndent({
                                 onClick={() => handleRemoveIndentLine(idx)}
                                 title={t("Remove item", "آئٹم ہٹائیں")}
                               >
-                                ✕
+                                <UiIcon name="close" />
                               </button>
                             </td>
                           </tr>
@@ -1019,7 +1013,7 @@ export function WardIndent({
 
               {trackedIndent.status === "Pending" && (
                 <div className="alert alert-info py-2 mb-3">
-                  <strong>ℹ️ {t("Awaiting Approval:", "منظوری کی منتظر:")}</strong>{" "}
+                  <strong><UiIcon name="info" /> {t("Awaiting Approval:", "منظوری کی منتظر:")}</strong>{" "}
                   {t(
                     "This supply requisition is under review by central pharmacy administration. Quantities are frozen until approved (approval.resolved).",
                     "یہ درخواست مرکزی فارمیسی ایڈمنسٹریشن کی زیرِ جائزہ ہے۔ منظوری تک تعداد منجمد رہے گی۔"
@@ -1035,7 +1029,7 @@ export function WardIndent({
               )}
 
               <h6 className="fw-bold mb-2">{t("Requisition Items & Approvals:", "طلب کردہ ادویات اور منظور شدہ مقدار:")}</h6>
-              <div className="table-responsive">
+              <div className="table-wrap ward-data-table" role="region" aria-label={t("Tracked requisition", "درخواست کی تفصیل")} tabIndex={0}>
                 <table className="table table-bordered align-middle">
                   <thead className="table-light">
                     <tr>

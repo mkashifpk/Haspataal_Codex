@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type {
@@ -616,7 +617,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
           alignItems: "center",
           flexWrap: "wrap",
           gap: "12px",
-          borderBottom: "1px solid var(--border-color, #e0e0e0)",
+          borderBottom: "1px solid var(--line)",
           paddingBottom: "12px"
         }}
       >
@@ -624,7 +625,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
           <h1 style={{ margin: "0 0 4px 0", fontSize: "1.4rem" }}>
             {isUrdu ? "معاون عملے کا ڈیوٹی روسٹر اور رول کال" : "Support-Staff Duty Roster & Roll Call"}
           </h1>
-          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--text-muted, #666)" }}>
+          <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
             {isUrdu
               ? "صفائی کارکن، سیکیورٹی گارڈز اور گیٹ اسٹاف کے لیے ہفتہ وار شفٹ پلاننگ اور بغیر کارڈ حاضری"
               : "Plan duties by shift for sweepers, janitors, and guards onto zones, wards, and gates."}
@@ -655,24 +656,25 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
             data-help="support_roster.btn_f1_help"
             style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}
           >
-            <span>ℹ️</span>
+            <span><UiIcon name="info" /></span>
             <span>{isUrdu ? "رہنمائی (F1)" : "Help (F1)"}</span>
           </button>
         </div>
       </div>
 
       {/* Navigation Tabs */}
-      <div style={{ display: "flex", gap: "4px", borderBottom: "2px solid var(--border-color, #e0e0e0)" }}>
+      <div style={{ display: "flex", gap: "4px", borderBottom: "2px solid var(--line)" }}>
         <button
           type="button"
           className={`tab-btn ${activeTab === "planner" ? "active" : ""}`}
+          aria-pressed={activeTab === "planner"}
           onClick={() => setActiveTab("planner")}
           data-help="support_roster.tab_planner"
           style={{
             padding: "8px 16px",
             border: "none",
-            borderBottom: activeTab === "planner" ? "3px solid var(--primary-color, #0056b3)" : "none",
-            backgroundColor: activeTab === "planner" ? "var(--bg-active, #eef4fc)" : "transparent",
+            borderBottom: activeTab === "planner" ? "3px solid var(--accent)" : "none",
+            backgroundColor: activeTab === "planner" ? "var(--info-surface)" : "transparent",
             fontWeight: activeTab === "planner" ? 600 : 400,
             cursor: "pointer"
           }}
@@ -683,13 +685,14 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
         <button
           type="button"
           className={`tab-btn ${activeTab === "roll_call" ? "active" : ""}`}
+          aria-pressed={activeTab === "roll_call"}
           onClick={() => setActiveTab("roll_call")}
           data-help="support_roster.tab_roll_call"
           style={{
             padding: "8px 16px",
             border: "none",
-            borderBottom: activeTab === "roll_call" ? "3px solid var(--primary-color, #0056b3)" : "none",
-            backgroundColor: activeTab === "roll_call" ? "var(--bg-active, #eef4fc)" : "transparent",
+            borderBottom: activeTab === "roll_call" ? "3px solid var(--accent)" : "none",
+            backgroundColor: activeTab === "roll_call" ? "var(--info-surface)" : "transparent",
             fontWeight: activeTab === "roll_call" ? 600 : 400,
             cursor: "pointer"
           }}
@@ -700,13 +703,14 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
         <button
           type="button"
           className={`tab-btn ${activeTab === "swaps" ? "active" : ""}`}
+          aria-pressed={activeTab === "swaps"}
           onClick={() => setActiveTab("swaps")}
           data-help="support_roster.tab_swaps"
           style={{
             padding: "8px 16px",
             border: "none",
-            borderBottom: activeTab === "swaps" ? "3px solid var(--primary-color, #0056b3)" : "none",
-            backgroundColor: activeTab === "swaps" ? "var(--bg-active, #eef4fc)" : "transparent",
+            borderBottom: activeTab === "swaps" ? "3px solid var(--accent)" : "none",
+            backgroundColor: activeTab === "swaps" ? "var(--info-surface)" : "transparent",
             fontWeight: activeTab === "swaps" ? 600 : 400,
             cursor: "pointer"
           }}
@@ -717,13 +721,14 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
         <button
           type="button"
           className={`tab-btn ${activeTab === "week_check" ? "active" : ""}`}
+          aria-pressed={activeTab === "week_check"}
           onClick={() => setActiveTab("week_check")}
           data-help="support_roster.tab_week_check"
           style={{
             padding: "8px 16px",
             border: "none",
-            borderBottom: activeTab === "week_check" ? "3px solid var(--primary-color, #0056b3)" : "none",
-            backgroundColor: activeTab === "week_check" ? "var(--bg-active, #eef4fc)" : "transparent",
+            borderBottom: activeTab === "week_check" ? "3px solid var(--accent)" : "none",
+            backgroundColor: activeTab === "week_check" ? "var(--info-surface)" : "transparent",
             fontWeight: activeTab === "week_check" ? 600 : 400,
             cursor: "pointer"
           }}
@@ -797,7 +802,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
               flexWrap: "wrap",
               gap: "8px",
               padding: "10px",
-              backgroundColor: "var(--bg-card, #f8f9fa)",
+              backgroundColor: "var(--soft)",
               borderRadius: "6px"
             }}
           >
@@ -808,7 +813,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={() => changeWeek(-1)}
                 data-help="support_roster.btn_prev_week"
               >
-                ◀ {isUrdu ? "پچھلا ہفتہ" : "Prev Week"}
+                <UiIcon name="arrowLeft" /> {isUrdu ? "پچھلا ہفتہ" : "Prev Week"}
               </button>
               <button
                 type="button"
@@ -824,7 +829,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={() => changeWeek(1)}
                 data-help="support_roster.btn_next_week"
               >
-                {isUrdu ? "اگلا ہفتہ" : "Next Week"} ▶
+                {isUrdu ? "اگلا ہفتہ" : "Next Week"} <UiIcon name="play" />
               </button>
               <span style={{ fontWeight: 600, margin: "0 8px" }}>
                 {weekDays[0]?.date} — {weekDays[6]?.date}
@@ -861,7 +866,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                   setShowAssignModal(true);
                 }}
                 data-help="support_roster.btn_open_assign_modal"
-                style={{ backgroundColor: "var(--primary-color, #0056b3)", color: "#fff", border: "none", padding: "6px 12px", borderRadius: "4px", cursor: "pointer" }}
+                style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)", border: "none", padding: "6px 12px", borderRadius: "4px", cursor: "pointer" }}
               >
                 + {isUrdu ? "ڈیوٹی لگائیں" : "Assign Duty"}
               </button>
@@ -872,7 +877,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={() => setShowCopyModal(true)}
                 data-help="support_roster.btn_open_copy_modal"
               >
-                📋 {isUrdu ? "پچھلا ہفتہ دہرائیں" : "Duplicate Week"}
+                <UiIcon name="clipboard" /> {isUrdu ? "پچھلا ہفتہ دہرائیں" : "Duplicate Week"}
               </button>
 
               {/* Printable Schedule Button (Rule rule:28262cb3f6) */}
@@ -883,16 +888,16 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 data-help="support_roster.btn_print_weekly_sheet"
                 title={isUrdu ? "معاون عملے کے لیے ہفتہ وار شیٹ پرنٹ کریں" : "Print weekly duty job aid for support staff"}
               >
-                🖨️ {isUrdu ? "ہفتہ وار روسٹر پرنٹ کریں" : "Print Weekly Duty Sheet"}
+                <UiIcon name="printer" /> {isUrdu ? "ہفتہ وار روسٹر پرنٹ کریں" : "Print Weekly Duty Sheet"}
               </button>
             </div>
           </div>
 
           {/* Grid View */}
-          <div style={{ overflowX: "auto", border: "1px solid var(--border-color, #e0e0e0)", borderRadius: "6px" }}>
+          <div style={{ overflowX: "auto", border: "1px solid var(--line)", borderRadius: "6px" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: "900px" }}>
               <thead>
-                <tr style={{ backgroundColor: "var(--bg-header, #f1f3f5)", borderBottom: "2px solid #ccc" }}>
+                <tr style={{ backgroundColor: "var(--soft)", borderBottom: "2px solid #ccc" }}>
                   <th style={{ padding: "8px", textAlign: isUrdu ? "right" : "left", width: "160px" }}>
                     {isUrdu ? "شفٹ پیٹرن" : "Shift Pattern"}
                   </th>
@@ -912,7 +917,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                         <div style={{ fontSize: "0.75rem", color: "#666" }}>{day.date}</div>
                         {holiday && (
                           <div style={{ fontSize: "0.7rem", color: "#0066cc", fontWeight: 600 }}>
-                            🎉 {holiday.name}
+                            <UiIcon name="spark" /> {holiday.name}
                           </div>
                         )}
                         {day.isSunday && (
@@ -973,16 +978,16 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                                 >
                                   <div style={{ fontWeight: 600 }}>{duty.full_name}</div>
                                   <div style={{ fontSize: "0.7rem", color: "#555" }}>
-                                    📍 {duty.zone_label || duty.ward_name || duty.duty_area}
+                                    <UiIcon name="location" /> {duty.zone_label || duty.ward_name || duty.duty_area}
                                   </div>
                                   {duty.is_on_call && (
                                     <span style={{ fontSize: "0.65rem", color: "#856404", fontWeight: 600 }}>
-                                      ☎ {isUrdu ? "آن کال" : "On-Call"}
+                                      <UiIcon name="phone" /> {isUrdu ? "آن کال" : "On-Call"}
                                     </span>
                                   )}
                                   {duty.swap_id && (
                                     <span style={{ fontSize: "0.65rem", color: "#004085" }}>
-                                      🔄 {isUrdu ? "تبادلہ شدہ" : "Swapped"}
+                                      <UiIcon name="refresh" /> {isUrdu ? "تبادلہ شدہ" : "Swapped"}
                                     </span>
                                   )}
                                 </div>
@@ -1067,7 +1072,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
               flexWrap: "wrap",
               gap: "8px",
               padding: "10px",
-              backgroundColor: "var(--bg-card, #f8f9fa)",
+              backgroundColor: "var(--soft)",
               borderRadius: "6px"
             }}
           >
@@ -1117,15 +1122,15 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 disabled={actionLoading || selectedRollCallEmpIds.length === 0}
                 data-help="support_roster.btn_submit_roll_call"
                 style={{
-                  backgroundColor: "var(--primary-color, #0056b3)",
-                  color: "#fff",
+                  backgroundColor: "var(--accent)",
+                  color: "var(--accent-text)",
                   border: "none",
                   padding: "6px 14px",
                   borderRadius: "4px",
                   cursor: selectedRollCallEmpIds.length > 0 ? "pointer" : "not-allowed"
                 }}
               >
-                ✓ {isUrdu ? `حاضری درج کریں (${selectedRollCallEmpIds.length})` : `Mark Present (${selectedRollCallEmpIds.length})`}
+                <UiIcon name="check" /> {isUrdu ? `حاضری درج کریں (${selectedRollCallEmpIds.length})` : `Mark Present (${selectedRollCallEmpIds.length})`}
               </button>
 
               <button
@@ -1135,7 +1140,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 data-help="support_roster.btn_print_roll_call_sheet"
                 title={isUrdu ? "کاغذ پر حاضری کے لیے پرنٹ کریں" : "Print physical attendance roll call sheet"}
               >
-                🖨️ {isUrdu ? "رول کال شیٹ پرنٹ کریں" : "Print Sheet"}
+                <UiIcon name="printer" /> {isUrdu ? "رول کال شیٹ پرنٹ کریں" : "Print Sheet"}
               </button>
             </div>
           </div>
@@ -1245,7 +1250,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                               fontWeight: 500
                             }}
                           >
-                            📍 {entry.zone_label || entry.ward_name || entry.department_name || entry.duty_area}
+                            <UiIcon name="location" /> {entry.zone_label || entry.ward_name || entry.department_name || entry.duty_area}
                           </span>
                         </td>
                         <td style={{ padding: "8px", textAlign: "center" }}>
@@ -1260,7 +1265,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                                 fontWeight: 600
                               }}
                             >
-                              ✓ {isUrdu ? "حاضر" : "Arrived"} ({entry.first_source || "RollCall"})
+                              <UiIcon name="check" /> {isUrdu ? "حاضر" : "Arrived"} ({entry.first_source || "RollCall"})
                               <div style={{ fontSize: "0.65rem", fontWeight: 400 }}>{entry.first_in?.slice(11, 16)}</div>
                             </span>
                           ) : (
@@ -1274,7 +1279,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                                 fontWeight: 600
                               }}
                             >
-                              ⏳ {isUrdu ? "غیر حاضر / منتظر" : "Pending Arrival"}
+                              <UiIcon name="clock" /> {isUrdu ? "غیر حاضر / منتظر" : "Pending Arrival"}
                             </span>
                           )}
                         </td>
@@ -1321,7 +1326,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
               flexWrap: "wrap",
               gap: "8px",
               padding: "10px",
-              backgroundColor: "var(--bg-card, #f8f9fa)",
+              backgroundColor: "var(--soft)",
               borderRadius: "6px"
             }}
           >
@@ -1347,7 +1352,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 className="btn btn-sm btn-primary"
                 onClick={() => setShowRecordSwapModal(true)}
                 data-help="support_roster.btn_open_record_swap"
-                style={{ backgroundColor: "var(--primary-color, #0056b3)", color: "#fff", border: "none", padding: "6px 12px", borderRadius: "4px", cursor: "pointer" }}
+                style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)", border: "none", padding: "6px 12px", borderRadius: "4px", cursor: "pointer" }}
               >
                 + {isUrdu ? "زبانی تبادلہ درج کریں" : "Record Verbal Swap"}
               </button>
@@ -1387,14 +1392,14 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                         <td style={{ padding: "8px" }}>
                           <div style={{ fontWeight: 600 }}>{swap.requester_name}</div>
                           <div style={{ fontSize: "0.75rem", color: "#666" }}>
-                            📅 {swap.duty?.roster_date} ({swap.duty?.shift_name})
+                            <UiIcon name="calendar" /> {swap.duty?.roster_date} ({swap.duty?.shift_name})
                           </div>
                         </td>
                         <td style={{ padding: "8px" }}>
                           <div style={{ fontWeight: 600 }}>{swap.covering_name}</div>
                           <div style={{ fontSize: "0.75rem", color: "#666" }}>
                             {swap.return_duty ? (
-                              <span>📅 {swap.return_duty.roster_date} ({swap.return_duty.shift_name})</span>
+                              <span><UiIcon name="calendar" /> {swap.return_duty.roster_date} ({swap.return_duty.shift_name})</span>
                             ) : (
                               <span style={{ color: "#888" }}>Cover Only (No return shift)</span>
                             )}
@@ -1434,7 +1439,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                                 data-help="support_roster.btn_approve_swap"
                                 style={{
                                   backgroundColor: canApprove ? "#28a745" : "#ccc",
-                                  color: "#fff",
+                                  color: "var(--accent-text)",
                                   border: "none",
                                   padding: "3px 8px",
                                   borderRadius: "4px",
@@ -1452,7 +1457,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                                 data-help="support_roster.btn_open_reject_swap"
                                 style={{
                                   backgroundColor: "#dc3545",
-                                  color: "#fff",
+                                  color: "var(--accent-text)",
                                   border: "none",
                                   padding: "3px 8px",
                                   borderRadius: "4px",
@@ -1501,7 +1506,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
               <span style={{ fontSize: "0.85rem", color: "#666" }}>
                 {isUrdu ? "ہفتے کی کل ڈیوٹیاں" : "Total Week Duties"}
               </span>
-              <span style={{ fontSize: "1.6rem", fontWeight: 700, color: "var(--primary-color, #0056b3)" }}>
+              <span style={{ fontSize: "1.6rem", fontWeight: 700, color: "var(--accent)" }}>
                 {entries.length}
               </span>
             </div>
@@ -1518,7 +1523,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
               }}
             >
               <span style={{ fontSize: "0.85rem", color: "#856404", fontWeight: 600 }}>
-                ⚠️ {isUrdu ? "بغیر آرام والے ملازمین (اضافی الاؤنس)" : "No Rest Day Alert (Extra Duty)"}
+                <UiIcon name="alert" /> {isUrdu ? "بغیر آرام والے ملازمین (اضافی الاؤنس)" : "No Rest Day Alert (Extra Duty)"}
               </span>
               <span style={{ fontSize: "1.6rem", fontWeight: 700, color: "#856404" }}>
                 {weekSummary?.staff.filter(s => s.status === "NoRestDay").length || 0}
@@ -1590,7 +1595,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                               fontWeight: 600
                             }}
                           >
-                            ⚠️ NoRestDay ({item.extra_duty_days || 1} {isUrdu ? "دن اوور ٹائم" : "day OT"})
+                            <UiIcon name="alert" /> NoRestDay ({item.extra_duty_days || 1} {isUrdu ? "دن اوور ٹائم" : "day OT"})
                           </span>
                         ) : item.status === "NotRostered" ? (
                           <span
@@ -1615,7 +1620,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                               fontWeight: 600
                             }}
                           >
-                            ✓ {isUrdu ? "قواعد کے مطابق" : "Compliant"}
+                            <UiIcon name="check" /> {isUrdu ? "قواعد کے مطابق" : "Compliant"}
                           </span>
                         )}
                       </td>
@@ -1842,7 +1847,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={handleAssignDuty}
                 disabled={actionLoading}
                 data-help="support_roster.btn_confirm_assign_duty"
-                style={{ backgroundColor: "var(--primary-color, #0056b3)", color: "#fff", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: "pointer" }}
+                style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: "pointer" }}
               >
                 {actionLoading ? (isUrdu ? "محفوظ ہو رہا ہے..." : "Saving...") : (isUrdu ? "ڈیوٹی محفوظ کریں" : "Save Duty")}
               </button>
@@ -1956,7 +1961,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={handleUpdateDuty}
                 disabled={actionLoading}
                 data-help="support_roster.btn_save_duty_edit"
-                style={{ backgroundColor: "#28a745", color: "#fff", border: "none", padding: "6px 14px", borderRadius: "4px", cursor: "pointer" }}
+                style={{ backgroundColor: "#28a745", color: "var(--accent-text)", border: "none", padding: "6px 14px", borderRadius: "4px", cursor: "pointer" }}
               >
                 {isUrdu ? "ترمیم محفوظ کریں" : "Update Duty"}
               </button>
@@ -1983,7 +1988,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 data-help="support_roster.btn_confirm_cancel_duty"
                 style={{
                   backgroundColor: "#dc3545",
-                  color: "#fff",
+                  color: "var(--accent-text)",
                   border: "none",
                   padding: "6px 12px",
                   borderRadius: "4px",
@@ -2098,7 +2103,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 <strong>{isUrdu ? "نقل کا نتیجہ:" : "Copy Result:"}</strong> {lastCopyResult.copied} {isUrdu ? "ڈیوٹیاں نقل ہوئیں" : "duties copied"}
                 {lastCopyResult.skipped.length > 0 && (
                   <div style={{ color: "#856404", marginTop: "4px" }}>
-                    ⚠️ {lastCopyResult.skipped.length} {isUrdu ? "ڈیوٹیاں تنازع کی وجہ سے چھوڑی گئیں" : "duties skipped due to conflicts"}
+                    <UiIcon name="alert" /> {lastCopyResult.skipped.length} {isUrdu ? "ڈیوٹیاں تنازع کی وجہ سے چھوڑی گئیں" : "duties skipped due to conflicts"}
                   </div>
                 )}
               </div>
@@ -2122,7 +2127,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={handleCopyPeriod}
                 disabled={actionLoading || !copyTargetWeek}
                 data-help="support_roster.btn_confirm_copy_period"
-                style={{ backgroundColor: "var(--primary-color, #0056b3)", color: "#fff", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: copyTargetWeek ? "pointer" : "not-allowed" }}
+                style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: copyTargetWeek ? "pointer" : "not-allowed" }}
               >
                 {actionLoading ? (isUrdu ? "نقل ہو رہا ہے..." : "Copying...") : (isUrdu ? "ہفتہ نقل کریں" : "Duplicate Week")}
               </button>
@@ -2295,7 +2300,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={handleRecordVerbalSwap}
                 disabled={actionLoading || !swapProposerDutyId || !swapReceiverDutyId}
                 data-help="support_roster.btn_confirm_record_swap"
-                style={{ backgroundColor: "var(--primary-color, #0056b3)", color: "#fff", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: "pointer" }}
+                style={{ backgroundColor: "var(--accent)", color: "var(--accent-text)", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: "pointer" }}
               >
                 {actionLoading ? (isUrdu ? "درج ہو رہا ہے..." : "Recording...") : (isUrdu ? "تبادلہ درج کریں" : "Record Swap")}
               </button>
@@ -2372,7 +2377,7 @@ export const SupportRoster: React.FC<SupportRosterProps> = ({
                 onClick={handleRejectSwap}
                 disabled={actionLoading || rejectReasonInput.trim().length < 3}
                 data-help="support_roster.btn_confirm_reject_swap"
-                style={{ backgroundColor: "#dc3545", color: "#fff", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: rejectReasonInput.trim().length >= 3 ? "pointer" : "not-allowed" }}
+                style={{ backgroundColor: "#dc3545", color: "var(--accent-text)", border: "none", padding: "8px 16px", borderRadius: "4px", cursor: rejectReasonInput.trim().length >= 3 ? "pointer" : "not-allowed" }}
               >
                 {isUrdu ? "مسترد کریں" : "Confirm Reject"}
               </button>

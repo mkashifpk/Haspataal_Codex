@@ -1,3 +1,5 @@
+import type { EstablishmentOut } from "./generated/workspace_picker";
+
 /**
  * Domain policy and business rules for Super Admin IT Console (Screen 144, workspace: super_admin).
  * Statutory Rules:
@@ -32,11 +34,10 @@ export interface ItConsoleCapabilityView {
   noticeUr?: string;
 }
 
-export function getItConsoleCapabilityView(establishment?: any): ItConsoleCapabilityView {
-  const screens: string[] = establishment?.views?.screens || [];
-  const hasConsole = screens.length === 0 || screens.includes("it_console");
+export function getItConsoleCapabilityView(establishment?: Pick<EstablishmentOut, "views">): ItConsoleCapabilityView {
+  const view = establishment?.views?.screens.find(screen => screen.screen_id === "it_console")?.view;
 
-  if (!hasConsole) {
+  if (view === "hidden") {
     return {
       mode: "hidden",
       canManageUsers: false,
@@ -49,11 +50,7 @@ export function getItConsoleCapabilityView(establishment?: any): ItConsoleCapabi
     };
   }
 
-  const isRecordsOnly = Boolean(establishment?.views?.records_only);
-  const isOpenWorkOnly = Boolean(establishment?.views?.open_work_only);
-  const isSetupOnly = Boolean(establishment?.views?.setup_only);
-
-  if (isRecordsOnly) {
+  if (view === "records") {
     return {
       mode: "records",
       canManageUsers: false,
@@ -66,7 +63,7 @@ export function getItConsoleCapabilityView(establishment?: any): ItConsoleCapabi
     };
   }
 
-  if (isOpenWorkOnly) {
+  if (view === "open_work") {
     return {
       mode: "open_work",
       canManageUsers: true,
@@ -79,7 +76,7 @@ export function getItConsoleCapabilityView(establishment?: any): ItConsoleCapabi
     };
   }
 
-  if (isSetupOnly) {
+  if (view === "setup") {
     return {
       mode: "setup",
       canManageUsers: true,

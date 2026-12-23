@@ -1,3 +1,5 @@
+import { UiIcon } from "../UiIcon";
+import { bilingual as t } from "../i18n";
 /**
  * Screen 141: owner_dashboard
  * "Owner dashboard"
@@ -284,8 +286,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
   if (capabilityView === "hidden") {
     return (
       <div className="p-6 text-center text-gray-500 bg-white rounded-lg border shadow-sm">
-        <p className="font-semibold text-base">Screen is currently disabled under establishment settings.</p>
-        <p className="text-sm mt-1">مالک ڈیش بورڈ ہسپتال کی ترتیبات میں غیر فعال ہے۔</p>
+        <p className="font-semibold text-base">{t("Screen is currently disabled under establishment settings.", "ہسپتال کی ترتیبات میں یہ صفحہ غیر فعال ہے۔")}</p>
       </div>
     );
   }
@@ -297,17 +298,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
-              Owner Dashboard
+              {t("Owner Dashboard", "مالک کا ڈیش بورڈ")}
             </h1>
-            <span className="text-xs bg-indigo-100 text-indigo-800 font-semibold px-2 py-0.5 rounded">
-              مالک ڈیش بورڈ
-            </span>
             <span className="text-xs bg-gray-100 text-gray-700 font-medium px-2 py-0.5 rounded">
-              Workspace: Owner / Hospital Admin
+              {t("Workspace: Owner / Hospital Admin", "مالک اور ہسپتال انتظامیہ")}
             </span>
           </div>
           <p className="text-xs sm:text-sm text-gray-600 mt-1">
-            Live P&L flash, revenue trends, and visited vs examined patient conversion metrics.
+            {t("Live P&L flash, revenue trends, and visited vs examined patient conversion metrics.", "نفع و نقصان، آمدنی کا رجحان اور معائنہ کروانے والے مریضوں کا تناسب دیکھیں۔")}
           </p>
         </div>
 
@@ -315,10 +313,10 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="flex items-center gap-3">
           <div className="text-right">
             <span className="text-xs text-gray-500 block">
-              Auto-refresh: <strong className="text-gray-700">{secondsUntilRefresh}s</strong>
+              {t("Auto-refresh:", "خودکار تازہ کاری")} <strong className="text-gray-700">{secondsUntilRefresh}s</strong>
             </span>
             <span className="text-[11px] text-gray-400 block">
-              Updated: {lastRefreshedAt.toLocaleTimeString()}
+              {t("Updated:", "آخری تازہ کاری")} {lastRefreshedAt.toLocaleTimeString()}
             </span>
           </div>
           <button
@@ -331,11 +329,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             data-help="owner_dashboard.btn_refresh"
           >
             {loading ? (
-              <span>Refreshing...</span>
+              <span>{t("Refreshing...", "تازہ کاری جاری ہے…")}</span>
             ) : (
               <>
-                <span>🔄</span>
-                <span>Refresh Now | تازہ دم</span>
+                <span><UiIcon name="refresh" /></span>
+                <span>{t("Refresh Now", "تازہ دم")}</span>
               </>
             )}
           </button>
@@ -345,9 +343,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {/* Capability View Alert Banner */}
       {capabilityView === "open_work" && (
         <div className="p-3 bg-amber-50 border border-amber-200 text-amber-900 rounded text-xs flex items-center gap-2">
-          <span className="text-base">⚠️</span>
+          <span className="text-base"><UiIcon name="alert" /></span>
           <div>
-            <strong>Restricted Mode:</strong> Hospital administrative services in restricted mode; reviewing live financial records without new operations.
+            <strong>{t("Restricted Mode:", "محدود رسائی")}</strong> {t("Hospital administrative services in restricted mode; reviewing live financial records without new operations.", "اس حالت میں صرف موجودہ مالی ریکارڈ دیکھ سکتے ہیں۔")}
           </div>
         </div>
       )}
@@ -356,18 +354,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       {errorMessage && (
         <div className="p-3 bg-red-50 border border-red-200 text-red-800 rounded text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span>❌</span>
+            <span><UiIcon name="close" /></span>
             <div>
-              <p className="font-semibold">{errorMessage.en}</p>
-              <p className="text-red-700 mt-0.5">{errorMessage.ur}</p>
+              <p className="font-semibold">{t(errorMessage.en, errorMessage.ur)}</p>
             </div>
           </div>
-          <span
+          <span aria-label={t("Close", "بند کریں")}
             role="button"
             onClick={() => setErrorMessage(null)}
             className="text-red-600 hover:text-red-800 font-bold px-2 py-1 cursor-pointer"
           >
-            ✕
+            <UiIcon name="close" />
           </span>
         </div>
       )}
@@ -376,7 +373,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
       <div className="bg-gray-50 p-3 rounded-lg border flex flex-col md:flex-row items-center justify-between gap-3 text-xs">
         {/* Quick Presets */}
         <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
-          <span className="font-semibold text-gray-700 mr-1">Period:</span>
+          <span className="font-semibold text-gray-700 mr-1">{t("Period:", "مدت")}</span>
           <button
             onClick={() => handleSetPreset("today")}
             className={`px-2.5 py-1 rounded border transition-colors ${
@@ -386,35 +383,35 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             }`}
             data-help="owner_dashboard.btn_filter_today"
           >
-            Today | آج
+            {t("Today", "آج")}
           </button>
           <button
             onClick={() => handleSetPreset("yesterday")}
             className="px-2.5 py-1 rounded border bg-white text-gray-700 hover:bg-gray-100 transition-colors"
             data-help="owner_dashboard.btn_filter_yesterday"
           >
-            Yesterday | کل
+            {t("Yesterday", "کل")}
           </button>
           <button
             onClick={() => handleSetPreset("week")}
             className="px-2.5 py-1 rounded border bg-white text-gray-700 hover:bg-gray-100 transition-colors"
             data-help="owner_dashboard.btn_filter_week"
           >
-            Last 7 Days | پچھلے 7 دن
+            {t("Last 7 Days", "پچھلے 7 دن")}
           </button>
           <button
             onClick={() => handleSetPreset("month")}
             className="px-2.5 py-1 rounded border bg-white text-gray-700 hover:bg-gray-100 transition-colors"
             data-help="owner_dashboard.btn_filter_month"
           >
-            This Month | رواں ماہ
+            {t("This Month", "رواں ماہ")}
           </button>
         </div>
 
         {/* Custom Date Range Inputs */}
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <div className="flex items-center gap-1">
-            <span className="text-gray-600">From:</span>
+            <span className="text-gray-600">{t("From:", "ابتدائی تاریخ")}</span>
             <input
               type="date"
               value={dateFrom}
@@ -424,7 +421,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             />
           </div>
           <div className="flex items-center gap-1">
-            <span className="text-gray-600">To:</span>
+            <span className="text-gray-600">{t("To:", "آخری تاریخ")}</span>
             <input
               type="date"
               value={dateTo}
@@ -438,7 +435,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             className="px-3 py-1 bg-gray-800 hover:bg-gray-900 text-white rounded font-medium transition-colors"
             data-help="owner_dashboard.btn_apply_dates"
           >
-            Apply | لاگو کریں
+            {t("Apply", "لاگو کریں")}
           </button>
         </div>
       </div>
@@ -454,8 +451,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           }`}
           data-help="owner_dashboard.tab_pnl_flash"
         >
-          <span>📊</span>
-          <span>P&L Flash & Income Streams | پی اینڈ ایل فلیش</span>
+          <span><UiIcon name="chart" /></span>
+          <span>{t("P&L Flash & Income Streams", "پی اینڈ ایل فلیش")}</span>
         </button>
 
         <button
@@ -467,8 +464,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           }`}
           data-help="owner_dashboard.tab_pnl_trend"
         >
-          <span>📈</span>
-          <span>Revenue Trend (Max 92 Days) | آمدنی کا رجحان</span>
+          <span><UiIcon name="chartUp" /></span>
+          <span>{t("Revenue Trend (Max 92 Days)", "آمدنی کا رجحان")}</span>
         </button>
 
         <button
@@ -480,8 +477,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           }`}
           data-help="owner_dashboard.tab_patient_volume"
         >
-          <span>👥</span>
-          <span>Visited vs Examined (OPD / IPD) | مریضوں کا حجم</span>
+          <span><UiIcon name="users" /></span>
+          <span>{t("Visited vs Examined (OPD / IPD)", "مریضوں کا حجم")}</span>
         </button>
 
         <button
@@ -493,8 +490,8 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           }`}
           data-help="owner_dashboard.tab_trial_balance"
         >
-          <span>⚖️</span>
-          <span>GL Trial Balance | کھاتہ ٹرائل بیلنس</span>
+          <span><UiIcon name="clipboard" /></span>
+          <span>{t("GL Trial Balance", "کھاتہ ٹرائل بیلنس")}</span>
         </button>
       </div>
 
@@ -507,30 +504,30 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 {/* Gross Income */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Gross Income | مجموعی آمدنی</span>
+                  <span className="text-gray-500 font-medium block">{t("Gross Income", "مجموعی آمدنی")}</span>
                   <span className="text-lg font-bold text-gray-900 mt-1 block">
                     {formatPkr(flashData.gross_income)}
                   </span>
-                  <span className="text-[11px] text-gray-400">Total billings before contra</span>
+                  <span className="text-[11px] text-gray-400">{t("Total billings before contra", "کٹوتیوں سے پہلے کل بل")}</span>
                 </div>
 
                 {/* Net Income */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Net Income | خالص آمدنی</span>
+                  <span className="text-gray-500 font-medium block">{t("Net Income", "خالص آمدنی")}</span>
                   <span className="text-lg font-bold text-indigo-600 mt-1 block">
                     {formatPkr(flashData.net_income)}
                   </span>
-                  <span className="text-[11px] text-gray-400">After discounts & refunds</span>
+                  <span className="text-[11px] text-gray-400">{t("After discounts & refunds", "رعایت اور رقم کی واپسی کے بعد")}</span>
                 </div>
 
                 {/* Total Expenses */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Total Expenses | کل اخراجات</span>
+                  <span className="text-gray-500 font-medium block">{t("Total Expenses", "کل اخراجات")}</span>
                   <span className="text-lg font-bold text-red-600 mt-1 block">
                     {formatPkr(flashData.total_expenses)}
                   </span>
                   <span className="text-[11px] text-gray-400">
-                    Includes run-rate {formatPkr(flashData.payroll_run_rate)}
+                    {t("Includes run-rate", "یومیہ تخمینہ بھی شامل ہے")} {formatPkr(flashData.payroll_run_rate)}
                   </span>
                 </div>
 
@@ -538,53 +535,53 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 <div className={`p-3 border rounded-lg shadow-sm ${
                   flashData.net_profit >= 0 ? "bg-emerald-50/50 border-emerald-200" : "bg-rose-50/50 border-rose-200"
                 }`}>
-                  <span className="text-gray-500 font-medium block">Net Profit / Loss | نفع / نقصان</span>
+                  <span className="text-gray-500 font-medium block">{t("Net Profit / Loss", "نفع / نقصان")}</span>
                   <span className={`text-lg font-bold mt-1 block ${
                     flashData.net_profit >= 0 ? "text-emerald-700" : "text-rose-700"
                   }`}>
                     {formatPkr(flashData.net_profit)}
                   </span>
                   <span className="text-[11px] text-gray-500">
-                    Margin: {pnlSummary?.profitMarginPct || 0}%
+                    {t("Margin:", "شرح نفع")} {pnlSummary?.profitMarginPct || 0}%
                   </span>
                 </div>
 
                 {/* Cash Collected */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Cash Flow Collected | وصول شدہ کیش</span>
+                  <span className="text-gray-500 font-medium block">{t("Cash Flow Collected", "وصول شدہ کیش")}</span>
                   <span className="text-lg font-bold text-emerald-600 mt-1 block">
                     {formatPkr(flashData.cash?.cash_collected)}
                   </span>
                   <span className="text-[11px] text-gray-400">
-                    Gross: {formatPkr(flashData.cash?.collected)} | Refunds: {formatPkr(flashData.cash?.paid_back)}
+                    {t("Gross:", "مجموعی وصولی")} {formatPkr(flashData.cash?.collected)} {t(" | Refunds:", " · واپس کی گئی رقم")} {formatPkr(flashData.cash?.paid_back)}
                   </span>
                 </div>
 
                 {/* Receivables Outstanding */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Receivables | واجب الوصول</span>
+                  <span className="text-gray-500 font-medium block">{t("Receivables", "واجب الوصول")}</span>
                   <span className="text-lg font-bold text-amber-600 mt-1 block">
                     {formatPkr(flashData.receivables_outstanding)}
                   </span>
-                  <span className="text-[11px] text-gray-400">Corporate & panel uncollected</span>
+                  <span className="text-[11px] text-gray-400">{t("Corporate & panel uncollected", "اداروں اور پینل سے بقایا وصولی")}</span>
                 </div>
 
                 {/* Payables Open */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Payables Open | واجب الادا</span>
+                  <span className="text-gray-500 font-medium block">{t("Payables Open", "واجب الادا")}</span>
                   <span className="text-lg font-bold text-orange-600 mt-1 block">
                     {formatPkr(flashData.payables_open)}
                   </span>
-                  <span className="text-[11px] text-gray-400">Vendors & suppliers pending</span>
+                  <span className="text-[11px] text-gray-400">{t("Vendors & suppliers pending", "فراہم کنندگان کو بقایا ادائیگی")}</span>
                 </div>
 
                 {/* Daily Payroll Run Rate */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Daily Payroll Run-Rate | تنخواہوں کا تخمینہ</span>
+                  <span className="text-gray-500 font-medium block">{t("Daily Payroll Run-Rate", "تنخواہوں کا تخمینہ")}</span>
                   <span className="text-lg font-bold text-blue-600 mt-1 block">
                     {formatPkr(flashData.payroll_run_rate)}
                   </span>
-                  <span className="text-[11px] text-gray-400">Daily accrued salaries</span>
+                  <span className="text-[11px] text-gray-400">{t("Daily accrued salaries", "یومیہ جمع شدہ تنخواہیں")}</span>
                 </div>
               </div>
 
@@ -593,19 +590,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {/* Income Streams */}
                 <div className="bg-white border rounded-lg shadow-sm p-4">
                   <h3 className="font-bold text-sm text-gray-800 pb-2 border-b flex items-center justify-between">
-                    <span>Income Streams | آمدنی کے ذرائع</span>
+                    <span>{t("Income Streams", "آمدنی کے ذرائع")}</span>
                     <span className="text-xs text-indigo-600 font-medium">
-                      Net: {formatPkr(flashData.net_income)}
+                      {t("Net:", "خالص رقم")} {formatPkr(flashData.net_income)}
                     </span>
                   </h3>
                   <div className="mt-3 overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead className="bg-gray-50 text-gray-600 border-b">
                         <tr>
-                          <th className="py-2 px-3">Stream</th>
-                          <th className="py-2 px-3">Account</th>
-                          <th className="py-2 px-3 text-right">Amount</th>
-                          <th className="py-2 px-3 text-right">Share</th>
+                          <th className="py-2 px-3">{t("Stream", "آمدنی کا ذریعہ")}</th>
+                          <th className="py-2 px-3">{t("Account", "کھاتہ")}</th>
+                          <th className="py-2 px-3 text-right">{t("Amount", "رقم")}</th>
+                          <th className="py-2 px-3 text-right">{t("Share", "حصہ")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
@@ -626,14 +623,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         ) : (
                           <tr>
                             <td colSpan={4} className="py-4 text-center text-gray-400">
-                              No income entries recorded for this period.
+                              {t("No income entries recorded for this period.", "اس مدت میں کوئی آمدنی درج نہیں۔")}
                             </td>
                           </tr>
                         )}
                         {/* Contra Income Rows */}
                         {flashData.contra_income?.map((contra, idx) => (
                           <tr key={`contra-${idx}`} className="bg-rose-50/30 text-rose-800">
-                            <td className="py-2 px-3 font-medium">Less: {contra.stream} (Contra)</td>
+                            <td className="py-2 px-3 font-medium">{t("Less:", "منہا")} {contra.stream} {t("(Contra)", "(کٹوتی)")}</td>
                             <td className="py-2 px-3">{contra.account_code}</td>
                             <td className="py-2 px-3 text-right font-semibold">
                               {formatPkr(contra.amount)}
@@ -649,18 +646,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 {/* Operating Expenses & Overheads */}
                 <div className="bg-white border rounded-lg shadow-sm p-4">
                   <h3 className="font-bold text-sm text-gray-800 pb-2 border-b flex items-center justify-between">
-                    <span>Overheads & Operating Expenses | اخراجات</span>
+                    <span>{t("Overheads & Operating Expenses", "اخراجات")}</span>
                     <span className="text-xs text-red-600 font-medium">
-                      Total: {formatPkr(flashData.total_expenses)}
+                      {t("Total:", "کل")} {formatPkr(flashData.total_expenses)}
                     </span>
                   </h3>
                   <div className="mt-3 overflow-x-auto">
                     <table className="w-full text-xs text-left">
                       <thead className="bg-gray-50 text-gray-600 border-b">
                         <tr>
-                          <th className="py-2 px-3">Category</th>
-                          <th className="py-2 px-3">Account</th>
-                          <th className="py-2 px-3 text-right">Amount</th>
+                          <th className="py-2 px-3">{t("Category", "زمرہ")}</th>
+                          <th className="py-2 px-3">{t("Account", "کھاتہ")}</th>
+                          <th className="py-2 px-3 text-right">{t("Amount", "رقم")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100">
@@ -677,13 +674,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         ) : (
                           <tr>
                             <td colSpan={3} className="py-4 text-center text-gray-400">
-                              No overhead expense vouchers posted for this period.
+                              {t("No overhead expense vouchers posted for this period.", "اس مدت میں بالواسطہ اخراجات کی کوئی دستاویز درج نہیں۔")}
                             </td>
                           </tr>
                         )}
                         {/* Daily Payroll Run Rate entry */}
                         <tr className="bg-blue-50/30 text-blue-900 font-medium">
-                          <td className="py-2 px-3">Salaries & Payroll Daily Run-Rate</td>
+                          <td className="py-2 px-3">{t("Salaries & Payroll Daily Run-Rate", "تنخواہوں کا یومیہ تخمینہ")}</td>
                           <td className="py-2 px-3">5000</td>
                           <td className="py-2 px-3 text-right font-semibold">
                             {formatPkr(flashData.payroll_run_rate)}
@@ -697,7 +694,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </>
           ) : (
             <div className="p-8 text-center bg-white border rounded-lg text-gray-500">
-              {loading ? "Loading live P&L flash..." : "No financial ledger data found for this period."}
+              {loading ? t("Loading live P&L flash...", "نفع و نقصان کا خلاصہ لوڈ ہو رہا ہے…") : t("No financial ledger data found for this period.", "اس مدت کے لیے کھاتے میں کوئی ریکارڈ نہیں ملا۔")}
             </div>
           )}
         </div>
@@ -709,14 +706,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
           <div className="bg-white p-4 border rounded-lg shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
             <div>
               <h3 className="font-bold text-sm text-gray-800">
-                P&L Daily Net Income vs Expenses Trajectory
+                {t("P&L Daily Net Income vs Expenses Trajectory", "یومیہ خالص آمدنی اور اخراجات")}
               </h3>
               <p className="text-gray-500 text-xs mt-0.5">
-                Displays day-by-day operational margin (without periodic salary adjustments).
+                {t("Displays day-by-day operational margin (without periodic salary adjustments).", "روزانہ کے کام کا نفع دکھاتا ہے۔ وقفے وقفے سے ہونے والی تنخواہ کی ردوبدل شامل نہیں۔")}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-gray-700">Trend Horizon:</span>
+              <span className="font-semibold text-gray-700">{t("Trend Horizon:", "رجحان کی مدت")}</span>
               <select
                 value={trendDays}
                 onChange={(e) => {
@@ -726,12 +723,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                 className="px-2 py-1 border rounded bg-white text-gray-800 font-medium"
                 data-help="owner_dashboard.select_trend_days"
               >
-                <option value={7}>Last 7 Days (1 Week)</option>
-                <option value={14}>Last 14 Days (2 Weeks)</option>
-                <option value={30}>Last 30 Days (1 Month)</option>
-                <option value={60}>Last 60 Days (2 Months)</option>
-                <option value={90}>Last 90 Days (Quarter)</option>
-                <option value={92}>Max 92 Days</option>
+                <option value={7}>{t("Last 7 Days (1 Week)", "پچھلے 7 دن")}</option>
+                <option value={14}>{t("Last 14 Days (2 Weeks)", "پچھلے 14 دن")}</option>
+                <option value={30}>{t("Last 30 Days (1 Month)", "پچھلے 30 دن")}</option>
+                <option value={60}>{t("Last 60 Days (2 Months)", "پچھلے 60 دن")}</option>
+                <option value={90}>{t("Last 90 Days (Quarter)", "پچھلے 90 دن")}</option>
+                <option value={92}>{t("Max 92 Days", "زیادہ سے زیادہ 92 دن")}</option>
               </select>
             </div>
           </div>
@@ -742,11 +739,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <table className="w-full text-xs text-left">
                 <thead className="bg-gray-50 text-gray-600 border-b">
                   <tr>
-                    <th className="py-2.5 px-3">Date (Day)</th>
-                    <th className="py-2.5 px-3 text-right">Net Income</th>
-                    <th className="py-2.5 px-3 text-right">Operating Expenses</th>
-                    <th className="py-2.5 px-3 text-right">Operational Margin</th>
-                    <th className="py-2.5 px-3 text-center">Status</th>
+                    <th className="py-2.5 px-3">{t("Date (Day)", "تاریخ")}</th>
+                    <th className="py-2.5 px-3 text-right">{t("Net Income", "خالص آمدنی")}</th>
+                    <th className="py-2.5 px-3 text-right">{t("Operating Expenses", "عملی اخراجات")}</th>
+                    <th className="py-2.5 px-3 text-right">{t("Operational Margin", "عملی نفع یا خسارہ")}</th>
+                    <th className="py-2.5 px-3 text-center">{t("Status", "حالت")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -772,7 +769,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                             <span className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
                               isPositive ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
                             }`}>
-                              {isPositive ? "Surplus | منافع" : "Deficit | خسارہ"}
+                              {isPositive ? t("Surplus", "منافع") : t("Deficit", "خسارہ")}
                             </span>
                           </td>
                         </tr>
@@ -781,7 +778,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   ) : (
                     <tr>
                       <td colSpan={5} className="py-8 text-center text-gray-400">
-                        {loading ? "Loading revenue trend..." : "No daily trend entries found."}
+                        {loading ? t("Loading revenue trend...", "آمدنی کا رجحان لوڈ ہو رہا ہے…") : t("No daily trend entries found.", "یومیہ رجحان کا کوئی اندراج نہیں ملا۔")}
                       </td>
                     </tr>
                   )}
@@ -801,69 +798,69 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5 text-xs">
                 {/* Visited */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Visited (Sold)</span>
+                  <span className="text-gray-500 font-medium block">{t("Visited (Sold)", "ادا شدہ پرچیاں")}</span>
                   <span className="text-lg font-bold text-indigo-700 mt-1 block">
                     {volumeData.totals?.visited || 0}
                   </span>
-                  <span className="text-[10px] text-gray-400">Tickets settled</span>
+                  <span className="text-[10px] text-gray-400">{t("Tickets settled", "پرچی کی ادائیگی مکمل")}</span>
                 </div>
 
                 {/* Examined */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Examined</span>
+                  <span className="text-gray-500 font-medium block">{t("Examined", "معائنہ ہوا")}</span>
                   <span className="text-lg font-bold text-emerald-700 mt-1 block">
                     {volumeData.totals?.examined || 0}
                   </span>
                   <span className="text-[10px] text-emerald-600 font-semibold">
-                    {volumeMetrics?.examinationRatePct || 0}% seen
+                    {volumeMetrics?.examinationRatePct || 0}{t("% seen", "معائنہ کروانے والوں کا فیصد")}
                   </span>
                 </div>
 
                 {/* Attrition */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Attrition</span>
+                  <span className="text-gray-500 font-medium block">{t("Attrition", "بغیر معائنے کے چلے گئے")}</span>
                   <span className="text-lg font-bold text-rose-700 mt-1 block">
                     {volumeData.totals?.attrition || 0}
                   </span>
                   <span className="text-[10px] text-rose-600 font-semibold">
-                    {volumeMetrics?.attritionRatePct || 0}% left unseen
+                    {volumeMetrics?.attritionRatePct || 0}{t("% left unseen", "بغیر معائنے والوں کا فیصد")}
                   </span>
                 </div>
 
                 {/* Issued Unpaid */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Issued Unpaid</span>
+                  <span className="text-gray-500 font-medium block">{t("Issued Unpaid", "جاری شدہ غیر ادا شدہ")}</span>
                   <span className="text-lg font-bold text-amber-700 mt-1 block">
                     {volumeData.totals?.issued_unpaid || 0}
                   </span>
-                  <span className="text-[10px] text-gray-400">Unsettled counter tickets</span>
+                  <span className="text-[10px] text-gray-400">{t("Unsettled counter tickets", "کاؤنٹر کی غیر ادا شدہ پرچیاں")}</span>
                 </div>
 
                 {/* Expired */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Expired</span>
+                  <span className="text-gray-500 font-medium block">{t("Expired", "مدت ختم")}</span>
                   <span className="text-lg font-bold text-gray-700 mt-1 block">
                     {volumeData.totals?.expired || 0}
                   </span>
-                  <span className="text-[10px] text-gray-400">Timed out tickets</span>
+                  <span className="text-[10px] text-gray-400">{t("Timed out tickets", "پرچیاں جن کی مدت ختم ہوئی")}</span>
                 </div>
 
                 {/* Refunded */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Refunded</span>
+                  <span className="text-gray-500 font-medium block">{t("Refunded", "رقم واپس")}</span>
                   <span className="text-lg font-bold text-blue-700 mt-1 block">
                     {volumeData.totals?.refunded || 0}
                   </span>
-                  <span className="text-[10px] text-gray-400">Void / cash back</span>
+                  <span className="text-[10px] text-gray-400">{t("Void / cash back", "منسوخی یا رقم کی واپسی")}</span>
                 </div>
 
                 {/* Inpatient Admissions */}
                 <div className="p-3 bg-white border rounded-lg shadow-sm">
-                  <span className="text-gray-500 font-medium block">Admissions (IPD)</span>
+                  <span className="text-gray-500 font-medium block">{t("Admissions (IPD)", "ان ڈور داخلے")}</span>
                   <span className="text-lg font-bold text-purple-700 mt-1 block">
                     {volumeData.admissions || 0}
                   </span>
-                  <span className="text-[10px] text-purple-600 font-semibold">Inpatient bedded</span>
+                  <span className="text-[10px] text-purple-600 font-semibold">{t("Inpatient bedded", "بستر پر داخل مریض")}</span>
                 </div>
               </div>
 
@@ -871,11 +868,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
               <div className="bg-white border rounded-lg shadow-sm p-4 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <h3 className="font-bold text-sm text-gray-800">
-                    Per-Doctor Clinic Volume & Examination Conversion
+                    {t("Per-Doctor Clinic Volume & Examination Conversion", "ہر ڈاکٹر کے مریض اور معائنے کا تناسب")}
                   </h3>
                   <input
                     type="text"
-                    placeholder="Search doctor or department..."
+                    placeholder={t("Search doctor or department...", "ڈاکٹر یا شعبہ تلاش کریں…")}
                     value={doctorSearch}
                     onChange={(e) => setDoctorSearch(e.target.value)}
                     className="px-3 py-1 border rounded text-xs w-full sm:w-64"
@@ -887,14 +884,14 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <table className="w-full text-xs text-left">
                     <thead className="bg-gray-50 text-gray-600 border-b">
                       <tr>
-                        <th className="py-2.5 px-3">Doctor</th>
-                        <th className="py-2.5 px-3">Department</th>
-                        <th className="py-2.5 px-3 text-right">Visited</th>
-                        <th className="py-2.5 px-3 text-right">Examined</th>
-                        <th className="py-2.5 px-3 text-right">Attrition</th>
-                        <th className="py-2.5 px-3 text-right">Conversion %</th>
-                        <th className="py-2.5 px-3 text-right">Issued Unpaid</th>
-                        <th className="py-2.5 px-3 text-right">Refunded</th>
+                        <th className="py-2.5 px-3">{t("Doctor", "ڈاکٹر")}</th>
+                        <th className="py-2.5 px-3">{t("Department", "شعبہ")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Visited", "آئے")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Examined", "معائنہ ہوا")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Attrition", "بغیر معائنے کے چلے گئے")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Conversion %", "معائنے کا فیصد")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Issued Unpaid", "جاری شدہ غیر ادا شدہ")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Refunded", "رقم واپس")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -931,7 +928,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       ) : (
                         <tr>
                           <td colSpan={8} className="py-8 text-center text-gray-400">
-                            {loading ? "Loading doctor volumes..." : "No doctor performance records match filter."}
+                            {loading ? t("Loading doctor volumes...", "ڈاکٹروں کی تعداد لوڈ ہو رہی ہے…") : t("No doctor performance records match filter.", "منتخب فلٹر سے کسی ڈاکٹر کا ریکارڈ نہیں ملا۔")}
                           </td>
                         </tr>
                       )}
@@ -942,7 +939,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
             </>
           ) : (
             <div className="p-8 text-center bg-white border rounded-lg text-gray-500">
-              {loading ? "Loading patient volumes..." : "No patient volume data found for this period."}
+              {loading ? t("Loading patient volumes...", "مریضوں کی تعداد لوڈ ہو رہی ہے…") : t("No patient volume data found for this period.", "اس مدت کے لیے مریضوں کی تعداد دستیاب نہیں۔")}
             </div>
           )}
         </div>
@@ -953,9 +950,9 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
         <div className="space-y-4">
           {!hasGlPerm ? (
             <div className="p-6 bg-amber-50 border border-amber-200 text-amber-900 rounded-lg text-xs">
-              <h4 className="font-bold text-sm">Permission Required</h4>
+              <h4 className="font-bold text-sm">{t("Permission Required", "اجازت درکار ہے")}</h4>
               <p className="mt-1">
-                Viewing General Ledger Trial Balance requires <code>finance.gl.view</code> permission.
+                {t("Viewing General Ledger Trial Balance requires", "جنرل لیجر کا ٹرائل بیلنس دیکھنے کے لیے")} <code>finance.gl.view</code> {t("permission.", "کی اجازت درکار ہے۔")}
               </p>
             </div>
           ) : (
@@ -966,7 +963,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <div className={`p-2.5 rounded-full ${
                     tbSummary.isBalanced ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"
                   }`}>
-                    {tbSummary.isBalanced ? "✓" : "⚠️"}
+                    {tbSummary.isBalanced ? <UiIcon name="check" label={t("Check mark", "تصدیق کا نشان")} /> : <UiIcon name="alert" />}
                   </div>
                   <div>
                     <h4 className="font-bold text-sm text-gray-800">
@@ -975,7 +972,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                         : `Ledger Out of Balance (Variance: ${formatPkr(tbSummary.variance)})`}
                     </h4>
                     <p className="text-gray-500 mt-0.5">
-                      Debits: <strong className="text-gray-700">{formatPkr(tbSummary.totalDebits)}</strong> | Credits:{" "}
+                      {t("Debits:", "ڈیبٹ")} <strong className="text-gray-700">{formatPkr(tbSummary.totalDebits)}</strong> {t(" | Credits:", " · کریڈٹ")}{" "}
                       <strong className="text-gray-700">{formatPkr(tbSummary.totalCredits)}</strong>
                     </p>
                   </div>
@@ -989,18 +986,18 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                     className="px-2 py-1 border rounded bg-white text-xs text-gray-800 font-medium"
                     data-help="owner_dashboard.select_tb_type"
                   >
-                    <option value="All">All Types | تمام اقسام</option>
-                    <option value="Asset">Asset | اثاثہ جات</option>
-                    <option value="Liability">Liability | واجبات</option>
-                    <option value="Equity">Equity | ملکیتی سرمایہ</option>
-                    <option value="Income">Income | آمدنی</option>
-                    <option value="Expense">Expense | اخراجات</option>
-                    <option value="ContraIncome">Contra Income | کٹوتی</option>
+                    <option value="All">{t("All Types", "تمام اقسام")}</option>
+                    <option value="Asset">{t("Asset", "اثاثہ جات")}</option>
+                    <option value="Liability">{t("Liability", "واجبات")}</option>
+                    <option value="Equity">{t("Equity", "ملکیتی سرمایہ")}</option>
+                    <option value="Income">{t("Income", "آمدنی")}</option>
+                    <option value="Expense">{t("Expense", "اخراجات")}</option>
+                    <option value="ContraIncome">{t("Contra Income", "کٹوتی")}</option>
                   </select>
 
                   <input
                     type="text"
-                    placeholder="Search account code/name..."
+                    placeholder={t("Search account code/name...", "کھاتے کا کوڈ یا نام تلاش کریں…")}
                     value={tbSearch}
                     onChange={(e) => setTbSearch(e.target.value)}
                     className="px-3 py-1 border rounded text-xs w-48 sm:w-56"
@@ -1015,12 +1012,12 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                   <table className="w-full text-xs text-left">
                     <thead className="bg-gray-50 text-gray-600 border-b">
                       <tr>
-                        <th className="py-2.5 px-3">Code</th>
-                        <th className="py-2.5 px-3">Account Name</th>
-                        <th className="py-2.5 px-3">Type</th>
-                        <th className="py-2.5 px-3 text-right">Debit</th>
-                        <th className="py-2.5 px-3 text-right">Credit</th>
-                        <th className="py-2.5 px-3 text-right">Net Balance</th>
+                        <th className="py-2.5 px-3">{t("Code", "کوڈ")}</th>
+                        <th className="py-2.5 px-3">{t("Account Name", "کھاتے کا نام")}</th>
+                        <th className="py-2.5 px-3">{t("Type", "قسم")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Debit", "ڈیبٹ")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Credit", "کریڈٹ")}</th>
+                        <th className="py-2.5 px-3 text-right">{t("Net Balance", "خالص بیلنس")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -1050,7 +1047,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({
                       ) : (
                         <tr>
                           <td colSpan={6} className="py-8 text-center text-gray-400">
-                            {loading ? "Loading trial balance..." : "No ledger accounts match current filter."}
+                            {loading ? t("Loading trial balance...", "ٹرائل بیلنس لوڈ ہو رہا ہے…") : t("No ledger accounts match current filter.", "منتخب فلٹر سے کوئی کھاتہ نہیں ملا۔")}
                           </td>
                         </tr>
                       )}

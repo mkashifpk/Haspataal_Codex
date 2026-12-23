@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -193,7 +194,7 @@ export function InterviewReadiness({
               fontWeight: "bold",
             }}
           >
-            🌐 {activeLang === "en" ? "اردو" : "English"}
+            <UiIcon name="globe" /> {activeLang === "en" ? "اردو" : "English"}
           </button>
 
           {/* Past Mock Sessions Button */}
@@ -215,7 +216,7 @@ export function InterviewReadiness({
               fontWeight: "bold",
             }}
           >
-            📋 {t("Mock Sessions History", "فرضی انٹرویو ہسٹری")}
+            <UiIcon name="clipboard" /> {t("Mock Sessions History", "فرضی انٹرویو ہسٹری")}
           </button>
 
           {/* F1 Help */}
@@ -238,7 +239,7 @@ export function InterviewReadiness({
               gap: "4px",
             }}
           >
-            ❓ {t("Help (F1)", "مدد (F1)")}
+            <UiIcon name="help" /> {t("Help (F1)", "مدد (F1)")}
           </button>
         </div>
       </div>
@@ -263,7 +264,7 @@ export function InterviewReadiness({
               }}
             >
               <div style={{ fontWeight: "bold", fontSize: "0.95rem", marginBottom: "6px" }}>
-                ⚠️ {t("Hospital Setting Facts Not Configured Yet:", "ہسپتال کی ترتیبات کے غیر درج شدہ حقائق:")}
+                <UiIcon name="alert" /> {t("Hospital Setting Facts Not Configured Yet:", "ہسپتال کی ترتیبات کے غیر درج شدہ حقائق:")}
               </div>
               <p style={{ margin: "0 0 8px", fontSize: "0.85rem" }}>
                 {t(
@@ -293,7 +294,7 @@ export function InterviewReadiness({
                   >
                     <strong>{fact.label}</strong> ({fact.key})
                     <span style={{ display: "block", color: "#6c757d", fontSize: "0.75rem" }}>
-                      📍 {t("Configure at:", "ترتیب دیں:")} {fact.where}
+                      <UiIcon name="location" /> {t("Configure at:", "ترتیب دیں:")} {fact.where}
                     </span>
                   </button>
                 ))}
@@ -314,7 +315,7 @@ export function InterviewReadiness({
               }}
             >
               <strong>
-                🌐 {t("Single-Language Hospital Adaptations Pending Counterpart:", "ایک زبان میں موافق شدہ جوابات جن کا ترجمہ باقی ہے:")}
+                <UiIcon name="globe" /> {t("Single-Language Hospital Adaptations Pending Counterpart:", "ایک زبان میں موافق شدہ جوابات جن کا ترجمہ باقی ہے:")}
               </strong>
               <div style={{ marginTop: "6px", display: "flex", flexWrap: "wrap", gap: "6px" }}>
                 {readinessData.adapted_in_one_language.map((item: OneLanguageAnswerOut) => {
@@ -364,7 +365,7 @@ export function InterviewReadiness({
             {/* Total Staff */}
             <div style={{ background: "#f8f9fa", padding: "14px", borderRadius: "6px", border: "1px solid #dee2e6" }}>
               <div style={{ fontSize: "0.8rem", color: "#6c757d", fontWeight: "bold" }}>
-                👥 {t("Active Staff", "فعال عملہ")}
+                <UiIcon name="users" /> {t("Active Staff", "فعال عملہ")}
               </div>
               <div style={{ fontSize: "1.6rem", fontWeight: "bold", marginTop: "4px" }}>
                 {readinessData.totals.staff}
@@ -377,7 +378,7 @@ export function InterviewReadiness({
             {/* Staff Started */}
             <div style={{ background: "#f8f9fa", padding: "14px", borderRadius: "6px", border: "1px solid #dee2e6" }}>
               <div style={{ fontSize: "0.8rem", color: "#6c757d", fontWeight: "bold" }}>
-                🏃 {t("Started Rehearsals", "مشق شروع کر دی")}
+                <UiIcon name="arrowRight" /> {t("Started Rehearsals", "مشق شروع کر دی")}
               </div>
               <div style={{ fontSize: "1.6rem", fontWeight: "bold", marginTop: "4px", color: "#0d6efd" }}>
                 {readinessData.totals.started}
@@ -392,7 +393,7 @@ export function InterviewReadiness({
             {/* Overall Interview Readiness % */}
             <div style={{ background: "#e7f5ea", padding: "14px", borderRadius: "6px", border: "1px solid #c3e6cb" }}>
               <div style={{ fontSize: "0.8rem", color: "#155724", fontWeight: "bold" }}>
-                🎯 {t("Interview Readiness", "انٹرویو تیاری کی شرح")}
+                <UiIcon name="target" /> {t("Interview Readiness", "انٹرویو تیاری کی شرح")}
               </div>
               <div style={{ fontSize: "1.6rem", fontWeight: "bold", marginTop: "4px", color: "#198754" }}>
                 {readinessData.totals.ready_pct}%
@@ -405,7 +406,7 @@ export function InterviewReadiness({
             {/* Mock Interviews (90 Days) */}
             <div style={{ background: "#f8f9fa", padding: "14px", borderRadius: "6px", border: "1px solid #dee2e6" }}>
               <div style={{ fontSize: "0.8rem", color: "#6c757d", fontWeight: "bold" }}>
-                📋 {t("Mock Sessions (90d)", "فرضی سیشنز (90 دن)")}
+                <UiIcon name="clipboard" /> {t("Mock Sessions (90d)", "فرضی سیشنز (90 دن)")}
               </div>
               <div style={{ fontSize: "1.6rem", fontWeight: "bold", marginTop: "4px" }}>
                 {readinessData.totals.mock_interviews}
@@ -418,7 +419,7 @@ export function InterviewReadiness({
             {/* Average Mock Score */}
             <div style={{ background: "#f8f9fa", padding: "14px", borderRadius: "6px", border: "1px solid #dee2e6" }}>
               <div style={{ fontSize: "0.8rem", color: "#6c757d", fontWeight: "bold" }}>
-                ⭐ {t("Avg Mock Score", "اوسط فرضی اسکور")}
+                <UiIcon name="star" /> {t("Avg Mock Score", "اوسط فرضی اسکور")}
               </div>
               <div
                 style={{
@@ -453,7 +454,7 @@ export function InterviewReadiness({
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <label style={{ fontSize: "0.85rem", fontWeight: "bold" }}>
-                🔍 {t("Filter by Role:", "کردار کے لحاظ سے فلٹر کریں:")}
+                <UiIcon name="search" /> {t("Filter by Role:", "کردار کے لحاظ سے فلٹر کریں:")}
               </label>
               <select
                 data-help={
@@ -482,7 +483,7 @@ export function InterviewReadiness({
           {/* Role Readiness Breakdown Table (rule:4f0c4808ac) */}
           <div style={{ border: "1px solid #dee2e6", borderRadius: "6px", background: "#fff", overflow: "hidden" }}>
             <div style={{ padding: "12px", background: "#f1f3f5", borderBottom: "1px solid #dee2e6", fontWeight: "bold" }}>
-              📊 {t("Readiness by Hospital Role", "ہسپتال کے کردار کے لحاظ سے تیاری")}
+              <UiIcon name="chart" /> {t("Readiness by Hospital Role", "ہسپتال کے کردار کے لحاظ سے تیاری")}
             </div>
 
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.88rem", textAlign: "left" }}>
@@ -532,7 +533,7 @@ export function InterviewReadiness({
                               gap: "6px",
                             }}
                           >
-                            <span>{isExpanded ? "▼" : "▶"}</span>
+                            <span>{isExpanded ? <UiIcon name="chevronDown" /> : <UiIcon name="play" />}</span>
                             {rr.name}
                           </button>
                           <span style={{ fontSize: "0.75rem", color: "#6c757d", display: "block", marginLeft: "18px" }}>
@@ -626,7 +627,7 @@ export function InterviewReadiness({
                                 fontWeight: "bold",
                               }}
                             >
-                              🖨️
+                              <UiIcon name="printer" />
                             </button>
                           </div>
                         </td>
@@ -637,7 +638,7 @@ export function InterviewReadiness({
                         <tr style={{ background: "#f8f9fa", borderBottom: "1px solid #dee2e6" }}>
                           <td colSpan={6} style={{ padding: "10px 16px 14px 34px" }}>
                             <div style={{ fontSize: "0.82rem" }}>
-                              <strong>⚠️ {t("Staff Not Started Yet:", "عملہ جس نے ابھی مشق شروع نہیں کی:")}</strong>
+                              <strong><UiIcon name="alert" /> {t("Staff Not Started Yet:", "عملہ جس نے ابھی مشق شروع نہیں کی:")}</strong>
                               {rr.not_started && rr.not_started.length > 0 ? (
                                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "4px" }}>
                                   {rr.not_started.map((name, i) => (
@@ -651,13 +652,13 @@ export function InterviewReadiness({
                                         fontSize: "0.78rem",
                                       }}
                                     >
-                                      👤 {name}
+                                      <UiIcon name="user" /> {name}
                                     </span>
                                   ))}
                                 </div>
                               ) : (
                                 <span style={{ marginLeft: "8px", color: "#198754", fontWeight: "bold" }}>
-                                  ✓ {t("All staff in this role have started rehearsals!", "اس کردار کے تمام عملے نے مشق شروع کر دی ہے!")}
+                                  <UiIcon name="check" /> {t("All staff in this role have started rehearsals!", "اس کردار کے تمام عملے نے مشق شروع کر دی ہے!")}
                                 </span>
                               )}
                             </div>
@@ -686,7 +687,7 @@ export function InterviewReadiness({
               }}
             >
               <div>
-                🎯 {t("10 Questions Staff Know Least (Morning Huddle Coaching Priorities):", "10 سوالات جن میں عملہ کمزور ہے (صبح کی میٹنگ کے ترجیحی نکات):")}
+                <UiIcon name="target" /> {t("10 Questions Staff Know Least (Morning Huddle Coaching Priorities):", "10 سوالات جن میں عملہ کمزور ہے (صبح کی میٹنگ کے ترجیحی نکات):")}
               </div>
               <span style={{ fontSize: "0.8rem", fontWeight: "normal" }}>
                 {t("Click any question to view model answer and coaching points", "ماڈل جواب دیکھنے کے لیے سوال پر کلک کریں")}
@@ -724,7 +725,7 @@ export function InterviewReadiness({
                         <span style={{ fontWeight: "bold", color: "#6c757d", width: "20px" }}>{idx + 1}.</span>
                         <div style={{ flex: 1 }}>
                           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "2px" }}>
-                            <span style={{ fontFamily: "monospace", fontWeight: "bold", fontSize: "0.85rem" }}>
+                            <span style={{ fontFamily: "var(--font-mono)", fontWeight: "bold", fontSize: "0.85rem" }}>
                               {wq.key}
                             </span>
                             <span style={{ fontSize: "0.8rem", color: "#6c757d" }}>#{wq.indicator}</span>
@@ -739,7 +740,7 @@ export function InterviewReadiness({
                                   fontWeight: "bold",
                                 }}
                               >
-                                🔴 {t("Mandatory", "لازمی")}
+                                <UiIcon name="statusDanger" /> {t("Mandatory", "لازمی")}
                               </span>
                             )}
                           </div>
@@ -807,7 +808,7 @@ export function InterviewReadiness({
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                <span style={{ fontFamily: "monospace", fontWeight: "bold", fontSize: "1.1rem" }}>
+                <span style={{ fontFamily: "var(--font-mono)", fontWeight: "bold", fontSize: "1.1rem" }}>
                   {selectedQuestionKey}
                 </span>
                 {questionDetail?.phc_type === "Mandatory" && (
@@ -821,7 +822,7 @@ export function InterviewReadiness({
                       fontSize: "0.75rem",
                     }}
                   >
-                    🔴 {t("Mandatory", "لازمی")}
+                    <UiIcon name="statusDanger" /> {t("Mandatory", "لازمی")}
                   </span>
                 )}
                 {questionDetail?.phc_type === "Operational" && (
@@ -835,7 +836,7 @@ export function InterviewReadiness({
                       fontSize: "0.75rem",
                     }}
                   >
-                    🟡 {t("Operational", "عملی")}
+                    <UiIcon name="statusWarning" /> {t("Operational", "عملی")}
                   </span>
                 )}
               </div>
@@ -863,10 +864,10 @@ export function InterviewReadiness({
                   cursor: "pointer",
                 }}
               >
-                🌐 {detailLang === "en" ? "اردو" : "English"}
+                <UiIcon name="globe" /> {detailLang === "en" ? "اردو" : "English"}
               </button>
 
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help={
                   screenId === "interview_readiness_owner"
@@ -883,7 +884,7 @@ export function InterviewReadiness({
                   cursor: "pointer",
                 }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
           </div>
@@ -901,7 +902,7 @@ export function InterviewReadiness({
                 {/* Question */}
                 <div style={{ marginBottom: "16px" }}>
                   <label style={{ fontSize: "0.8rem", color: "#6c757d", fontWeight: "bold" }}>
-                    ❓ {t("Question:", "سوال:")}
+                    <UiIcon name="help" /> {t("Question:", "سوال:")}
                   </label>
                   <p style={{ margin: "4px 0 0", fontSize: "1rem", fontWeight: "bold", lineHeight: "1.4" }}>
                     {questionDetail.question}
@@ -911,7 +912,7 @@ export function InterviewReadiness({
                 {/* Model Answer */}
                 <div style={{ marginBottom: "16px" }}>
                   <label style={{ fontSize: "0.85rem", fontWeight: "bold" }}>
-                    📖 {t("Model Answer (Rehearsed by Staff):", "ماڈل جواب (جو عملہ مشق کرتا ہے):")}
+                    <UiIcon name="book" /> {t("Model Answer (Rehearsed by Staff):", "ماڈل جواب (جو عملہ مشق کرتا ہے):")}
                   </label>
                   <div
                     style={{
@@ -931,7 +932,7 @@ export function InterviewReadiness({
                 {/* Key Points Checklist */}
                 <div style={{ marginBottom: "16px" }}>
                   <label style={{ fontSize: "0.85rem", fontWeight: "bold" }}>
-                    ✅ {t("Key Points Checklist:", "اہم نکات کی چیک لسٹ:")}
+                    <UiIcon name="check" /> {t("Key Points Checklist:", "اہم نکات کی چیک لسٹ:")}
                   </label>
                   <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.88rem", lineHeight: "1.4" }}>
                     {questionDetail.key_points?.map((pt, i) => (
@@ -946,7 +947,7 @@ export function InterviewReadiness({
                 {questionDetail.follow_ups && questionDetail.follow_ups.length > 0 && (
                   <div style={{ marginBottom: "16px" }}>
                     <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#0d6efd" }}>
-                      🔜 {t("The surveyor may ask next:", "معائنہ کار آگے یہ پوچھ سکتا ہے:")}
+                      <UiIcon name="clock" /> {t("The surveyor may ask next:", "معائنہ کار آگے یہ پوچھ سکتا ہے:")}
                     </label>
                     <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.85rem", color: "#495057" }}>
                       {questionDetail.follow_ups.map((fu, i) => (
@@ -960,7 +961,7 @@ export function InterviewReadiness({
                 {questionDetail.pitfalls && questionDetail.pitfalls.length > 0 && (
                   <div style={{ marginBottom: "16px" }}>
                     <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#dc3545" }}>
-                      ⚠️ {t("Avoid (Pitfalls):", "احتیاط (غلطیوں سے بچیں):")}
+                      <UiIcon name="alert" /> {t("Avoid (Pitfalls):", "احتیاط (غلطیوں سے بچیں):")}
                     </label>
                     <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.85rem", color: "#842029" }}>
                       {questionDetail.pitfalls.map((pf, i) => (
@@ -974,7 +975,7 @@ export function InterviewReadiness({
                 {questionDetail.show_me && questionDetail.show_me.length > 0 && (
                   <div style={{ marginBottom: "16px" }}>
                     <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#198754" }}>
-                      📂 {t("Be ready to show:", "دکھانے کے لیے تیار رکھیں:")}
+                      <UiIcon name="folder" /> {t("Be ready to show:", "دکھانے کے لیے تیار رکھیں:")}
                     </label>
                     <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.85rem", color: "#0f5132" }}>
                       {questionDetail.show_me.map((sm, i) => (
@@ -996,7 +997,7 @@ export function InterviewReadiness({
                     fontStyle: "italic",
                   }}
                 >
-                  📢 {questionDetail.notice}
+                  <UiIcon name="megaphone" /> {questionDetail.notice}
                 </div>
               </>
             )}
@@ -1035,9 +1036,9 @@ export function InterviewReadiness({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "1.15rem" }}>
-                🖨️ {t("Pocket Guide Printout Preview", "پاکٹ گائیڈ پرنٹ پیش منظر")}
+                <UiIcon name="printer" /> {t("Pocket Guide Printout Preview", "پاکٹ گائیڈ پرنٹ پیش منظر")}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help={
                   screenId === "interview_readiness_owner"
@@ -1047,7 +1048,7 @@ export function InterviewReadiness({
                 onClick={() => setShowPocketGuideModal(false)}
                 style={{ border: "none", background: "transparent", fontSize: "1.1rem", cursor: "pointer" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1127,9 +1128,9 @@ export function InterviewReadiness({
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "1.15rem" }}>
-                📋 {t("Mock Interview Sessions History", "فرضی انٹرویو سیشنز ہسٹری")}
+                <UiIcon name="clipboard" /> {t("Mock Interview Sessions History", "فرضی انٹرویو سیشنز ہسٹری")}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help={
                   screenId === "interview_readiness_owner"
@@ -1143,7 +1144,7 @@ export function InterviewReadiness({
                 }}
                 style={{ border: "none", background: "transparent", fontSize: "1.1rem", cursor: "pointer" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

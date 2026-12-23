@@ -9,12 +9,11 @@ import {
   LEAVE_ERROR_MESSAGES
 } from "../src/leave-approvals-policy.ts";
 
-test("leave approvals capability view resolves full, records, and hidden modes", () => {
+test("leave approvals capability view requires the documented approve or manage permission", () => {
   // Full capability for supervisor with hr.leave.approve
   const full = getLeaveApprovalsCapabilityView(
-    { views: { screens: ["leave_approvals"] } },
-    ["hr.leave.approve"],
-    "head_nurse"
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
+    ["hr.leave.approve"]
   );
   assert.equal(full.mode, "full");
   assert.equal(full.canView, true);
@@ -23,38 +22,26 @@ test("leave approvals capability view resolves full, records, and hidden modes",
 
   // Full capability for HR admin with hr.leave.manage
   const hrAdmin = getLeaveApprovalsCapabilityView(
-    { views: { screens: ["leave_approvals"] } },
-    ["hr.leave.manage"],
-    "hr_admin"
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
+    ["hr.leave.manage"]
   );
   assert.equal(hrAdmin.mode, "full");
   assert.equal(hrAdmin.canApprove, true);
   assert.equal(hrAdmin.isHrAdmin, true);
 
-  // Executive roles automatically have hr admin status
-  const exec = getLeaveApprovalsCapabilityView(
-    { views: { screens: ["leave_approvals"] } },
-    [],
-    "hospital_admin"
-  );
-  assert.equal(exec.mode, "full");
-  assert.equal(exec.isHrAdmin, true);
-
-  // Records view-only mode for user with hr.leave.view but not approve
+  // The list endpoint does not grant access with hr.leave.view alone
   const records = getLeaveApprovalsCapabilityView(
-    { views: { screens: ["leave_approvals"] } },
-    ["hr.leave.view"],
-    "clerk"
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
+    ["hr.leave.view"]
   );
-  assert.equal(records.mode, "records");
-  assert.equal(records.canView, true);
+  assert.equal(records.mode, "hidden");
+  assert.equal(records.canView, false);
   assert.equal(records.canApprove, false);
 
-  // Hidden when facility profile explicitly omits leave_approvals
+  // Hidden when the server explicitly hides leave_approvals
   const hidden = getLeaveApprovalsCapabilityView(
-    { views: { screens: ["other_screen"] } },
-    ["hr.leave.approve"],
-    "head_nurse"
+    { views: { screens: [{ screen_id: "leave_approvals", view: "hidden" }] } },
+    ["hr.leave.approve"]
   );
   assert.equal(hidden.mode, "hidden");
   assert.equal(hidden.canView, false);

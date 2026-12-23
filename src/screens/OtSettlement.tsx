@@ -1,3 +1,7 @@
+import { DialogFrame } from "../components";
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import {DirectoryPicker} from "../DirectoryPicker";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
@@ -353,7 +357,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 p-4 md:p-6 space-y-6">
+    <div className="clinical-form-screen">
       {/* Capability View Notice (rule:7c9fedfb50) */}
       {viewMode === "open_work" && (
         <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-900 p-4 rounded shadow-sm">
@@ -372,8 +376,8 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
         <div>
           <div className="flex items-center gap-3">
-            <span className="text-2xl">💰</span>
-            <h1 className="text-2xl font-bold text-slate-900">Post-Op Bill Settlement & Reconciliation</h1>
+            <span className="text-2xl"><UiIcon name="money" /></span>
+            <h1 className="text-2xl font-bold text-slate-900">{translate("Post-Op Bill Settlement & Reconciliation", "آپریشن کے بعد بل کا تصفیہ اور حساب کی پڑتال")}</h1>
             <span className="text-sm font-urdu text-slate-500" dir="rtl">پوسٹ آپریٹو سیٹلمنٹ</span>
           </div>
           <p className="text-sm text-slate-600 mt-1">
@@ -388,7 +392,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
             disabled={loadingBookings}
             className="px-3 py-2 text-sm font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg transition-colors flex items-center gap-2 border border-slate-300"
           >
-            <span>🔄</span>
+            <span><UiIcon name="refresh" /></span>
             <span>{loadingBookings ? "Refreshing..." : "Refresh Worklist"}</span>
           </button>
 
@@ -397,7 +401,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
             onClick={handleViewContracts}
             className="px-3 py-2 text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg transition-colors flex items-center gap-2 border border-indigo-200"
           >
-            <span>📜</span>
+            <span><UiIcon name="document" /></span>
             <span>Consultant Contracts</span>
           </button>
 
@@ -407,7 +411,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
               onClick={() => setShowPrintModal(true)}
               className="px-3 py-2 text-sm font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg transition-colors flex items-center gap-2 border border-emerald-200"
             >
-              <span>🖨️</span>
+              <span><UiIcon name="printer" /></span>
               <span>Print Settlement Summary</span>
             </button>
           )}
@@ -417,18 +421,18 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
       {finalizeSuccess && (
         <div className="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-900 p-4 rounded shadow-sm flex items-center justify-between">
           <p className="font-semibold">{finalizeSuccess}</p>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="ot_settlement.dismiss_alert_btn"
             onClick={() => setFinalizeSuccess(null)}
             className="text-emerald-700 hover:text-emerald-900 font-bold"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="theatre-split">
         {/* Left Column: Surgeries Queue & Selection */}
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
           <div className="flex items-center justify-between">
@@ -457,7 +461,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
               <label className="block text-xs font-medium text-slate-500 mb-1">Search Booking / Patient</label>
               <input
                 type="text"
-                data-help="ot_settlement.booking_search_input"
+                data-help="ot_settlement.booking_search_input" aria-label={translate("Find a settlement case", "تصفیے کا کیس تلاش کریں")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by number, MRN, procedure..."
@@ -466,7 +470,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">Select Case</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">{translate("Select Case", "کیس چنیں")}</label>
               <select
                 data-help="ot_settlement.booking_select"
                 value={selectedBookingId || ""}
@@ -564,14 +568,12 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
             {/* Add Participant Controls */}
             {!isAlreadySettled && (
               <div className="p-4 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-                  <div className="md:col-span-6 relative">
-                    <label className="block text-xs font-medium text-slate-500 mb-1">
-                      Staff Member Search (Name / Badge)
-                    </label>
+                <div className="theatre-participant-row">
+                  <div className="theatre-participant-search">
+                    <label className="block text-xs font-medium" htmlFor="ot-participant-search">{translate("Find staff by name or badge", "نام یا بیج سے عملہ تلاش کریں")}</label>
                     <input
                       type="text"
-                      data-help="ot_settlement.participant_staff_search"
+                      id="ot-participant-search" data-help="ot_settlement.participant_staff_search"
                       value={staffSearchQuery}
                       onChange={(e) => {
                         setStaffSearchQuery(e.target.value);
@@ -607,9 +609,9 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
                   </div>
 
                   <div className="md:col-span-4">
-                    <label className="block text-xs font-medium text-slate-500 mb-1">Role in OT</label>
+                    <label className="block text-xs font-medium" htmlFor="ot-participant-role">{translate("Theatre role", "تھیٹر میں ذمہ داری")}</label>
                     <select
-                      data-help="ot_settlement.participant_role_select"
+                      id="ot-participant-role" data-help="ot_settlement.participant_role_select"
                       value={selectedRole}
                       onChange={(e) => setSelectedRole(e.target.value as OtRoleInRoom)}
                       className="w-full text-sm border border-slate-300 rounded-lg p-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -638,14 +640,14 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
 
             {/* Participants Table */}
             {participants.length > 0 ? (
-              <div className="overflow-x-auto border border-slate-200 rounded-lg">
+              <div className="table-wrap ward-data-table" role="region" aria-label={translate("Theatre participants", "تھیٹر میں شریک عملہ")} tabIndex={0}>
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-100 text-slate-600 uppercase font-semibold">
                     <tr>
                       <th className="p-3">Staff ID</th>
                       <th className="p-3">Name / Role</th>
                       <th className="p-3">Designated Role</th>
-                      {!isAlreadySettled && <th className="p-3 text-right">Action</th>}
+                      {!isAlreadySettled && <th className="p-3 text-right">{translate("Action", "عمل")}</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
@@ -707,9 +709,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
                       data-help="ot_settlement.reset_preview_btn"
                       onClick={() => setPreview(null)}
                       className="px-3 py-1.5 text-xs text-slate-600 hover:text-slate-800 border border-slate-300 rounded-lg"
-                    >
-                      Clear
-                    </button>
+                    >{translate("Clear", "صاف کریں")}</button>
                   )}
                   <button
                     data-help="ot_settlement.preview_btn"
@@ -717,7 +717,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
                     disabled={calculatingPreview || participants.length === 0 || !selectedBookingId}
                     className="px-4 py-2 text-sm font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:bg-slate-300 rounded-lg transition-colors flex items-center gap-2"
                   >
-                    <span>📊</span>
+                    <span><UiIcon name="chart" /></span>
                     <span>{calculatingPreview ? "Calculating..." : "Preview Split Math"}</span>
                   </button>
                 </div>
@@ -764,7 +764,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
                 {/* Participant Commissions Table */}
                 <div>
                   <h3 className="text-xs font-semibold text-slate-700 mb-2">Participant Commission Breakdown</h3>
-                  <div className="overflow-x-auto border border-slate-200 rounded-lg">
+                  <div className="table-wrap ward-data-table" role="region" aria-label={translate("Commission breakdown", "کمیشن کی تفصیل")} tabIndex={0}>
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-100 text-slate-600 uppercase font-semibold">
                         <tr>
@@ -806,7 +806,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
                 {preview.exceeds_cap && (
                   <div className="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg space-y-3">
                     <div className="flex items-center gap-2 text-amber-900 font-semibold text-sm">
-                      <span>⚠️</span>
+                      <span><UiIcon name="alert" /></span>
                       <span>Commission Cap Exceeded (OT_COMMISSION_CAP_EXCEEDED)</span>
                     </div>
                     <p className="text-xs text-amber-800">
@@ -839,7 +839,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
                       disabled={!finalizeReadiness.allowed || !canFinalize}
                       className="px-5 py-2.5 text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-lg shadow-sm transition-colors flex items-center gap-2"
                     >
-                      <span>🔒</span>
+                      <span><UiIcon name="lock" /></span>
                       <span>Finalize Surgery & Trigger Split</span>
                     </button>
                   </div>
@@ -860,19 +860,19 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
 
       {/* Finalize Confirmation Modal */}
       {showFinalizeModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4">
+        <DialogFrame titleId="ot-finalize-title" className="theatre-settlement-dialog" onClose={() => setShowFinalizeModal(false)} closable={!finalizing}>
+          <div className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>⚠️</span>
+              <h3 id="ot-finalize-title" className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span><UiIcon name="alert" /></span>
                 <span>Confirm Finalization</span>
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="ot_settlement.modal_close_btn"
                 onClick={() => setShowFinalizeModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -905,9 +905,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
                 onClick={() => setShowFinalizeModal(false)}
                 disabled={finalizing}
                 className="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg"
-              >
-                Cancel
-              </button>
+              >{translate("Cancel", "منسوخ کریں")}</button>
               <button
                 data-help="ot_settlement.finalize_confirm_btn"
                 onClick={handleFinalize}
@@ -918,28 +916,28 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Consultant Contracts Inspector Drawer */}
       {showContractsModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4 max-h-[85vh] flex flex-col">
+        <DialogFrame titleId="ot-contracts-title" className="theatre-settlement-dialog" onClose={() => setShowContractsModal(false)}>
+          <div className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <span>📜</span>
+              <h3 id="ot-contracts-title" className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <span><UiIcon name="document" /></span>
                 <span>Active Consultant Contracts (Finance)</span>
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="ot_settlement.contracts_modal_close_btn"
                 onClick={() => setShowContractsModal(false)}
                 className="text-slate-400 hover:text-slate-600 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="toolbar settlement-contract-tools">
               <DirectoryPicker
                 data-help="ot_settlement.contracts_filter"
                 value={contractEmployeeFilter}
@@ -955,7 +953,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
               </button>
             </div>
 
-            <div className="overflow-y-auto flex-1 border border-slate-200 rounded-lg">
+            <div className="table-wrap ward-data-table" role="region" aria-label={translate("Consultant contracts", "کنسلٹنٹ معاہدے")} tabIndex={0}>
               {loadingContracts ? (
                 <p className="p-6 text-center text-xs text-slate-500">Loading contracts...</p>
               ) : consultantContracts.length > 0 ? (
@@ -1002,21 +1000,21 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Printable Settlement Summary Modal */}
       {showPrintModal && bookingDetail?.settlement && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-xl w-full p-6 space-y-4">
+        <DialogFrame titleId="ot-voucher-title" className="theatre-settlement-dialog" onClose={() => setShowPrintModal(false)}>
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
-              <h3 className="text-base font-bold text-slate-900">Settlement Voucher Summary</h3>
-              <button
+              <h3 id="ot-voucher-title" className="text-base font-bold text-slate-900">Settlement Voucher Summary</h3>
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="ot_settlement.print_modal_close_btn"
                 onClick={() => setShowPrintModal(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1096,7 +1094,7 @@ export const OtSettlement: React.FC<OtSettlementProps> = ({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

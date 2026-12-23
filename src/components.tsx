@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 import { tr, bilingual as t } from "./i18n";
 import {
   useEffect,
@@ -23,11 +24,19 @@ function recoverySummary(value: unknown): unknown {
   const selected = Object.fromEntries(keys.filter(k => k in record).map(k => [k, ["entries", "stages"].includes(k) ? recoverySummary(record[k]) : record[k]]));
   return Object.keys(selected).length ? selected : value;
 }
+export class FieldError extends Error {
+  constructor(readonly controlId: string, message: string) {
+    super(message);
+  }
+}
 export function ErrorBox({ error, verbatim = false }: { error: unknown; verbatim?: boolean }) {
   const anchor=useRef<HTMLDivElement>(null),fieldErrorId=useId();
   useEffect(()=>{
     const response=error instanceof ApiError?error.response:undefined;
-    const fields=validationFields(response?.error);
+    const localField = error instanceof FieldError ? error : undefined;
+    const fields = localField
+      ? [{ field: localField.controlId, message: localField.message }]
+      : validationFields(response?.error);
     const main=anchor.current?.closest('main');
     const scope=anchor.current?.closest('dialog')||main?.querySelector('dialog[open]')||main||anchor.current?.parentElement;
     if(!scope||!fields.length)return;
@@ -37,10 +46,16 @@ export function ErrorBox({ error, verbatim = false }: { error: unknown; verbatim
       const controls=Array.from(scope.querySelectorAll<HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement>('input,select,textarea')).filter(c=>[c.name,c.id,...(c.dataset.field||'').split(' '),c.dataset.help?.split('.').at(-1)].some(name=>name===field.field||name===leaf));
       for(const [i,control]of controls.entries()){
         if(control.dataset.validationOwner)continue;
-        const label=control.closest('label')||control.parentElement;if(!label)continue;
+        const label=control.closest('.field, label')||control.parentElement;if(!label)continue;
         const note=document.createElement('small');note.className='field-error';note.id=fieldErrorId+'-'+field.field+'-'+i;note.textContent=field.message;label.append(note);
         const invalid=control.getAttribute('aria-invalid'),described=control.getAttribute('aria-describedby');control.setAttribute('aria-invalid','true');control.setAttribute('aria-describedby',[described,note.id].filter(Boolean).join(' '));
         control.dataset.validationOwner=fieldErrorId;
+        if (localField && control.id === localField.controlId) {
+          for (let details = control.closest("details"); details; details = details.parentElement?.closest("details") ?? null) {
+            details.open = true;
+          }
+          control.focus();
+        }
         cleanup.push(()=>{note.remove();delete control.dataset.validationOwner;invalid===null?control.removeAttribute('aria-invalid'):control.setAttribute('aria-invalid',invalid);described===null?control.removeAttribute('aria-describedby'):control.setAttribute('aria-describedby',described);});
       }
     }
@@ -112,45 +127,93 @@ export function Details({ value }: { value: unknown }) {
     </span>
   );
 }
+export function DialogFrame({
+  label,
+  titleId,
+  className,
+  children,
+  onClose,
+  closable = true,
+  initialFocus,
+  returnFocus,
+  helpKey,
+}: {
+  label?: string;
+  titleId?: string;
+  className?: string;
+  children: ReactNode;
+  onClose: () => void;
+  closable?: boolean;
+  initialFocus?: React.RefObject<HTMLElement | null>;
+  returnFocus?: React.RefObject<HTMLElement | null>;
+  helpKey?: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const initialFocusRef = useRef(initialFocus);
+  initialFocusRef.current = initialFocus;
+  const returnFocusRef = useRef(returnFocus);
+  returnFocusRef.current = returnFocus;
+  useEffect(() => {
+    const old = document.activeElement as HTMLElement;
+    const dialog = ref.current;
+    dialog?.showModal();
+    initialFocusRef.current?.current?.focus();
+    return () => {
+      dialog?.close();
+      (returnFocusRef.current?.current ?? old)?.focus();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      aria-label={label}
+      aria-labelledby={titleId}
+      className={className}
+      data-help={helpKey}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (closable) onClose();
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}
 export function Modal({
   title,
   children,
   onClose,
   closable = true,
+  initialFocus,
+  returnFocus,
+  helpKey,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   closable?: boolean;
+  initialFocus?: React.RefObject<HTMLElement | null>;
+  returnFocus?: React.RefObject<HTMLElement | null>;
+  helpKey?: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const old = document.activeElement as HTMLElement;
-    ref.current?.showModal();
-    return () => old?.focus();
-  }, []);
+  const titleId = useId();
   return (
-    <dialog
-      ref={ref}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-    >
+    <DialogFrame titleId={titleId} onClose={onClose} closable={closable}
+      initialFocus={initialFocus} returnFocus={returnFocus} helpKey={helpKey}>
       <div className="dialog-head">
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         {closable && (
           <button
             data-help="common.close"
             onClick={onClose}
             aria-label={tr("Close")}
           >
-            ×
+            <UiIcon name="close" />
           </button>
         )}
       </div>
       {children}
-    </dialog>
+    </DialogFrame>
   );
 }
 export const FieldLabelContext=createContext<string|undefined>(undefined);
@@ -163,30 +226,49 @@ export function Field({
   children: ReactNode;
   hint?: string;
 }) {
-  // An enclosing label also contains a select's option text. Give the native
-  // control its exact visible label so assistive tools identify it reliably.
-  const control =
+  const hintId = useId();
+  const labelId = useId();
+  const isSingleNative =
     isValidElement(children) &&
     typeof children.type === "string" &&
-    ["input", "select", "textarea"].includes(children.type)
-      ? cloneElement(children as ReactElement<{ "aria-label"?: string }>, {
-          "aria-label":
-            (children.props as { "aria-label"?: string })["aria-label"] ||
-            label,
-        })
-      : children;
+    ["input", "select", "textarea"].includes(children.type);
+  if (isSingleNative) {
+    // Keep an exact accessible name when a native control sits directly inside the label.
+    const element = children as ReactElement<{
+      "aria-label"?: string;
+      "aria-describedby"?: string;
+    }>;
+    const control = cloneElement(element, {
+      "aria-label": element.props["aria-label"] || label,
+      "aria-describedby":
+        [element.props["aria-describedby"], hint && hintId]
+          .filter(Boolean)
+          .join(" ") || undefined,
+    });
+    return (
+      <FieldLabelContext.Provider value={label}>
+        <label className="field">
+          <span>{label}</span>
+          {control}
+          {hint && <small id={hintId}>{hint}</small>}
+        </label>
+      </FieldLabelContext.Provider>
+    );
+  }
   return (
-    <FieldLabelContext.Provider value={label}><label className="field">
-      <span>{label}</span>
-      {control}
-      {hint && <small>{hint}</small>}
-    </label></FieldLabelContext.Provider>
+    <FieldLabelContext.Provider value={label}>
+      <div className="field" role="group" aria-labelledby={labelId}>
+        <span id={labelId}>{label}</span>
+        {children}
+        {hint && <small id={hintId}>{hint}</small>}
+      </div>
+    </FieldLabelContext.Provider>
   );
 }
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="empty">
-      <span aria-hidden="true">○</span>
+      <span aria-hidden="true"><UiIcon name="clipboard" /></span>
       <p>{children}</p>
     </div>
   );

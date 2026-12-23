@@ -16,7 +16,7 @@ import {
 } from "../src/duty-roster-policy.ts";
 
 test("DutyRosterHr capability view evaluates facility profiles and mode gates", () => {
-  const full = getDutyRosterCapabilityView({});
+  const full = getDutyRosterCapabilityView({ views: { screens: [{ screen_id: "other_service", view: "hidden" }] } });
   assert.equal(full.mode, "full");
   assert.equal(full.canViewRoster, true);
   assert.equal(full.canManageRoster, true);
@@ -25,7 +25,7 @@ test("DutyRosterHr capability view evaluates facility profiles and mode gates", 
   assert.equal(full.canManageShiftPatterns, true);
 
   const records = getDutyRosterCapabilityView({
-    views: { records_only: true, screens: ["duty_roster_hr"] },
+    views: { screens: [{ screen_id: "duty_roster_hr", view: "records" }] },
   });
   assert.equal(records.mode, "records");
   assert.equal(records.canViewRoster, true);
@@ -36,7 +36,7 @@ test("DutyRosterHr capability view evaluates facility profiles and mode gates", 
   assert(records.noticeEn?.includes("Records Mode"));
 
   const openWork = getDutyRosterCapabilityView({
-    views: { open_work_only: true, screens: ["duty_roster_hr"] },
+    views: { screens: [{ screen_id: "duty_roster_hr", view: "open_work" }] },
   });
   assert.equal(openWork.mode, "open_work");
   assert.equal(openWork.canViewRoster, true);
@@ -47,7 +47,7 @@ test("DutyRosterHr capability view evaluates facility profiles and mode gates", 
   assert(openWork.noticeEn?.includes("Restricted Mode"));
 
   const setup = getDutyRosterCapabilityView({
-    views: { setup_only: true, screens: ["duty_roster_hr"] },
+    views: { screens: [{ screen_id: "duty_roster_hr", view: "setup" }] },
   });
   assert.equal(setup.mode, "setup");
   assert.equal(setup.canViewRoster, true);
@@ -56,7 +56,7 @@ test("DutyRosterHr capability view evaluates facility profiles and mode gates", 
   assert(setup.noticeEn?.includes("Setup Mode"));
 
   const hidden = getDutyRosterCapabilityView({
-    views: { screens: ["other_screen"] },
+    views: { screens: [{ screen_id: "duty_roster_hr", view: "hidden" }] },
   });
   assert.equal(hidden.mode, "hidden");
   assert.equal(hidden.canViewRoster, false);

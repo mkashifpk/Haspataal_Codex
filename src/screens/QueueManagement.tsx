@@ -162,6 +162,7 @@ export function QueueManagement({
                 "Deferral keeps the slip and does not refund money. Reactivation keeps the original token and needs no new payment while valid.",
               )}
             </p>
+            <div className="reception-action-row">
             {(["defer", "reactivate", "cancel"] as const)
               .filter((k) => allowed?.[k])
               .map((k) => (
@@ -184,6 +185,7 @@ export function QueueManagement({
                   )}
                 </button>
               ))}
+            </div>
             {!allowed?.defer && !allowed?.reactivate && !allowed?.cancel && (
               <p>
                 {tr(
@@ -265,15 +267,17 @@ export function QueueManagement({
                   <Empty>{tr("No patients in this doctor's queue.")}</Empty>
                 )}
                 {doctorQueue.data?.map((q) => (
-                  <article className="card" key={q.queue_id}>
-                    <bdi>
+                  <article className="reception-record-row" key={q.queue_id}>
+                    <div>
+                    <strong><bdi>
                       {q.token_no} · {q.ticket_number}
-                    </bdi>
+                    </bdi></strong>
                     <p>
                       {q.patient_name} · <bdi>{q.mrn}</bdi> ·{" "}
                       {tr(q.ticket_status)} · {tr(q.payment_status)} ·{" "}
                       {q.waiting_minutes} {tr("minutes waiting")}
                     </p>
+                    </div>
                     {canTicket && (
                       <button
                         data-help="queue.open"
@@ -297,15 +301,17 @@ export function QueueManagement({
                   {q.entries.map((e) => {
                     const row = formatQueueBoardEntry(e);
                     return (
-                    <article className="card" key={e.queue_id}>
-                      <bdi>
+                    <article className="reception-record-row" key={e.queue_id}>
+                      <div>
+                      <strong><bdi>
                         {row.tokenNo} · {row.ticketNumber}
-                      </bdi>
+                      </bdi></strong>
                       <p>
                         {row.patientName} · <bdi>{row.mrn}</bdi> ·{" "}
                         {tr(e.status)} · {tr(e.payment_status)} ·{" "}
                         {tr(e.approval_lock)}
                       </p>
+                      </div>
                       {canTicket && (
                         <button
                           data-help="queue.open"
@@ -333,9 +339,9 @@ export function QueueManagement({
                 <Empty>{tr("No slips in this group.")}</Empty>
               )}
               {board.data?.[group].map((s) => (
-                <article key={s.ticket_id}>
+                <article className="reception-record-row" key={s.ticket_id}>
                   <p>
-                    <bdi>{s.ticket_number}</bdi> · {s.patient_name} ·{" "}
+                    <bdi>{s.ticket_number}</bdi> · {s.patient_name} · <bdi>{s.mrn}</bdi> ·{" "}
                     {tr(s.status)} · {tr(s.payment_status)}
                   </p>
                   {canTicket && (
@@ -359,10 +365,12 @@ export function QueueManagement({
             {board.data?.cash_back_prompts.map((p) => {
               const row = formatCashBackRow(p, currency);
               return (
-              <p key={`${p.kind}:${p.id}`}>
+              <article className="reception-record-row" key={`${p.kind}:${p.id}`}>
+                <p>
                 <bdi>{row.ticketNumber}</bdi> · {row.patientName} ·{" "}
                 <bdi>{row.mrn}</bdi> · <bdi>{row.amountText}</bdi> ·{" "}
-                {tr(row.kind)}{" "}
+                {tr(row.kind)}
+                </p>
                 {canTicket && (
                   <button
                     data-help="queue.open"
@@ -372,7 +380,7 @@ export function QueueManagement({
                     {tr("Open slip")}
                   </button>
                 )}
-              </p>
+              </article>
               );
             })}
           </section>

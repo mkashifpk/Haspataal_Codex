@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -312,7 +313,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
               fontWeight: "bold",
             }}
           >
-            🌐 {activeLang === "en" ? "اردو" : "English"}
+            <UiIcon name="globe" /> {activeLang === "en" ? "اردو" : "English"}
           </button>
 
           {/* Export PDF Pocket Guide */}
@@ -333,7 +334,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
               gap: "6px",
             }}
           >
-            📄 {t("Pocket Guide (PDF)", "پاکٹ گائیڈ (پی ڈی ایف)")}
+            <UiIcon name="document" /> {t("Pocket Guide (PDF)", "پاکٹ گائیڈ (پی ڈی ایف)")}
           </button>
 
           {/* Terminal Print Preview Pocket Guide */}
@@ -354,7 +355,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
               gap: "6px",
             }}
           >
-            🖨️ {t("Pocket Guide Printout", "پاکٹ گائیڈ پرنٹ")}
+            <UiIcon name="printer" /> {t("Pocket Guide Printout", "پاکٹ گائیڈ پرنٹ")}
           </button>
 
           {/* F1 Help */}
@@ -373,7 +374,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
               gap: "4px",
             }}
           >
-            ❓ {t("Help (F1)", "مدد (F1)")}
+            <UiIcon name="help" /> {t("Help (F1)", "مدد (F1)")}
           </button>
         </div>
       </div>
@@ -391,7 +392,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
           lineHeight: "1.4",
         }}
       >
-        💡{" "}
+        <UiIcon name="light" />{" "}
         <strong>
           {t(
             "Review every answer with department heads before staff rehearse:",
@@ -421,7 +422,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
         {/* Role Filter */}
         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           <label style={{ fontSize: "0.8rem", fontWeight: "bold" }}>
-            👥 {t("Target Role:", "ہدف کردار:")}
+            <UiIcon name="users" /> {t("Target Role:", "ہدف کردار:")}
           </label>
           <select
             data-help="interview_bank.filter"
@@ -441,7 +442,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
         {/* Chapter / Area Filter */}
         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           <label style={{ fontSize: "0.8rem", fontWeight: "bold" }}>
-            📑 {t("Chapter / Area:", "باب / شعبہ:")}
+            <UiIcon name="document" /> {t("Chapter / Area:", "باب / شعبہ:")}
           </label>
           <select
             data-help="interview_bank.filter"
@@ -461,7 +462,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
         {/* PHC Type Filter */}
         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           <label style={{ fontSize: "0.8rem", fontWeight: "bold" }}>
-            🏷️ {t("Compliance Type:", "معیار کی قسم:")}
+            <UiIcon name="flag" /> {t("Compliance Type:", "معیار کی قسم:")}
           </label>
           <select
             data-help="interview_bank.filter"
@@ -478,7 +479,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
         {/* Search Filter */}
         <div style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1, minWidth: "180px" }}>
           <label style={{ fontSize: "0.8rem", fontWeight: "bold" }}>
-            🔍 {t("Search Questions / Words:", "سوالات یا الفاظ تلاش کریں:")}
+            <UiIcon name="search" /> {t("Search Questions / Words:", "سوالات یا الفاظ تلاش کریں:")}
           </label>
           <input
             type="text"
@@ -553,7 +554,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                       opacity: !q.applicable ? 0.7 : 1,
                     }}
                   >
-                    <td style={{ padding: "10px", fontFamily: "monospace", fontWeight: "bold" }}>{q.key}</td>
+                    <td style={{ padding: "10px", fontFamily: "var(--font-mono)", fontWeight: "bold" }}>{q.key}</td>
                     <td style={{ padding: "10px" }}>
                       <strong>#{q.indicator}</strong>
                       {q.indicators_in_category && q.indicators_in_category.length > 0 && (
@@ -574,7 +575,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                             fontSize: "0.78rem",
                           }}
                         >
-                          🔴 {t("Mandatory", "لازمی")}
+                          <UiIcon name="statusDanger" /> {t("Mandatory", "لازمی")}
                         </span>
                       )}
                       {isOperational && !isMandatory && (
@@ -588,7 +589,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                             fontSize: "0.78rem",
                           }}
                         >
-                          🟡 {t("Operational", "عملی")}
+                          <UiIcon name="statusWarning" /> {t("Operational", "عملی")}
                         </span>
                       )}
                     </td>
@@ -598,13 +599,13 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                       {q.question}
                       {q.beyond_filter && (
                         <span style={{ fontSize: "0.75rem", color: "#6c757d", display: "block" }}>
-                          ⚠️ {t("Common oral question beyond written evidence", "تحریری ثبوت سے ہٹ کر زبانی سوال")}
+                          <UiIcon name="alert" /> {t("Common oral question beyond written evidence", "تحریری ثبوت سے ہٹ کر زبانی سوال")}
                         </span>
                       )}
                     </td>
                     <td style={{ padding: "10px", textAlign: "center" }}>
                       {q.adapted ? (
-                        <span style={{ color: "#198754", fontWeight: "bold", fontSize: "1.1rem" }}>✓</span>
+                        <span style={{ color: "#198754", fontWeight: "bold", fontSize: "1.1rem" }}><UiIcon name="check" label={t("Check mark", "تصدیق کا نشان")} /></span>
                       ) : (
                         <span style={{ color: "#adb5bd" }}>—</span>
                       )}
@@ -699,7 +700,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
           >
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                <span style={{ fontFamily: "monospace", fontWeight: "bold", fontSize: "1.1rem" }}>{selectedKey}</span>
+                <span style={{ fontFamily: "var(--font-mono)", fontWeight: "bold", fontSize: "1.1rem" }}>{selectedKey}</span>
                 {questionDetail?.phc_type === "Mandatory" && (
                   <span
                     style={{
@@ -711,7 +712,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                       fontSize: "0.75rem",
                     }}
                   >
-                    🔴 {t("Mandatory", "لازمی")}
+                    <UiIcon name="statusDanger" /> {t("Mandatory", "لازمی")}
                   </span>
                 )}
                 {questionDetail?.phc_type === "Operational" && (
@@ -725,7 +726,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                       fontSize: "0.75rem",
                     }}
                   >
-                    🟡 {t("Operational", "عملی")}
+                    <UiIcon name="statusWarning" /> {t("Operational", "عملی")}
                   </span>
                 )}
                 {!questionDetail?.applicable && (
@@ -764,11 +765,11 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                   cursor: "pointer",
                 }}
               >
-                🌐 {detailLang === "en" ? "اردو" : "English"}
+                <UiIcon name="globe" /> {detailLang === "en" ? "اردو" : "English"}
               </button>
 
               {/* Close Drawer Button */}
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help="interview_bank.close"
                 onClick={() => {
@@ -784,7 +785,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                   cursor: "pointer",
                 }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
           </div>
@@ -809,7 +810,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                         fontSize: "0.82rem",
                       }}
                     >
-                      ⚠️{" "}
+                      <UiIcon name="alert" />{" "}
                       {questionDetail.adapted_languages.includes("en")
                         ? t("Adapted in English only: adapt the Urdu too", "صرف انگریزی میں موافق ہے: اردو میں بھی موافق بنائیں")
                         : t("Adapted in Urdu only: adapt the English too", "صرف اردو میں موافق ہے: انگریزی میں بھی موافق بنائیں")}
@@ -829,7 +830,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                       fontSize: "0.85rem",
                     }}
                   >
-                    <strong>🚫 {t("Not applicable here:", "یہاں غیر متعلقہ:")}</strong>{" "}
+                    <strong><UiIcon name="stop" /> {t("Not applicable here:", "یہاں غیر متعلقہ:")}</strong>{" "}
                     {questionDetail.not_applicable_reason || t("Excluded for this hospital profile.", "اس ہسپتال کے لیے خارج کیا گیا۔")}
                   </div>
                 )}
@@ -837,7 +838,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                 {/* Question Text */}
                 <div style={{ marginBottom: "16px" }}>
                   <label style={{ fontSize: "0.8rem", color: "#6c757d", fontWeight: "bold" }}>
-                    ❓ {t("Question:", "سوال:")}
+                    <UiIcon name="help" /> {t("Question:", "سوال:")}
                   </label>
                   <p style={{ margin: "4px 0 0", fontSize: "1rem", fontWeight: "bold", lineHeight: "1.4" }}>
                     {questionDetail.question}
@@ -894,7 +895,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                             fontSize: "0.85rem",
                           }}
                         >
-                          ✏️ {t("Edit / Adapt to Hospital SOP", "ہسپتال ایس او پی کے مطابق ترمیم")}
+                          <UiIcon name="edit" /> {t("Edit / Adapt to Hospital SOP", "ہسپتال ایس او پی کے مطابق ترمیم")}
                         </button>
                       )}
 
@@ -913,7 +914,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                             fontSize: "0.85rem",
                           }}
                         >
-                          🚫 {t("Mark Not Applicable Here", "یہاں غیر متعلقہ قرار دیں")}
+                          <UiIcon name="stop" /> {t("Mark Not Applicable Here", "یہاں غیر متعلقہ قرار دیں")}
                         </button>
                       )}
 
@@ -932,7 +933,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                             fontSize: "0.85rem",
                           }}
                         >
-                          ✅ {t("Restore to Applicable", "دوبارہ متعلقہ بنائیں")}
+                          <UiIcon name="check" /> {t("Restore to Applicable", "دوبارہ متعلقہ بنائیں")}
                         </button>
                       )}
                     </div>
@@ -941,7 +942,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     <div style={{ marginBottom: "16px" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <label style={{ fontSize: "0.85rem", fontWeight: "bold" }}>
-                          📖 {t("Model Answer (Rehearsed by Staff):", "ماڈل جواب (جو عملہ مشق کرتا ہے):")}
+                          <UiIcon name="book" /> {t("Model Answer (Rehearsed by Staff):", "ماڈل جواب (جو عملہ مشق کرتا ہے):")}
                         </label>
                         <span
                           style={{
@@ -979,7 +980,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                           <summary data-help="interview_bank.open" style={{ cursor: "pointer" }}>
                             {t("Show template with {{placeholders}}", "سانچہ برائے {{پلیس ہولڈرز}} دیکھیں")}
                           </summary>
-                          <div style={{ marginTop: "4px", padding: "8px", background: "#f1f3f5", borderRadius: "4px", fontFamily: "monospace" }}>
+                          <div style={{ marginTop: "var(--space-1)", padding: "var(--space-2)", background: "var(--soft)", borderRadius: "var(--radius-small)", fontFamily: "var(--font-mono)" }}>
                             {questionDetail.standard_answer}
                           </div>
                         </details>
@@ -990,7 +991,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {questionDetail.facts && questionDetail.facts.length > 0 && (
                       <div style={{ marginBottom: "16px" }}>
                         <label style={{ fontSize: "0.82rem", fontWeight: "bold", color: "#495057" }}>
-                          🏢 {t("Hospital Setting Facts Injected:", "ہسپتال کی ترتیبات سے شامل حقائق:")}
+                          <UiIcon name="building" /> {t("Hospital Setting Facts Injected:", "ہسپتال کی ترتیبات سے شامل حقائق:")}
                         </label>
                         <div style={{ marginTop: "6px", display: "flex", flexDirection: "column", gap: "6px" }}>
                           {questionDetail.facts.map((fact: InterviewFactOut) => (
@@ -1022,7 +1023,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {/* Key Points Checklist */}
                     <div style={{ marginBottom: "16px" }}>
                       <label style={{ fontSize: "0.85rem", fontWeight: "bold" }}>
-                        ✅ {t("Key Points Checklist:", "اہم نکات کی چیک لسٹ:")}
+                        <UiIcon name="check" /> {t("Key Points Checklist:", "اہم نکات کی چیک لسٹ:")}
                       </label>
                       <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.88rem", lineHeight: "1.4" }}>
                         {questionDetail.key_points?.map((pt, i) => (
@@ -1037,7 +1038,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {questionDetail.follow_ups && questionDetail.follow_ups.length > 0 && (
                       <div style={{ marginBottom: "16px" }}>
                         <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#0d6efd" }}>
-                          🔜 {t("The surveyor may ask next:", "معائنہ کار آگے یہ پوچھ سکتا ہے:")}
+                          <UiIcon name="clock" /> {t("The surveyor may ask next:", "معائنہ کار آگے یہ پوچھ سکتا ہے:")}
                         </label>
                         <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.85rem", color: "#495057" }}>
                           {questionDetail.follow_ups.map((fu, i) => (
@@ -1051,7 +1052,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {questionDetail.pitfalls && questionDetail.pitfalls.length > 0 && (
                       <div style={{ marginBottom: "16px" }}>
                         <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#dc3545" }}>
-                          ⚠️ {t("Avoid (Pitfalls):", "احتیاط (غلطیوں سے بچیں):")}
+                          <UiIcon name="alert" /> {t("Avoid (Pitfalls):", "احتیاط (غلطیوں سے بچیں):")}
                         </label>
                         <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.85rem", color: "#842029" }}>
                           {questionDetail.pitfalls.map((pf, i) => (
@@ -1065,7 +1066,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {questionDetail.show_me && questionDetail.show_me.length > 0 && (
                       <div style={{ marginBottom: "16px" }}>
                         <label style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#198754" }}>
-                          📂 {t("Be ready to show:", "دکھانے کے لیے تیار رکھیں:")}
+                          <UiIcon name="folder" /> {t("Be ready to show:", "دکھانے کے لیے تیار رکھیں:")}
                         </label>
                         <ul style={{ margin: "6px 0 0", paddingLeft: "20px", fontSize: "0.85rem", color: "#0f5132" }}>
                           {questionDetail.show_me.map((sm, i) => (
@@ -1087,7 +1088,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                         fontStyle: "italic",
                       }}
                     >
-                      📢 {questionDetail.notice}
+                      <UiIcon name="megaphone" /> {questionDetail.notice}
                     </div>
                   </>
                 ) : (
@@ -1105,7 +1106,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                           fontSize: "0.85rem",
                         }}
                       >
-                        ⚠️ {t("The record was changed by someone else; reload and try again.", "یہ ریکارڈ کسی اور نے تبدیل کر دیا ہے؛ دوبارہ لوڈ کر کے کوشش کریں۔")}
+                        <UiIcon name="alert" /> {t("The record was changed by someone else; reload and try again.", "یہ ریکارڈ کسی اور نے تبدیل کر دیا ہے؛ دوبارہ لوڈ کر کے کوشش کریں۔")}
                         <button
                           type="button"
                           data-help="interview_bank.save"
@@ -1121,19 +1122,19 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                             cursor: "pointer",
                           }}
                         >
-                          🔄 {t("Reload latest record", "تازہ ترین ریکارڈ لوڈ کریں")}
+                          <UiIcon name="refresh" /> {t("Reload latest record", "تازہ ترین ریکارڈ لوڈ کریں")}
                         </button>
                       </div>
                     )}
 
                     {editError && (
-                      <div style={{ color: "#dc3545", fontSize: "0.85rem" }}>❌ {editError}</div>
+                      <div style={{ color: "#dc3545", fontSize: "0.85rem" }}><UiIcon name="close" /> {editError}</div>
                     )}
 
                     {/* Editor Language Selector */}
                     <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                       <label style={{ fontSize: "0.85rem", fontWeight: "bold" }}>
-                        🌐 {t("Adapting Language:", "ترمیم کی زبان:")}
+                        <UiIcon name="globe" /> {t("Adapting Language:", "ترمیم کی زبان:")}
                       </label>
                       <button
                         type="button"
@@ -1170,7 +1171,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {/* Model Answer Input */}
                     <div>
                       <label style={{ fontSize: "0.85rem", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
-                        📝 {t("Model Answer in Hospital SOP's Words:", "ہسپتال کے ایس او پی کے مطابق ماڈل جواب:")}
+                        <UiIcon name="edit" /> {t("Model Answer in Hospital SOP's Words:", "ہسپتال کے ایس او پی کے مطابق ماڈل جواب:")}
                       </label>
                       <span style={{ fontSize: "0.75rem", color: "#6c757d", display: "block", marginBottom: "4px" }}>
                         {t(
@@ -1197,7 +1198,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {/* Key Points Checklist Editor */}
                     <div>
                       <label style={{ fontSize: "0.85rem", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
-                        ✅ {t("Key Points (Self-Check & Mock Interview Criteria):", "اہم نکات (چیک لسٹ معیار):")}
+                        <UiIcon name="check" /> {t("Key Points (Self-Check & Mock Interview Criteria):", "اہم نکات (چیک لسٹ معیار):")}
                       </label>
                       <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "6px" }}>
                         {editKeyPoints.map((kp, idx) => (
@@ -1214,7 +1215,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                               }}
                               style={{ flex: 1, padding: "4px 8px", borderRadius: "4px", border: "1px solid #ced4da" }}
                             />
-                            <button
+                            <button aria-label={t("Close", "بند کریں")}
                               type="button"
                               data-help="interview_bank.key_points"
                               onClick={() => handleRemoveKeyPoint(idx)}
@@ -1227,7 +1228,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                                 cursor: "pointer",
                               }}
                             >
-                              ✕
+                              <UiIcon name="close" />
                             </button>
                           </div>
                         ))}
@@ -1272,7 +1273,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                     {/* Note & SOP Reference */}
                     <div>
                       <label style={{ fontSize: "0.85rem", fontWeight: "bold", display: "block", marginBottom: "4px" }}>
-                        📌 {t("Note & Hospital SOP Reference:", "ایس او پی کا حوالہ اور تبصرہ:")}
+                        <UiIcon name="pin" /> {t("Note & Hospital SOP Reference:", "ایس او پی کا حوالہ اور تبصرہ:")}
                       </label>
                       <input
                         type="text"
@@ -1301,7 +1302,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                           fontWeight: "bold",
                         }}
                       >
-                        💾 {savingEdit ? t("Saving...", "محفوظ ہو رہا ہے...") : t("Save Hospital Version", "ہسپتال کا نسخہ محفوظ کریں")}
+                        <UiIcon name="save" /> {savingEdit ? t("Saving...", "محفوظ ہو رہا ہے...") : t("Save Hospital Version", "ہسپتال کا نسخہ محفوظ کریں")}
                       </button>
 
                       <button
@@ -1318,7 +1319,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
                           cursor: "pointer",
                         }}
                       >
-                        ↩️ {t("Back to the standard text", "معیاری متن پر واپس جائیں")}
+                        <UiIcon name="reply" /> {t("Back to the standard text", "معیاری متن پر واپس جائیں")}
                       </button>
 
                       <button
@@ -1371,7 +1372,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
             }}
           >
             <h3 style={{ margin: "0 0 12px", fontSize: "1.15rem" }}>
-              🚫 {t("Mark Question as Not Applicable Here", "سوال کو یہاں غیر متعلقہ قرار دیں")}
+              <UiIcon name="stop" /> {t("Mark Question as Not Applicable Here", "سوال کو یہاں غیر متعلقہ قرار دیں")}
             </h3>
             <p style={{ fontSize: "0.85rem", color: "#6c757d", margin: "0 0 12px" }}>
               {t(
@@ -1381,7 +1382,7 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
             </p>
 
             {applicableError && (
-              <div style={{ color: "#dc3545", fontSize: "0.85rem", marginBottom: "8px" }}>❌ {applicableError}</div>
+              <div style={{ color: "#dc3545", fontSize: "0.85rem", marginBottom: "8px" }}><UiIcon name="close" /> {applicableError}</div>
             )}
 
             <div style={{ marginBottom: "16px" }}>
@@ -1460,15 +1461,15 @@ export function InterviewBank({ revision, user, onOpenHelp, connected }: Props) 
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h3 style={{ margin: 0, fontSize: "1.15rem" }}>
-                🖨️ {t("Staff Pocket Guide Printout Preview", "عملہ پاکٹ گائیڈ پرنٹ پیش منظر")}
+                <UiIcon name="printer" /> {t("Staff Pocket Guide Printout Preview", "عملہ پاکٹ گائیڈ پرنٹ پیش منظر")}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help="interview_bank.close"
                 onClick={() => setShowPocketGuideModal(false)}
                 style={{ border: "none", background: "transparent", fontSize: "1.1rem", cursor: "pointer" }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

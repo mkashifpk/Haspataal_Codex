@@ -178,7 +178,7 @@ export function RecordReviewReport({ user, screenId, connected, readOnly, revisi
         <article className="card">
           <h2>MSDS 156–162 · <bdi>{active.cycle.cycle_number}</bdi></h2>
           {table([t("Indicator","اشاریہ"),t("Status","حالت"),t("Evidence","شواہد")],active.msds.map(x => [
-            `${x.indicator} · ${x.title}`, <strong style={{color:x.status==="NotMet"?"var(--error,#a22121)":x.status==="PartlyMet"?"var(--warning,#8a5500)":"var(--success,#17634a)"}}>{state(x.status)}</strong>,x.evidence]))}
+            `${x.indicator} · ${x.title}`, <strong style={{color:x.status==="NotMet"?"var(--danger-ink)":x.status==="PartlyMet"?"var(--warning-ink)":"var(--success-ink)"}}>{state(x.status)}</strong>,x.evidence]))}
           <QualityPaper disabled={!connected} documents={[{label:t("survey report PDF","معائنہ رپورٹ پی ڈی ایف"),path:`${base}/${active.cycle.cycle_id}/report/pdf`}]}/>
         </article>
         <article className="card">

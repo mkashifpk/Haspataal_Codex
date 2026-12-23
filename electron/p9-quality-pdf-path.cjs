@@ -1,6 +1,7 @@
 const periodDocuments = new Set([
   '/blood/statistics/pdf', '/blood/registers/transfusions/pdf',
   '/blood/registers/reactions/pdf', '/blood/storage-checks/pdf',
+  '/pharmacy/storage-checks/register/pdf',
   '/blood-center/registers/pdf', '/maternity/assessments/register/pdf',
   '/maternity/labour-register/pdf',
   '/infection/report/pdf',
@@ -24,7 +25,8 @@ exports.isQualityRegisterPdfPath = value => {
   if (/^\/personnel\/(?:(?:appraisals|employee-job-descriptions)\/[1-9]\d*|employees\/[1-9]\d*\/file)\/pdf$/.test(value)) return true;
   if (/^\/committee-meetings\/[1-9]\d*\/pdf$/.test(value)) return true;
   if (exports.isDiagnosticPdfPath(value)) return true;
-  if (exports.isEstimatePdfPath(value) || value === '/medication-safety/policy/pdf') return true;
+  if (exports.isEstimatePdfPath(value) || value === '/medication-safety/policy/pdf' || value === '/medication-safety/high-alert-list/pdf' || value === '/pharmacy/storage-checks/register/pdf') return true;
+  if (/^\/pharmacy\/storage-checks\/register\/pdf\?(?:date_from=\d{4}-\d{2}-\d{2}|date_to=\d{4}-\d{2}-\d{2})$/.test(value)) return true;
   if (/^\/quality\/record-reviews\/[1-9]\d*\/report\/pdf$/.test(value)) return true;
   if (/^\/deaths\/[1-9]\d*\/pdf\?document=(?:certificate|autopsy_order)$/.test(value)) return true;
   if (/^\/msds\/inspection-pack\/documents\/[a-z0-9_-]+\/pdf(?:\?.*)?$/.test(value)) return true;

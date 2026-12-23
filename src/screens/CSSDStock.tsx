@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { bilingual as t } from "../i18n";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -257,7 +259,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-4 overflow-y-auto">
+    <div className="clinical-form-screen cssd-screen">
       {/* Capability View Mode Notice Banners */}
       {viewMode === "open_work" && (
         <div className="mb-4 p-3 bg-amber-100 border border-amber-400 text-amber-800 dark:bg-amber-950 dark:border-amber-700 dark:text-amber-200 rounded flex justify-between items-center">
@@ -312,7 +314,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
       )}
 
       {/* Header and Navigation Bar */}
-      <header className="flex flex-wrap justify-between items-center pb-4 mb-4 border-b border-gray-300 dark:border-gray-700 gap-2">
+      <header className="section-heading">
         <div className="flex items-center gap-3">
           {navigate && (
             <button
@@ -324,7 +326,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
             </button>
           )}
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Sterile Stock & Issue</h1>
+            <h1>{t("Sterile stock and issue", "جراثیم سے پاک اسٹاک اور اجراء")}</h1>
             <p className="text-sm text-gray-500 font-urdu" dir="rtl">
               سٹرائل سٹاک اور وارڈز و آپریشن تھیٹرز کو پیکس کا اجراء
             </p>
@@ -335,6 +337,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
         <div className="flex items-center gap-2">
           <button
             data-help="cssd_stock.tab_stock"
+            aria-pressed={activeTab === "stock"}
             onClick={() => setActiveTab("stock")}
             className={`px-3 py-1.5 text-sm font-medium rounded transition ${
               activeTab === "stock"
@@ -346,6 +349,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
           </button>
           <button
             data-help="cssd_stock.tab_basket"
+            aria-pressed={activeTab === "basket"}
             onClick={() => setActiveTab("basket")}
             className={`px-3 py-1.5 text-sm font-medium rounded transition flex items-center gap-1.5 ${
               activeTab === "basket"
@@ -362,6 +366,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
           </button>
           <button
             data-help="cssd_stock.tab_expired"
+            aria-pressed={activeTab === "expired"}
             onClick={() => setActiveTab("expired")}
             className={`px-3 py-1.5 text-sm font-medium rounded transition ${
               activeTab === "expired"
@@ -386,16 +391,18 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
       {activeTab === "stock" && (
         <div className="space-y-4">
           {/* Search, Filter & Quick Lookup Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
+          <div className="card cssd-stock-tools">
             <div className="flex flex-wrap items-center gap-3">
-              <input
-                type="text"
-                data-help="cssd_stock.search_stock_input"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search set name or pack code..."
-                className="text-sm border border-gray-300 dark:border-gray-600 rounded px-3 py-1.5 w-64 bg-white dark:bg-gray-700"
-              />
+              <label className="field">
+                <span>{t("Find stock", "اسٹاک تلاش کریں")}</span>
+                <input
+                  type="search"
+                  data-help="cssd_stock.search_stock_input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="text-sm"
+                />
+              </label>
 
               <label className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400 font-medium cursor-pointer">
                 <input
@@ -410,29 +417,34 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
             </div>
 
             {/* Quick Barcode Scanner/Lookup */}
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                data-help="cssd_stock.lookup_pack_input"
-                value={lookupCode}
-                onChange={(e) => setLookupCode(e.target.value)}
-                placeholder="Scan / type pack barcode..."
-                className="text-sm font-mono border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1.5 w-52 bg-white dark:bg-gray-700"
-              />
+            <form className="field-action-row" onSubmit={(event) => {
+              event.preventDefault();
+              if (!lookupLoading && lookupCode.trim()) void handleLookupPack();
+            }}>
+              <label className="field">
+                <span>{t("Pack barcode", "پیک کا بارکوڈ")}</span>
+                <input
+                  type="text"
+                  data-help="cssd_stock.lookup_pack_input"
+                  value={lookupCode}
+                  onChange={(e) => setLookupCode(e.target.value)}
+                  className="text-sm font-mono border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1.5 w-52 bg-white dark:bg-gray-700"
+                />
+              </label>
               <button
+                type="submit"
                 data-help="cssd_stock.lookup_pack_button"
-                onClick={handleLookupPack}
                 disabled={lookupLoading || !lookupCode.trim()}
                 className="px-3 py-1.5 text-sm bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded transition"
               >
-                {lookupLoading ? "Checking..." : "Inspect Pack"}
+                {lookupLoading ? t("Checking…", "جانچ جاری ہے…") : t("Inspect pack", "پیک کا معائنہ کریں")}
               </button>
-            </div>
+            </form>
           </div>
 
           {/* Stock Table */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Available sterile stock", "دستیاب جراثیم سے پاک اسٹاک")} tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-semibold border-b border-gray-200 dark:border-gray-700">
                   <tr>
@@ -519,7 +531,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
 
       {/* TAB 2: Pack Issue Basket (Rule 3834d11044 & Rule 5298373f7d) */}
       {activeTab === "basket" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="theatre-split cssd-basket-layout">
           {/* Left 2 Cols: Scanned Basket List */}
           <div className="lg:col-span-2 space-y-4">
             <div className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
@@ -528,20 +540,20 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
                 Scan sterile pack adhesive labels directly into this basket using a thermal barcode scanner.
               </p>
 
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  data-help="cssd_stock.scan_barcode_input"
-                  value={scanInput}
-                  onChange={(e) => setScanInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      handleAddScanToBasket();
-                    }
-                  }}
-                  placeholder="Scan pack barcode or type code (e.g. SP-2026-000001)..."
-                  className="flex-1 text-sm font-mono border border-gray-300 dark:border-gray-600 rounded p-2 bg-white dark:bg-gray-700"
-                />
+              <div className="field-action-row">
+                <label className="field">
+                  <span>{t("Pack barcode", "پیک کا بارکوڈ")}</span>
+                  <input
+                    type="text"
+                    data-help="cssd_stock.scan_barcode_input"
+                    value={scanInput}
+                    onChange={(e) => setScanInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") handleAddScanToBasket();
+                    }}
+                    className="text-sm font-mono"
+                  />
+                </label>
                 <button
                   data-help="cssd_stock.scan_add_button"
                   onClick={handleAddScanToBasket}
@@ -569,7 +581,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
                 )}
               </div>
 
-              <div className="border rounded max-h-96 overflow-y-auto">
+              <div className="table-wrap ward-data-table cssd-dialog-table" role="region" aria-label={t("Issue basket packs", "اجراء کی ٹوکری کے پیک")} tabIndex={0}>
                 <table className="w-full text-xs text-left">
                   <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                     <tr>
@@ -714,64 +726,67 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
           </div>
 
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-semibold border-b">
-                <tr>
-                  <th className="p-3">Pack Code</th>
-                  <th className="p-3">Set Name</th>
-                  <th className="p-3">Sterilized On</th>
-                  <th className="p-3">Expired On</th>
-                  <th className="p-3">Reason / Status</th>
-                  <th className="p-3 text-right">Inspect</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {expiredAndCompromised.length === 0 ? (
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Expired or compromised packs", "معیاد ختم یا متاثرہ پیک")} tabIndex={0}>
+              <table className="w-full text-left text-sm">
+                <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-semibold border-b">
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-gray-400">
-                      No expired or compromised packs currently in inventory.
-                    </td>
+                    <th className="p-3">Pack Code</th>
+                    <th className="p-3">Set Name</th>
+                    <th className="p-3">Sterilized On</th>
+                    <th className="p-3">Expired On</th>
+                    <th className="p-3">Reason / Status</th>
+                    <th className="p-3 text-right">Inspect</th>
                   </tr>
-                ) : (
-                  expiredAndCompromised.map((p) => (
-                    <tr key={p.pack_id} className="hover:bg-gray-50 dark:hover:bg-gray-750">
-                      <td className="p-3 font-mono font-bold text-red-600">{p.pack_code}</td>
-                      <td className="p-3 font-medium">{p.set_name}</td>
-                      <td className="p-3 text-xs">{p.sterilized_on}</td>
-                      <td className="p-3 text-xs font-mono">{p.expires_on}</td>
-                      <td className="p-3">
-                        <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200">
-                          {p.status}
-                        </span>
-                      </td>
-                      <td className="p-3 text-right">
-                        <button
-                          data-help="cssd_stock.view_pack_button"
-                          onClick={() => setInspectedPack(p)}
-                          className="px-2.5 py-1 text-xs bg-gray-200 hover:bg-gray-300 rounded"
-                        >
-                          View Details
-                        </button>
+                </thead>
+                <tbody className="divide-y">
+                  {expiredAndCompromised.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-8 text-center text-gray-400">
+                        No expired or compromised packs currently in inventory.
                       </td>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+                  ) : (
+                    expiredAndCompromised.map((p) => (
+                      <tr key={p.pack_id} className="hover:bg-gray-50 dark:hover:bg-gray-750">
+                        <td className="p-3 font-mono font-bold text-red-600">{p.pack_code}</td>
+                        <td className="p-3 font-medium">{p.set_name}</td>
+                        <td className="p-3 text-xs">{p.sterilized_on}</td>
+                        <td className="p-3 text-xs font-mono">{p.expires_on}</td>
+                        <td className="p-3">
+                          <span className="px-2 py-0.5 rounded text-xs font-bold bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200">
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="p-3 text-right">
+                          <button
+                            data-help="cssd_stock.view_pack_button"
+                            onClick={() => setInspectedPack(p)}
+                            className="px-2.5 py-1 text-xs bg-gray-200 hover:bg-gray-300 rounded"
+                          >
+                            View Details
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
 
       {/* MODAL: Single Pack Details Inspection (GET /cssd/packs/{pack_code}) */}
       {inspectedPack && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+        <DialogFrame titleId="cssd-pack-title" className="clinical-form-screen cssd-pack-dialog" onClose={() => setInspectedPack(null)}>
+          <div className="space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
               <div>
-                <h3 className="text-lg font-bold">Pack Details: {inspectedPack.pack_code}</h3>
+                <h2 id="cssd-pack-title">{t("Pack details", "پیک کی تفصیل")} · <bdi>{inspectedPack.pack_code}</bdi></h2>
                 <div className="text-xs text-gray-500 font-medium">{inspectedPack.set_name}</div>
               </div>
               <button
+                aria-label={t("Close pack details", "پیک کی تفصیل بند کریں")}
                 data-help="cssd_stock.close_pack_modal_button"
                 onClick={() => setInspectedPack(null)}
                 className="text-gray-400 hover:text-gray-600 text-xl font-bold"
@@ -839,7 +854,7 @@ export const CSSDStock: React.FC<CSSDStockProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

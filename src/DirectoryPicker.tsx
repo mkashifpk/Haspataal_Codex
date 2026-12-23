@@ -12,7 +12,7 @@ export function canReadDirectory(path:string,permissions:string[]) {
 }
 type Props=Omit<InputHTMLAttributes<HTMLInputElement>,'onChange'> & {path:string;idField:string;list?:string;search?:boolean;userId?:boolean;empty?:string;onRecord?:(row:Record<string,any>|undefined)=>void;onChange?:(e:ChangeEvent<HTMLInputElement>)=>void};
 export function DirectoryPicker({path,idField,list,search=false,userId=false,empty,value,onChange,onRecord,disabled,required,...rest}:Props) {
- const permissions=useContext(DirectoryPermissions),allowed=canReadDirectory(path,permissions),fieldLabel=useContext(FieldLabelContext),accessibleLabel=rest['aria-label']??fieldLabel;
+ const permissions=useContext(DirectoryPermissions),allowed=canReadDirectory(path,permissions),fieldLabel=useContext(FieldLabelContext),accessibleLabel=rest['aria-label']??fieldLabel??t('Directory selection','فہرست انتخاب');
  const [q,setQ]=useState(''),[rows,setRows]=useState<Record<string,any>[]>(),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[selected,setSelected]=useState('');
  const generation=useRef(0),identity=useRef(path);
  const change=(v:string)=>{onRecord?.(rows?.find(r=>String(r[idField])===v));setSelected(v);onChange?.({target:{value:v},currentTarget:{value:v}} as ChangeEvent<HTMLInputElement>);};
@@ -28,7 +28,7 @@ export function DirectoryPicker({path,idField,list,search=false,userId=false,emp
    if(n===generation.current){setRows(found);if(value&&!found.some(r=>String(r[idField])===String(value)))change('');}
   }catch(e){if(n===generation.current)setError(e);}finally{if(n===generation.current)setBusy(false);}
  }
- if(!allowed)return null;
+ if(!allowed)return fieldLabel?<small className="muted">{t("Not available with your role permissions","آپ کے کردار کی اجازت سے دستیاب نہیں")}</small>:null;
  const help=rest['data-help' as keyof typeof rest];
  return <span className="directory-picker">
   {search&&<input data-help={help} aria-label={[accessibleLabel,t('Search directory by name','نام سے فہرست تلاش کریں')].filter(Boolean).join(': ')} value={q} disabled={disabled||busy} onChange={e=>{++generation.current;setQ(e.target.value);setRows(undefined);setError(undefined);change('');}} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void load();}}}/>}

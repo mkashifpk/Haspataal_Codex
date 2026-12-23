@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type {
   LeaveIn,
@@ -597,7 +599,7 @@ export const SelfService: React.FC<SelfServiceProps> = ({
         <div className="space-y-6">
           {/* Statutory rest days explanation notice per rule:907c770e92 */}
           <div className="bg-indigo-50 border border-indigo-200 text-indigo-900 p-4 rounded-xl text-sm flex items-start gap-3">
-            <span className="text-xl">ℹ️</span>
+            <span className="text-xl"><UiIcon name="info" /></span>
             <div>
               <div className="font-bold">{isUrdu ? "روسٹر ضابطہ (قاعدہ 907c770e92):" : "Statutory Rest Day Policy (Rule rule:907c770e92):"}</div>
               <p className="mt-0.5">
@@ -692,7 +694,7 @@ export const SelfService: React.FC<SelfServiceProps> = ({
                         </div>
                         {day.duty.is_on_call && (
                           <div className="text-amber-700 font-semibold">
-                            ⚠️ {isUrdu ? "آن کال ڈیوٹی" : "On-Call Shift"}
+                            <UiIcon name="alert" /> {isUrdu ? "آن کال ڈیوٹی" : "On-Call Shift"}
                           </div>
                         )}
                         {day.duty.notes && (
@@ -1016,7 +1018,7 @@ export const SelfService: React.FC<SelfServiceProps> = ({
               disabled={!canReportIssue}
               className="px-3.5 py-1.5 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 rounded-lg shadow-sm"
             >
-              ⚠️ {isUrdu ? "خرابی یا مرمت کی شکایت درج کریں" : "Report Facility Issue"}
+              <UiIcon name="alert" /> {isUrdu ? "خرابی یا مرمت کی شکایت درج کریں" : "Report Facility Issue"}
             </button>
           </div>
 
@@ -1046,13 +1048,13 @@ export const SelfService: React.FC<SelfServiceProps> = ({
               <h3 className="text-lg font-bold text-gray-900">
                 {isUrdu ? "ساتھی سے ڈیوٹی کا تبادلہ یا کور" : "Ask a Colleague (Cover or Swap)"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="self_service.swap_modal_btn_close"
                 onClick={() => setSwapModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1187,13 +1189,13 @@ export const SelfService: React.FC<SelfServiceProps> = ({
               <h3 className="text-lg font-bold text-gray-900">
                 {isUrdu ? "نئی رخصت کی درخواست" : "Apply for Leave"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="self_service.leave_modal_btn_close"
                 onClick={() => setApplyLeaveModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1317,15 +1319,15 @@ export const SelfService: React.FC<SelfServiceProps> = ({
                   onClick={() => window.print()}
                   className="px-2.5 py-1 text-xs font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded"
                 >
-                  🖨️ {isUrdu ? "پرنٹ" : "Print"}
+                  <UiIcon name="printer" /> {isUrdu ? "پرنٹ" : "Print"}
                 </button>
-                <button
+                <button aria-label={symbolLabel("Close", "بند کریں")}
                   type="button"
                   data-help="self_service.payslip_btn_close"
                   onClick={() => setPayslipModalOpen(false)}
                   className="text-gray-400 hover:text-gray-600 font-bold"
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
             </div>
@@ -1385,13 +1387,13 @@ export const SelfService: React.FC<SelfServiceProps> = ({
               <h3 className="text-lg font-bold text-gray-900">
                 {isUrdu ? "ہسپتال سہولیات میں خرابی کی شکایت" : "Report Maintenance Issue"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="self_service.issue_btn_close"
                 onClick={() => setIssueModalOpen(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

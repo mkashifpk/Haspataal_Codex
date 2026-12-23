@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cashOpeningAllowed } from "../pharmacy-workflow-policy";
-import { tr } from "../i18n";
+import { bilingual as t, tr } from "../i18n";
 import * as cashShift from "../generated/my_cash_shift";
 import { api } from "../bridge";
 import type { TerminalIdentityOut } from "../generated/connect_server";
@@ -435,7 +435,7 @@ export function CashShift({
         </strong>
         {timeZone && " · " + timeZone}
       </p>
-      {!node && !terminalReq.loading && !terminalReq.error && (
+      {!node && workspace !== "pharmacy" && !terminalReq.loading && !terminalReq.error && (
         <p className="notice">
           {tr(
             "Ask IT to map this terminal to a cash counter before opening a shift.",
@@ -508,20 +508,21 @@ export function CashShift({
         </section>
       )}
       {!shiftReq.loading && !shiftReq.error && !shift && !attempt && (
-        <section className="card narrow">
+        <section className="card cash-open-card">
           <h2>{tr("Open cash shift")}</h2>
-          {workspace === "pharmacy" && !openingAllowed && (
+          {workspace === "pharmacy" && !openingAllowed ? (
             <p role="alert" className="notice">
               {tr(
                 "This PC is not set up for pharmacy cash. Ask IT to map it to the Pharmacy Counter.",
               )}
             </p>
-          )}
-          <p>
-            {tr(
-              "The cash counter comes from this terminal's mapping. Ask IT if it is incorrect.",
-            )}
-          </p>
+          ) : node ? (
+            <p className="muted">
+              {tr(
+                "The cash counter comes from this terminal's mapping. Ask IT if it is incorrect.",
+              )}
+            </p>
+          ) : null}
           <form onSubmit={openShift}>
             <fieldset disabled={busy}>
               <Field
@@ -767,9 +768,30 @@ export function CashShift({
                   <dt>{tr("Counted cash")}</dt>
                   <dd dir="ltr">{money(confirmClose.declaredCash)}</dd>
                 </div>
+                <div>
+                  <dt>{tr("Projected variance")}</dt>
+                  <dd dir="ltr">
+                    <strong>
+                      {confirmClose.declaredCash - confirmClose.expectedCash > 0 ? "+" : ""}
+                      {money(confirmClose.declaredCash - confirmClose.expectedCash)}
+                    </strong>
+                  </dd>
+                </div>
               </dl>
+              {confirmClose.declaredCash !== confirmClose.expectedCash && (
+                <p
+                  className={
+                    confirmClose.declaredCash < confirmClose.expectedCash ? "error" : "notice"
+                  }
+                  role="status"
+                >
+                  {confirmClose.declaredCash < confirmClose.expectedCash
+                    ? t("Cash shortage vs expected balance. Recount carefully before closing.", "متوقع رقم سے کمی ہے۔ بند کرنے سے پہلے احتیاط سے دوبارہ گنیں۔")
+                    : t("Cash overage vs expected balance. Confirm counted amount before closing.", "متوقع رقم سے زیادہ ہے۔ بند کرنے سے پہلے گنی گئی رقم کی تصدیق کریں۔")}
+                </p>
+              )}
               {!matchesShiftCloseReview(confirmClose, shift) && (
-                <p role="alert">
+                <p className="error" role="alert">
                   {tr(
                     "The shift or expected cash changed. Go back, refresh and review the counted cash again.",
                   )}

@@ -422,7 +422,7 @@ const ur: Record<string, string> = {
   "Signing in…": "سائن اِن ہو رہا ہے…",
   "Try again in": "دوبارہ کوشش کی مدت",
   "Sign in →": "سائن اِن کریں ←",
-  "✓ Connected to the hospital server": "✓ ہسپتال کے سرور سے رابطہ قائم ہے",
+  "Connected to the hospital server": "ہسپتال کے سرور سے رابطہ قائم ہے",
   "Server unreachable — check your cable or Wi-Fi.":
     "سرور دستیاب نہیں — کیبل یا وائی فائی چیک کریں۔",
   "New passwords do not match": "نئے پاس ورڈ ایک جیسے نہیں ہیں",
@@ -431,6 +431,7 @@ const ur: Record<string, string> = {
   "Your password changed. Sign in with the new password; the password change will not be repeated.":
     "پاس ورڈ بدل گیا۔ نئے پاس ورڈ سے سائن اِن کریں؛ تبدیلی دوبارہ نہیں بھیجی جائے گی۔",
   "Checking hospital connection…": "ہسپتال سے رابطہ چیک ہو رہا ہے…",
+  "Server connection timed out": "مقررہ وقت میں سرور سے رابطہ نہیں ہو سکا۔",
   Invoice: "انوائس",
   "Terminal cash counter": "ٹرمینل کا کیش کاؤنٹر",
   "Not mapped — ask IT": "مقرر نہیں — آئی ٹی سے پوچھیں",
@@ -538,7 +539,7 @@ const ur: Record<string, string> = {
   "Go back": "واپس جائیں",
   Confirm: "تصدیق کریں",
   "FIRST CONNECTION": "پہلا رابطہ",
-  "Your hospital, connected.": "آپ کا ہسپتال، رابطے میں۔",
+  "Connect to your hospital": "اپنے ہسپتال سے رابطہ کریں",
   "Find your hospital on this network, then confirm its identity with IT.":
     "نیٹ ورک پر ہسپتال تلاش کریں، پھر آئی ٹی سے شناخت کی تصدیق کریں۔",
   "Find servers on this network": "نیٹ ورک پر سرور تلاش کریں",

@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -170,7 +173,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
     try {
       const updated = await startOtBookings(selectedBookingId);
       setBookingDetail(updated);
-      setSuccessBanner(`Patient marked In-Surgery (🔴 InProgress). Theatre is actively occupied.`);
+      setSuccessBanner(`Patient marked In-Surgery (InProgress). Theatre is actively occupied.`);
       await fetchBookings();
     } catch (err: any) {
       setErrorBanner(explainOtIntraopError(err?.code || "OT_BOOKING_STATE_INVALID", "en"));
@@ -188,7 +191,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
     try {
       const updated = await completeSurgery(selectedBookingId);
       setBookingDetail(updated);
-      setSuccessBanner(`Surgery completed. Theatre moved to Cleaning-Prep (🟡 Cleaning).`);
+      setSuccessBanner(`Surgery completed. Theatre moved to Cleaning-Prep (Cleaning).`);
       await fetchBookings();
     } catch (err: any) {
       setErrorBanner(explainOtIntraopError(err?.code || "OT_CHECKLIST_INCOMPLETE", "en"));
@@ -206,7 +209,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
     try {
       const updated = await completeCleaning(selectedBookingId);
       setBookingDetail(updated);
-      setSuccessBanner(`Theatre cleaning completed. Theatre restored to Available (🟢 Available).`);
+      setSuccessBanner(`Theatre cleaning completed. Theatre restored to Available (Available).`);
       await fetchBookings();
     } catch (err: any) {
       setErrorBanner(explainOtIntraopError(err?.code || "OT_BOOKING_STATE_INVALID", "en"));
@@ -353,7 +356,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
   }
 
   return (
-    <div className="ot-intraop-container p-4 max-w-7xl mx-auto space-y-6">
+    <div className="ot-intraop-container clinical-form-screen">
       {/* Capability / View Mode Banners (Rule 23588c8fc8) */}
       {viewMode === "open_work" && (
         <div className="bg-amber-50 border-l-4 border-amber-500 p-4 text-amber-800 flex justify-between items-center rounded shadow-sm">
@@ -396,7 +399,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-gray-200 gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-gray-900">Intra-Op Consumables & Surgery Management</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{translate("Intra-Op Consumables & Surgery Management", "آپریشن کا انتظام اور استعمال کی اشیا")}</h1>
             <span className="text-sm bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full font-medium">
               او ٹی ایڈمن - سرجری اور سامان
             </span>
@@ -450,7 +453,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
               onClick={() => setErrorBanner(null)}
               className="text-red-700 hover:text-red-900 text-sm"
             >
-              ✕ Dismiss
+              <UiIcon name="close" /> Dismiss
             </button>
           </div>
           <p className="text-sm mt-1">{errorBanner.detail}</p>
@@ -467,13 +470,13 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
             onClick={() => setSuccessBanner(null)}
             className="text-emerald-700 hover:text-emerald-900 text-sm"
           >
-            ✕ Dismiss
+            <UiIcon name="close" /> Dismiss
           </button>
         </div>
       )}
 
       {/* Main Grid: Left Column (Bookings Queue) & Right Column (Lifecycle & Consumables) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="theatre-split">
         {/* Left Column: Surgical Bookings Queue (4 cols) */}
         <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 shadow-sm p-4 space-y-4">
           <div className="flex items-center justify-between border-b pb-2">
@@ -508,7 +511,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
             <div>
               <input
                 type="text"
-                data-help="ot_intraop.search_input"
+                data-help="ot_intraop.search_input" aria-label={translate("Find a theatre case", "تھیٹر کیس تلاش کریں")}
                 placeholder="Search patient, MRN, procedure, OT room..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -581,7 +584,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
         <div className="lg:col-span-8 space-y-6">
           {!selectedBookingId ? (
             <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-12 text-center text-gray-500">
-              <h3 className="text-lg font-medium text-gray-800 mb-2">No Surgical Case Selected</h3>
+              <h3 className="text-lg font-medium text-gray-800 mb-2">{translate("No Surgical Case Selected", "کوئی جراحی کیس منتخب نہیں")}</h3>
               <p className="text-sm">Please select an operative booking from the queue to manage lifecycle stages or record consumables.</p>
             </div>
           ) : loadingDetail ? (
@@ -608,12 +611,12 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
                         }`}
                       >
                         {bookingDetail.status === "InProgress"
-                          ? "🔴 In-Surgery"
+                          ? <><UiIcon name="statusDanger" /> {"In-Surgery"}</>
                           : bookingDetail.status === "Scheduled"
-                          ? "🔵 Scheduled"
+                          ? <><UiIcon name="statusInfo" /> {"Scheduled"}</>
                           : bookingDetail.status === "Cleaning"
-                          ? "🟡 Cleaning-Prep"
-                          : `🟢 ${bookingDetail.status}`}
+                          ? <><UiIcon name="statusWarning" /> {"Cleaning-Prep"}</>
+                          : <><UiIcon name="statusSuccess" /> {bookingDetail.status}</>}
                       </span>
                       <span className="font-mono text-xs text-gray-500">{bookingDetail.booking_number}</span>
                     </div>
@@ -626,7 +629,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
                   </div>
 
                   <div className="text-right sm:border-l sm:pl-4 border-indigo-100">
-                    <div className="text-xs text-gray-500">Primary Surgeon</div>
+                    <div className="text-xs text-gray-500">{translate("Primary Surgeon", "مرکزی سرجن")}</div>
                     <div className="text-sm font-semibold text-gray-900">{bookingDetail.surgeon_name}</div>
                     <div className="text-xs text-indigo-700 font-medium mt-1 truncate max-w-xs">
                       {bookingDetail.procedure_name}
@@ -765,7 +768,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
 
                   <form onSubmit={handleScanSubmit} className="space-y-4">
                     {scanMode === "barcode" ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                      <div className="theatre-scan-fields">
                         <div className="sm:col-span-3">
                           <label htmlFor="barcode_input_intraop" className="block text-xs font-medium text-gray-700 mb-1">
                             Scan Lot Barcode (FEFO):
@@ -890,9 +893,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
                             setQtyInput("1");
                           }}
                           className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900 border border-gray-200 rounded hover:bg-gray-50"
-                        >
-                          Clear
-                        </button>
+                        >{translate("Clear", "صاف کریں")}</button>
 
                         <button
                           type="submit"
@@ -919,7 +920,7 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
                   </span>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="table-wrap ward-data-table" role="region" aria-label={translate("Intra-operative consumables", "آپریشن کے دوران استعمال کی اشیا")} tabIndex={0}>
                   <table className="min-w-full divide-y divide-gray-200 text-left text-xs">
                     <thead className="bg-gray-50 text-gray-600 font-semibold uppercase tracking-wider">
                       <tr>
@@ -929,8 +930,8 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
                         <th className="px-3 py-3 text-right">Cost (PKR)</th>
                         <th className="px-3 py-3 text-right">Revenue (PKR)</th>
                         <th className="px-4 py-3">Scanned By</th>
-                        <th className="px-3 py-3 text-center">Status</th>
-                        <th className="px-4 py-3 text-center">Action</th>
+                        <th className="px-3 py-3 text-center">{translate("Status", "حالت")}</th>
+                        <th className="px-4 py-3 text-center">{translate("Action", "عمل")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -1044,13 +1045,13 @@ export const OTIntraop: React.FC<OTIntraopProps> = ({
               <h3 className="text-lg font-bold text-gray-900">
                 Reverse Mistaken Consumable Scan
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="ot_intraop.reverse_cancel_btn"
                 onClick={handleCloseReversal}
                 className="text-gray-400 hover:text-gray-600 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

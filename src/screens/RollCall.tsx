@@ -297,7 +297,7 @@ export function RollCall({
               "صرف واقعی پہنچے عملے کو چنیں۔ حاضری مستقل ریکارڈ ہے؛ تصحیح کے لیے ایچ آر سے کہیں۔ یہاں بیج اسکین یا پرنٹ ضروری نہیں۔",
             )}
           </p>
-          <div className="toolbar">
+          <div className="field-action-row">
             <button
               data-help="rollcall.refresh"
               disabled={write.busy}
@@ -456,7 +456,7 @@ export function RollCall({
                   )}
                 </Empty>
               ) : (
-                <div className="roll-call-scroll">
+                <div className="table-wrap roll-call-scroll" role="region" aria-label={t("Roll call sheet", "حاضری کی فہرست")} tabIndex={0}>
                   <table>
                     <thead>
                       <tr>

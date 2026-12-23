@@ -437,10 +437,7 @@ export function MyBeds({
           )}
         </p>
       )}
-      <div className="actions">
-        <button data-help="mybeds.read" disabled={locked} onClick={refresh}>
-          {t("Refresh my beds", "میرے بستر تازہ کریں")}
-        </button>
+      <div className="field-action-row ward-lookup">
         <Field label={t("Find in my beds", "میرے بستروں میں تلاش")}>
           <input
             data-help="mybeds.read"
@@ -449,6 +446,9 @@ export function MyBeds({
             onChange={(e) => setFind(e.target.value)}
           />
         </Field>
+        <button data-help="mybeds.read" disabled={locked} onClick={refresh}>
+          {t("Refresh my beds", "میرے بستر تازہ کریں")}
+        </button>
       </div>
       <ErrorBox error={error} />
       <ErrorBox

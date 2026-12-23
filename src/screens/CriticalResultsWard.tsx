@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState } from "react";
 import {
   Empty,
@@ -101,7 +102,8 @@ export function CriticalResultsWard({
     return () => window.removeEventListener("haspataal:event" as any, handleEvent);
   }, [connected]);
 
-  const items = resultsState.data || [];
+  const resultsReady = !resultsState.loading && !resultsState.error && resultsState.data !== undefined;
+  const items = resultsReady ? resultsState.data ?? [] : [];
   const overdueCount = items.filter((i) => i.is_overdue && i.status !== "Acknowledged").length;
 
   if (access.isDenied) {
@@ -123,7 +125,7 @@ export function CriticalResultsWard({
   return (
     <section className="critical-results-screen" aria-labelledby="screen-title">
       <header className="screen-header">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div className="section-heading">
           <div>
             <h1 id="screen-title">
               {t("Critical results of my patients", "میرے مریضوں کے ہنگامی نتائج")}
@@ -189,16 +191,16 @@ export function CriticalResultsWard({
         <div
           className="alert alert-warning"
           style={{
-            background: "#fffbeb",
-            border: "1px solid #fde68a",
-            padding: "0.75rem",
-            borderRadius: "6px",
-            marginTop: "0.5rem",
-            fontSize: "0.88rem",
-            color: "#92400e",
+            background: "var(--warning)",
+            border: "1px solid var(--warning-ink)",
+            padding: "var(--space-3)",
+            borderRadius: "var(--radius-control)",
+            marginTop: "var(--space-2)",
+            fontSize: "var(--font-sm)",
+            color: "var(--warning-ink)",
           }}
         >
-          <strong>⚠️ {t("Clinical Nursing Hand-off Policy (rule:abc8a2c23d)", "طبی نرسنگ پروٹوکول (اصول abc8a2c23d)")}:</strong>{" "}
+          <strong><UiIcon name="alert" /> {t("Clinical Nursing Hand-off Policy (rule:abc8a2c23d)", "طبی نرسنگ پروٹوکول (اصول abc8a2c23d)")}:</strong>{" "}
           {isEr
             ? t(
                 "When the lab or radiology phones the emergency department with a critical result, the triage nurse must read the values back and immediately notify the emergency physician.",
@@ -214,17 +216,17 @@ export function CriticalResultsWard({
           <div
             className="alert alert-danger"
             style={{
-              background: "#fef2f2",
-              border: "1px solid #fecaca",
-              padding: "0.75rem",
-              borderRadius: "6px",
-              marginTop: "0.5rem",
-              fontSize: "0.9rem",
-              color: "#991b1b",
+              background: "var(--error)",
+              border: "1px solid var(--danger-ink)",
+              padding: "var(--space-3)",
+              borderRadius: "var(--radius-control)",
+              marginTop: "var(--space-2)",
+              fontSize: "var(--font-sm)",
+              color: "var(--danger-ink)",
               fontWeight: "bold",
             }}
           >
-            🚨 {t("URGENT ATTENTION", "فوری توجہ")}: {overdueCount}{" "}
+            <UiIcon name="siren" /> {t("URGENT ATTENTION", "فوری توجہ")}: {overdueCount}{" "}
             {t(
               "critical result(s) are OVERDUE for clinician communication or doctor action!",
               "ہنگامی نتائج ڈاکٹر کو مطلع کرنے میں تاخیر کا شکار ہیں!",
@@ -237,18 +239,18 @@ export function CriticalResultsWard({
       <div
         className="filter-bar card"
         style={{
-          border: "1px solid #e2e8f0",
-          background: "#f8fafc",
-          padding: "0.75rem",
-          borderRadius: "6px",
-          marginTop: "1rem",
+          border: "1px solid var(--line)",
+          background: "var(--soft)",
+          padding: "var(--space-3)",
+          borderRadius: "var(--radius-control)",
+          marginTop: "var(--space-4)",
           display: "flex",
           flexWrap: "wrap",
-          gap: "1rem",
+          gap: "var(--space-4)",
           alignItems: "center",
         }}
       >
-        <label style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "0.9rem", cursor: "pointer" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: "0.35rem", fontSize: "var(--font-sm)", cursor: "pointer" }}>
           <input
             type="checkbox"
             data-help="crit_ward.filter_open"
@@ -258,7 +260,7 @@ export function CriticalResultsWard({
           <strong>{t("Open / Communicating only", "صرف کھلے اور زیر اطلاع")}</strong>
         </label>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", fontSize: "var(--font-sm)" }}>
           <label htmlFor="source-select">{t("Source", "ذریعہ")}:</label>
           <select
             id="source-select"
@@ -273,7 +275,7 @@ export function CriticalResultsWard({
           </select>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", fontSize: "0.9rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", fontSize: "var(--font-sm)" }}>
           <label htmlFor="admission-filter-input">{t("Admission ID", "داخلہ نمبر")}:</label>
           <input
             id="admission-filter-input"
@@ -298,14 +300,14 @@ export function CriticalResultsWard({
       </div>
 
       {/* Main List */}
-      <div style={{ marginTop: "1rem" }}>
+      <div style={{ marginTop: "var(--space-4)" }}>
         <LoadState
           loading={resultsState.loading}
           error={resultsState.error}
           retry={resultsState.reload}
         />
 
-        {!resultsState.loading && items.length === 0 && (
+        {resultsReady && items.length === 0 && (
           <Empty>
             {t(
               "No critical diagnostic results found matching current filters.",
@@ -315,16 +317,16 @@ export function CriticalResultsWard({
         )}
 
         {items.length > 0 && (
-          <div className="table-responsive" style={{ overflowX: "auto" }}>
-            <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+          <div className="table-wrap ward-data-table" role="region" aria-label={t("Critical results", "ہنگامی نتائج")} tabIndex={0}>
+            <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--font-sm)" }}>
               <thead>
-                <tr style={{ borderBottom: "2px solid #cbd5e1", textAlign: "left", background: "#f1f5f9" }}>
-                  <th style={{ padding: "8px" }}>{t("Result ID / Source", "نتیجہ نمبر / ذریعہ")}</th>
-                  <th style={{ padding: "8px" }}>{t("Patient & Bed", "مریض اور بستر")}</th>
-                  <th style={{ padding: "8px" }}>{t("Critical Finding", "ہنگامی نتیجہ")}</th>
-                  <th style={{ padding: "8px" }}>{t("Status & Overdue", "حیثیت اور تاخیر")}</th>
-                  <th style={{ padding: "8px" }}>{t("Requester Doctor", "معالج")}</th>
-                  <th style={{ padding: "8px", textAlign: "right" }}>{t("Details", "تفصیل")}</th>
+                <tr style={{ borderBottom: "2px solid var(--line)", textAlign: "start", background: "var(--soft)" }}>
+                  <th style={{ padding: "var(--space-2)" }}>{t("Result ID / Source", "نتیجہ نمبر / ذریعہ")}</th>
+                  <th style={{ padding: "var(--space-2)" }}>{t("Patient & Bed", "مریض اور بستر")}</th>
+                  <th style={{ padding: "var(--space-2)" }}>{t("Critical Finding", "ہنگامی نتیجہ")}</th>
+                  <th style={{ padding: "var(--space-2)" }}>{t("Status & Overdue", "حیثیت اور تاخیر")}</th>
+                  <th style={{ padding: "var(--space-2)" }}>{t("Requester Doctor", "معالج")}</th>
+                  <th style={{ padding: "var(--space-2)", textAlign: "end" }}>{t("Details", "تفصیل")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -335,21 +337,21 @@ export function CriticalResultsWard({
                     <tr
                       key={`crit-${item.critical_result_id}`}
                       style={{
-                        borderBottom: "1px solid #e2e8f0",
-                        background: isOverdue ? "#fff1f2" : "transparent",
+                        borderBottom: "1px solid var(--line)",
+                        background: isOverdue ? "var(--error)" : "transparent",
                       }}
                     >
-                      <td style={{ padding: "8px" }}>
+                      <td style={{ padding: "var(--space-2)" }}>
                         <strong>{item.critical_number}</strong>
                         <div>
                           <span
                             className="badge"
                             style={{
                               padding: "1px 6px",
-                              borderRadius: "3px",
-                              fontSize: "0.75rem",
-                              background: item.source === "Lab" ? "#dbeafe" : "#fae8ff",
-                              color: item.source === "Lab" ? "#1e40af" : "#86198f",
+                              borderRadius: "var(--radius-small)",
+                              fontSize: "var(--font-xs)",
+                              background: item.source === "Lab" ? "var(--info-surface)" : "var(--soft)",
+                              color: item.source === "Lab" ? "var(--info-ink)" : "var(--ink)",
                             }}
                           >
                             {item.source}
@@ -357,80 +359,77 @@ export function CriticalResultsWard({
                         </div>
                       </td>
 
-                      <td style={{ padding: "8px" }}>
+                      <td style={{ padding: "var(--space-2)" }}>
                         <strong>{item.patient_name}</strong>
-                        <div style={{ fontSize: "0.8rem", color: "#555" }}>
+                        <div style={{ fontSize: "var(--font-sm)", color: "var(--muted)" }}>
                           MRN: {item.mrn}
                         </div>
-                        <div style={{ fontSize: "0.8rem", color: "#475569" }}>
+                        <div style={{ fontSize: "var(--font-sm)", color: "var(--muted)" }}>
                           {t("Ward", "وارڈ")}: {item.ward_name || "N/A"} | {t("Bed", "بستر")}: {item.bed_label || "N/A"}
                         </div>
                         {item.admission_number && (
-                          <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                          <div style={{ fontSize: "var(--font-xs)", color: "var(--muted)" }}>
                             {item.admission_number}
                           </div>
                         )}
                       </td>
 
-                      <td style={{ padding: "8px" }}>
-                        <div style={{ fontWeight: "bold", color: "#b91c1c" }}>
+                      <td style={{ padding: "var(--space-2)" }}>
+                        <div style={{ fontWeight: "bold", color: "var(--danger-ink)" }}>
                           {item.test_name}
                         </div>
-                        <div style={{ marginTop: "2px", color: "#1e293b", fontSize: "0.85rem" }}>
+                        <div style={{ marginTop: "2px", color: "var(--ink)", fontSize: "var(--font-sm)" }}>
                           {item.finding}
                         </div>
                         {item.notifiable_disease && (
                           <div style={{ marginTop: "4px" }}>
-                            <span className="badge badge-warning" style={{ background: "#fef3c7", color: "#b45309", padding: "1px 5px", fontSize: "0.75rem" }}>
-                              🔔 {t("Notifiable", "قابل اطلاع")}: {item.notifiable_disease}
+                            <span className="badge badge-warning" style={{ background: "var(--warning)", color: "var(--warning-ink)", padding: "1px 5px", fontSize: "var(--font-xs)" }}>
+                              <UiIcon name="bell" /> {t("Notifiable", "قابل اطلاع")}: {item.notifiable_disease}
                             </span>
                           </div>
                         )}
                       </td>
 
-                      <td style={{ padding: "8px" }}>
+                      <td style={{ padding: "var(--space-2)" }}>
                         <div>
                           <span
                             className="badge"
                             style={{
                               padding: "2px 6px",
-                              borderRadius: "4px",
+                              borderRadius: "var(--radius-small)",
                               fontWeight: "bold",
-                              fontSize: "0.75rem",
-                              background:
-                                badge.tone === "danger"
-                                  ? "#ef4444"
-                                  : badge.tone === "warning"
-                                    ? "#f59e0b"
-                                    : badge.tone === "info"
-                                      ? "#0284c7"
-                                      : "#10b981",
-                              color: "#fff",
+                              fontSize: "var(--font-xs)",
+                              background: badge.tone === "danger" ? "var(--error)"
+                                : badge.tone === "warning" ? "var(--warning)"
+                                : badge.tone === "info" ? "var(--info-surface)" : "var(--success-surface)",
+                              color: badge.tone === "danger" ? "var(--danger-ink)"
+                                : badge.tone === "warning" ? "var(--warning-ink)"
+                                : badge.tone === "info" ? "var(--info-ink)" : "var(--success-ink)",
                             }}
                           >
                             {badge.label}
                           </span>
                         </div>
                         {isOverdue && (
-                          <div style={{ color: "#dc2626", fontWeight: "bold", fontSize: "0.75rem", marginTop: "3px" }}>
-                            🚨 {t("OVERDUE", "تاخیر شدہ")}
+                          <div style={{ color: "var(--danger-ink)", fontWeight: "bold", fontSize: "var(--font-xs)", marginTop: "3px" }}>
+                            <UiIcon name="siren" /> {t("OVERDUE", "تاخیر شدہ")}
                           </div>
                         )}
-                        <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "2px" }}>
+                        <div style={{ fontSize: "var(--font-xs)", color: "var(--muted)", marginTop: "2px" }}>
                           {t("Reported", "رپورٹ")}: {new Date(item.reported_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </div>
                       </td>
 
-                      <td style={{ padding: "8px" }}>
+                      <td style={{ padding: "var(--space-2)" }}>
                         <div>{item.requester_doctor_name || t("Unassigned", "غیر متعین")}</div>
                         {item.acknowledged_by_name && (
-                          <div style={{ fontSize: "0.75rem", color: "#15803d", marginTop: "2px" }}>
-                            ✓ {t("Acknowledged by", "تسلیم کنندہ")}: {item.acknowledged_by_name}
+                          <div style={{ fontSize: "var(--font-xs)", color: "var(--success-ink)", marginTop: "2px" }}>
+                            <UiIcon name="check" /> {t("Acknowledged by", "تسلیم کنندہ")}: {item.acknowledged_by_name}
                           </div>
                         )}
                       </td>
 
-                      <td style={{ padding: "8px", textAlign: "right" }}>
+                      <td style={{ padding: "var(--space-2)", textAlign: "end" }}>
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
@@ -462,10 +461,10 @@ export function CriticalResultsWard({
               retry={detailState.reload}
             />
 
-            {detailState.data && (
-              <div className="critical-detail-view" style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                <div style={{ background: "#f8fafc", padding: "0.75rem", borderRadius: "6px", border: "1px solid #e2e8f0" }}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", fontSize: "0.88rem" }}>
+            {!detailState.loading && !detailState.error && detailState.data && (
+              <div className="critical-detail-view" style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+                <div style={{ background: "var(--soft)", padding: "var(--space-3)", borderRadius: "var(--radius-control)", border: "1px solid var(--line)" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--space-2)", fontSize: "var(--font-sm)" }}>
                     <div><strong>{t("Critical ID", "نمبر")}:</strong> {detailState.data.critical_number}</div>
                     <div><strong>{t("Source", "ذریعہ")}:</strong> {detailState.data.source}</div>
                     <div><strong>{t("Patient", "مریض")}:</strong> {detailState.data.patient_name} ({detailState.data.mrn})</div>
@@ -476,9 +475,9 @@ export function CriticalResultsWard({
                     <div><strong>{t("Requester Doctor", "معالج")}:</strong> {detailState.data.requester_doctor_name || "N/A"}</div>
                   </div>
 
-                  <div style={{ marginTop: "0.75rem", padding: "0.5rem", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: "4px" }}>
-                    <div style={{ fontSize: "0.8rem", color: "#991b1b", fontWeight: "bold" }}>{t("CRITICAL FINDING / VALUES", "ہنگامی نتیجہ / قدریں")}:</div>
-                    <div style={{ fontSize: "1rem", fontWeight: "bold", color: "#b91c1c", marginTop: "2px" }}>
+                  <div style={{ marginTop: "var(--space-3)", padding: "var(--space-2)", background: "var(--error)", border: "1px solid var(--danger-ink)", borderRadius: "var(--radius-small)" }}>
+                    <div style={{ fontSize: "var(--font-sm)", color: "var(--danger-ink)", fontWeight: "bold" }}>{t("CRITICAL FINDING / VALUES", "ہنگامی نتیجہ / قدریں")}:</div>
+                    <div style={{ fontSize: "1rem", fontWeight: "bold", color: "var(--danger-ink)", marginTop: "2px" }}>
                       {detailState.data.finding}
                     </div>
                   </div>
@@ -490,53 +489,55 @@ export function CriticalResultsWard({
                     {t("Communication Log (Who was told)", "اطلاع کا ریکارڈ (کس کو بتایا گیا)")}
                   </h3>
                   {detailState.data.communications.length === 0 ? (
-                    <div style={{ color: "#64748b", fontStyle: "italic", fontSize: "0.85rem" }}>
+                    <div style={{ color: "var(--muted)", fontStyle: "italic", fontSize: "var(--font-sm)" }}>
                       {t("No communications recorded yet. Result is Open awaiting notification.", "ابھی تک کوئی اطلاع ریکارڈ نہیں ہوئی۔ نتیجہ کھلا ہے اور اطلاع کا منتظر ہے۔")}
                     </div>
                   ) : (
-                    <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
-                      <thead>
-                        <tr style={{ borderBottom: "1px solid #cbd5e1", background: "#f8fafc", textAlign: "left" }}>
-                          <th style={{ padding: "6px" }}>{t("Time", "وقت")}</th>
-                          <th style={{ padding: "6px" }}>{t("Informed By", "مطلع کنندہ")}</th>
-                          <th style={{ padding: "6px" }}>{t("Recipient", "وصول کنندہ")}</th>
-                          <th style={{ padding: "6px" }}>{t("Means", "ذریعہ")}</th>
-                          <th style={{ padding: "6px" }}>{t("Read Back?", "پڑھ کر سنایا؟")}</th>
-                          <th style={{ padding: "6px" }}>{t("Notes", "نوٹس")}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {detailState.data.communications.map((c) => (
-                          <tr key={`comm-${c.communication_id}`} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                            <td style={{ padding: "6px" }}>{new Date(c.informed_at).toLocaleString()}</td>
-                            <td style={{ padding: "6px" }}>{c.informed_by_name}</td>
-                            <td style={{ padding: "6px" }}>
-                              <strong>{c.recipient_name}</strong>
-                              <div style={{ fontSize: "0.75rem", color: "#64748b" }}>{c.recipient_role}</div>
-                            </td>
-                            <td style={{ padding: "6px" }}>{c.means}</td>
-                            <td style={{ padding: "6px" }}>
-                              {c.read_back ? (
-                                <span style={{ color: "#16a34a", fontWeight: "bold" }}>✓ {t("Yes", "ہاں")}</span>
-                              ) : (
-                                <span style={{ color: "#dc2626" }}>✗ {t("No", "نہیں")}</span>
-                              )}
-                            </td>
-                            <td style={{ padding: "6px", color: "#475569" }}>{c.note || "—"}</td>
+                    <div className="table-wrap ward-data-table" role="region" aria-label={t("Communication history", "اطلاع کی تاریخ")} tabIndex={0}>
+                      <table className="data-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--font-sm)" }}>
+                        <thead>
+                          <tr style={{ borderBottom: "1px solid var(--line)", background: "var(--soft)", textAlign: "start" }}>
+                            <th style={{ padding: "var(--space-2)" }}>{t("Time", "وقت")}</th>
+                            <th style={{ padding: "var(--space-2)" }}>{t("Informed By", "مطلع کنندہ")}</th>
+                            <th style={{ padding: "var(--space-2)" }}>{t("Recipient", "وصول کنندہ")}</th>
+                            <th style={{ padding: "var(--space-2)" }}>{t("Means", "ذریعہ")}</th>
+                            <th style={{ padding: "var(--space-2)" }}>{t("Read Back?", "پڑھ کر سنایا؟")}</th>
+                            <th style={{ padding: "var(--space-2)" }}>{t("Notes", "نوٹس")}</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {detailState.data.communications.map((c) => (
+                            <tr key={`comm-${c.communication_id}`} style={{ borderBottom: "1px solid var(--soft)" }}>
+                              <td style={{ padding: "var(--space-2)" }}>{new Date(c.informed_at).toLocaleString()}</td>
+                              <td style={{ padding: "var(--space-2)" }}>{c.informed_by_name}</td>
+                              <td style={{ padding: "var(--space-2)" }}>
+                                <strong>{c.recipient_name}</strong>
+                                <div style={{ fontSize: "var(--font-xs)", color: "var(--muted)" }}>{c.recipient_role}</div>
+                              </td>
+                              <td style={{ padding: "var(--space-2)" }}>{c.means}</td>
+                              <td style={{ padding: "var(--space-2)" }}>
+                                {c.read_back ? (
+                                  <span style={{ color: "var(--success-ink)", fontWeight: "bold" }}><UiIcon name="check" /> {t("Yes", "ہاں")}</span>
+                                ) : (
+                                  <span style={{ color: "var(--danger-ink)" }}><UiIcon name="close" /> {t("No", "نہیں")}</span>
+                                )}
+                              </td>
+                              <td style={{ padding: "var(--space-2)", color: "var(--muted)" }}>{c.note || "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
                 </div>
 
                 {/* Doctor Acknowledgement & Action Taken */}
                 {detailState.data.acknowledged_at && (
-                  <div style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "0.75rem", borderRadius: "6px" }}>
-                    <h3 style={{ margin: "0 0 0.5rem 0", fontSize: "0.95rem", color: "#166534" }}>
-                      ✓ {t("Doctor Acknowledgement", "ڈاکٹر کی تصدیق")}
+                  <div style={{ background: "var(--success-surface)", border: "1px solid var(--success-ink)", padding: "var(--space-3)", borderRadius: "var(--radius-control)" }}>
+                    <h3 style={{ margin: "0 0 0.5rem 0", fontSize: "0.95rem", color: "var(--success-ink)" }}>
+                      <UiIcon name="check" /> {t("Doctor Acknowledgement", "ڈاکٹر کی تصدیق")}
                     </h3>
-                    <div style={{ fontSize: "0.85rem", color: "#15803d" }}>
+                    <div style={{ fontSize: "var(--font-sm)", color: "var(--success-ink)" }}>
                       <div><strong>{t("Acknowledged By", "تصدیق کنندہ")}:</strong> {detailState.data.acknowledged_by_name}</div>
                       <div><strong>{t("Time", "وقت")}:</strong> {new Date(detailState.data.acknowledged_at).toLocaleString()}</div>
                       {detailState.data.action_taken && (
@@ -548,7 +549,7 @@ export function CriticalResultsWard({
                   </div>
                 )}
 
-                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "0.5rem" }}>
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "var(--space-2)" }}>
                   <button
                     type="button"
                     className="btn btn-secondary"

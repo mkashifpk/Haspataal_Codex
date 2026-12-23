@@ -1,3 +1,4 @@
+import { bilingual as t } from "../i18n";
 import {DirectoryPicker} from "../DirectoryPicker";
 /**
  * Screen 143: onboarding_wizard
@@ -661,7 +662,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <span>Staff Onboarding & Credentials Wizard</span>
+            <span>{t("Staff Onboarding & Credentials Wizard", "عملے کی شمولیت اور اسناد")}</span>
             <span className="text-xs font-normal bg-blue-100 text-blue-800 px-2 py-0.5 rounded">
               MSDS HRM 142
             </span>
@@ -866,7 +867,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       {activeStep === 1 && (
         <section className="bg-white border rounded p-4 space-y-4" aria-label="Step 1: Demographics">
           <div className="border-b pb-2">
-            <h2 className="text-lg font-semibold text-gray-800">Step 1 — Employee Demographics</h2>
+            <h2 className="text-lg font-semibold text-gray-800">{t("Step 1 — Employee Demographics", "مرحلہ 1۔ ملازم کی ذاتی معلومات")}</h2>
             <p className="text-xs text-gray-500">
               CNIC is strictly mandatory for hospital employees per MSDS HRM standard 142.
             </p>
@@ -1079,7 +1080,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       {activeStep === 2 && (
         <section className="bg-white border rounded p-4 space-y-4" aria-label="Step 2: Job & Finance">
           <div className="border-b pb-2">
-            <h2 className="text-lg font-semibold text-gray-800">Step 2 — Job Taxonomy & Financial Structure</h2>
+            <h2 className="text-lg font-semibold text-gray-800">{t("Step 2 — Job Taxonomy & Financial Structure", "مرحلہ 2۔ ملازمت کی درجہ بندی اور مالی تفصیلات")}</h2>
             <p className="text-xs text-gray-500">
               Assign administrative department, job designation, reporting hierarchy supervisor, and contract type.
             </p>
@@ -1262,7 +1263,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         <section className="bg-white border rounded p-4 space-y-4" aria-label="Step 3: Licences & Qualifications">
           <div className="border-b pb-2 flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-gray-800">Step 3 — Licences & Educational Qualifications</h2>
+              <h2 className="text-lg font-semibold text-gray-800">{t("Step 3 — Licences & Educational Qualifications", "مرحلہ 3۔ لائسنس اور تعلیمی قابلیت")}</h2>
               <p className="text-xs text-gray-500">
                 Medical & nursing registration numbers and primary source verified qualifications (MSDS HRM 142).
               </p>
@@ -1414,7 +1415,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       {activeStep === 4 && (
         <section className="bg-white border rounded p-4 space-y-4" aria-label="Step 4: Financial Configuration">
           <div className="border-b pb-2">
-            <h2 className="text-lg font-semibold text-gray-800">Step 4 — Financial Configuration & Commission Rules</h2>
+            <h2 className="text-lg font-semibold text-gray-800">{t("Step 4 — Financial Configuration & Commission Rules", "مرحلہ 4۔ مالی ترتیب اور کمیشن کے قواعد")}</h2>
             <p className="text-xs text-gray-500">
               Compensation summary and statutory contractual provisions.
             </p>
@@ -1486,7 +1487,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       {activeStep === 5 && (
         <section className="bg-white border rounded p-4 space-y-4" aria-label="Step 5: Document Vault">
           <div className="border-b pb-2">
-            <h2 className="text-lg font-semibold text-gray-800">Step 5 — Document Vault & ID Card Photo</h2>
+            <h2 className="text-lg font-semibold text-gray-800">{t("Step 5 — Document Vault & ID Card Photo", "مرحلہ 5۔ دستاویزات اور شناختی تصویر")}</h2>
             <p className="text-xs text-gray-500">
               Upload mandatory identification, degree certificates, licensing records, and ID card photograph.
             </p>
@@ -1653,7 +1654,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
       {activeStep === 6 && (
         <section className="bg-white border rounded p-4 space-y-4" aria-label="Step 6: Finalize">
           <div className="border-b pb-2">
-            <h2 className="text-lg font-semibold text-gray-800">Step 6 — Finalize Onboarding & IT Handover</h2>
+            <h2 className="text-lg font-semibold text-gray-800">{t("Step 6 — Finalize Onboarding & IT Handover", "مرحلہ 6۔ شمولیت مکمل کریں اور آئی ٹی کو سپرد کریں")}</h2>
             <p className="text-xs text-gray-500">
               Verify completion checklist and hand over profile to IT Console for user account provisioning.
             </p>
@@ -1785,7 +1786,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({
         >
           <div className="bg-white rounded-lg max-w-lg w-full p-5 space-y-4 shadow-xl">
             <div className="border-b pb-2 flex items-center justify-between">
-              <h3 className="text-base font-semibold text-gray-900">Add Academic or Professional Qualification</h3>
+              <h3 className="text-base font-semibold text-gray-900">{t("Add Academic or Professional Qualification", "تعلیمی یا پیشہ ورانہ قابلیت شامل کریں")}</h3>
               <button
                 type="button"
                 onClick={() => setIsQualModalOpen(false)}

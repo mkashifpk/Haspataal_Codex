@@ -1,3 +1,5 @@
+import type { UiIconName } from "./UiIcon";
+
 /**
  * Domain policy and business rules for Medication Safety Board
  * (`medication_safety_ward`, Screen 86).
@@ -81,7 +83,7 @@ export interface SafetyKindMeta {
   code: SafetyItemKind;
   labelEn: string;
   labelUr: string;
-  icon: string;
+  icon: UiIconName;
   color: string;
   bgLight: string;
   borderColor: string;
@@ -95,7 +97,7 @@ export const SAFETY_KINDS_META: Record<SafetyItemKind, SafetyKindMeta> = {
     code: "NoWristband",
     labelEn: "Missing Wristband",
     labelUr: "کلائی بینڈ غائب",
-    icon: "🏷️",
+    icon: "flag",
     color: "#b45309",
     bgLight: "#fef3c7",
     borderColor: "#fde68a",
@@ -107,7 +109,7 @@ export const SAFETY_KINDS_META: Record<SafetyItemKind, SafetyKindMeta> = {
     code: "VerbalOrderToCountersign",
     labelEn: "Verbal Order Unsigned",
     labelUr: "زبانی آرڈر غیر تصدیق شدہ",
-    icon: "📞",
+    icon: "phone",
     color: "#c2410c",
     bgLight: "#ffedd5",
     borderColor: "#fed7aa",
@@ -119,7 +121,7 @@ export const SAFETY_KINDS_META: Record<SafetyItemKind, SafetyKindMeta> = {
     code: "QueryOpen",
     labelEn: "Pharmacy Query Open",
     labelUr: "فارمیسی سوال زیر التواء",
-    icon: "❓",
+    icon: "help",
     color: "#4338ca",
     bgLight: "#e0e7ff",
     borderColor: "#c7d2fe",
@@ -131,7 +133,7 @@ export const SAFETY_KINDS_META: Record<SafetyItemKind, SafetyKindMeta> = {
     code: "OwnMedicineToIdentify",
     labelEn: "Own Medicine Verification",
     labelUr: "مریض کی ذاتی دوائی کی تصدیق",
-    icon: "💊",
+    icon: "pill",
     color: "#7e22ce",
     bgLight: "#f3e8ff",
     borderColor: "#e9d5ff",
@@ -143,7 +145,7 @@ export const SAFETY_KINDS_META: Record<SafetyItemKind, SafetyKindMeta> = {
     code: "OwnMedicineToHandBack",
     labelEn: "Hand Back at Discharge",
     labelUr: "ڈسچارج پر دوائی واپسی",
-    icon: "📦",
+    icon: "package",
     color: "#1d4ed8",
     bgLight: "#eff6ff",
     borderColor: "#bfdbfe",
@@ -155,7 +157,7 @@ export const SAFETY_KINDS_META: Record<SafetyItemKind, SafetyKindMeta> = {
     code: "RecallOpen",
     labelEn: "Active Drug Recall",
     labelUr: "دوائی کا سرکاری ری کال",
-    icon: "🚨",
+    icon: "siren",
     color: "#b91c1c",
     bgLight: "#fee2e2",
     borderColor: "#fecaca",
@@ -167,7 +169,7 @@ export const SAFETY_KINDS_META: Record<SafetyItemKind, SafetyKindMeta> = {
     code: "ExpiredWardStock",
     labelEn: "Expired Ward Stock",
     labelUr: "وارڈ سٹاک کی معیاد ختم",
-    icon: "⚠️",
+    icon: "alert",
     color: "#be123c",
     bgLight: "#ffe4e6",
     borderColor: "#fecdd3",

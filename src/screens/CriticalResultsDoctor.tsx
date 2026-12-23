@@ -559,15 +559,15 @@ export function CriticalResultsDoctor({
                 </p>
               )}
               {tasks.map((r, i) => (
-                <article key={`${r.critical_result_id}:${i}`}>
+                <article className="card" key={`${r.critical_result_id}:${i}`}>
                   <p>
                     <bdi>
-                      {r.patient_name} · {r.mrn} · {r.title}
-                    </bdi>
+                      {[r.patient_name, r.mrn, r.title].filter(Boolean).join(" · ")}
+                    </bdi>{" "}
                     {r.is_overdue && (
-                      <strong className="error">
-                        {t(" OVERDUE", " تاخیر")}
-                      </strong>
+                      <span className="badge badge-critical">
+                        {t("OVERDUE", "تاخیر")}
+                      </span>
                     )}
                   </p>
                   <button
@@ -699,6 +699,7 @@ export function CriticalResultsDoctor({
             )}
             {rows.map((r) => (
               <article
+                className="card"
                 key={r.critical_result_id}
                 data-testid="doctor-critical-log-row"
               >
@@ -711,9 +712,9 @@ export function CriticalResultsDoctor({
                   {stateLabel(r.status)} ·{" "}
                   <bdi>
                     {r.test_name}: {r.finding}
-                  </bdi>
+                  </bdi>{" "}
                   {r.is_overdue && (
-                    <strong className="error">{t(" OVERDUE", " تاخیر")}</strong>
+                    <span className="badge badge-critical">{t("OVERDUE", "تاخیر")}</span>
                   )}
                 </p>
                 <button
@@ -736,7 +737,7 @@ export function CriticalResultsDoctor({
               )}
           </section>
           <section className="card critical-current">
-            <div className="form-grid">
+            <div className="field-action-row">
               <Field
                 label={t("Known critical result ID", "اہم نتیجے کا معلوم نمبر")}
               >
@@ -797,47 +798,51 @@ export function CriticalResultsDoctor({
                   </p>
                   <p>
                     <bdi>
-                      {record.admission_number} · {record.ward_name} ·{" "}
-                      {record.bed_label}
+                      {[record.admission_number, record.ward_name, record.bed_label]
+                        .filter(Boolean)
+                        .join(" · ") || t("Outpatient / location not recorded", "آؤٹ پیشنٹ / مقام درج نہیں")}
                     </bdi>
                   </p>
                   <p>
                     {t("Released by", "جاری کرنے والا")}:{" "}
                     <bdi>
-                      {record.reported_by_name} · {time(record.reported_at)}
+                      {[record.reported_by_name, time(record.reported_at)].filter(Boolean).join(" · ")}
                     </bdi>
                   </p>
                   <p>
                     {t("Communication due", "اطلاع کا مقرر وقت")}:{" "}
                     <bdi>{time(record.communicate_due_at)}</bdi>
                   </p>
-                  <p>
-                    {t("Escalation level / time", "اگلی اطلاع کی سطح / وقت")}:{" "}
-                    <bdi>
-                      {record.escalation_level} · {time(record.escalated_at)}
-                    </bdi>
-                  </p>
+                  {(record.escalation_level || record.escalated_at) && (
+                    <p>
+                      {t("Escalation level / time", "اگلی اطلاع کی سطح / وقت")}:{" "}
+                      <bdi>
+                        {[record.escalation_level, time(record.escalated_at)].filter(Boolean).join(" · ")}
+                      </bdi>
+                    </p>
+                  )}
                   {record.notifiable_disease && (
                     <p>
-                      <bdi>{record.notifiable_disease}</bdi> ·{" "}
-                      {record.authority_pending
-                        ? t(
-                            "Health authority notification still required",
-                            "ادارۂ صحت اطلاع باقی",
-                          )
-                        : t(
-                            "Health authority informed",
-                            "ادارۂ صحت کو اطلاع دی",
-                          )}{" "}
-                      · <bdi>{time(record.authority_informed_at)}</bdi>
+                      {[
+                        record.notifiable_disease,
+                        record.authority_pending
+                          ? t("Health authority notification still required", "ادارۂ صحت اطلاع باقی")
+                          : t("Health authority informed", "ادارۂ صحت کو اطلاع دی"),
+                        record.authority_informed_at ? time(record.authority_informed_at) : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </p>
                   )}
                   <p>
                     {t("Acknowledged by / time", "تسلیم کرنے والا / وقت")}:{" "}
                     <bdi>
-                      {record.acknowledged_by_name ||
-                        t("Awaiting acknowledgement", "تسلیم کا انتظار")}{" "}
-                      · {time(record.acknowledged_at)}
+                      {[
+                        record.acknowledged_by_name || t("Awaiting acknowledgement", "تسلیم کا انتظار"),
+                        record.acknowledged_at ? time(record.acknowledged_at) : "",
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </bdi>
                   </p>
                   {record.action_taken && (
@@ -884,14 +889,16 @@ export function CriticalResultsDoctor({
                   {record.communications.map((c) => (
                     <article className="card" key={c.communication_id}>
                       <p>
-                        <bdi>{c.recipient_name}</bdi> · {communicationLabel(c.recipient_role)} ·{" "}
-                        {communicationLabel(c.means)}
+                        <bdi>{c.recipient_name}</bdi> ·{" "}
+                        {[communicationLabel(c.recipient_role), communicationLabel(c.means)]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                       <p>
                         {t("Read back", "دہرا کر تصدیق")}:{" "}
                         {c.read_back ? t("Yes", "ہاں") : t("No", "نہیں")} ·{" "}
                         <bdi>
-                          {c.informed_by_name} · {time(c.informed_at)}
+                          {[c.informed_by_name, time(c.informed_at)].filter(Boolean).join(" · ")}
                         </bdi>
                       </p>
                       <p>

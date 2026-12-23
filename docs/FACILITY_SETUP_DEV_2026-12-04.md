@@ -74,3 +74,40 @@ review was submitted.
 The local navigation tests cover service filtering, Owner window membership
 independent of catalogue workspace, first accessible prerequisite and missing
 outline entries. `npm.cmd test` passed 888 tests in the active checkout.
+
+## Read-only follow-up
+
+On DEV build `2026-12-03T19:15:18.636188+00:00`, all reachable cashier
+read-denial cases from the two screen test plans returned `403 FORBIDDEN`.
+The establishment detail ID came from the earlier Owner history read.
+
+| Cashier read | Request ID |
+| --- | --- |
+| `GET /establishment/changes` | `69b86443f7fa40a595fd3bc735642683` |
+| `GET /establishment/changes/1` | `817b0ff0b4a44e3f96fc33398e11a082` |
+| `GET /establishment/staffing` | `131ac5b729d14920a00c73f43b5901bb` |
+| `GET /msds/profile` | `9eb5bd49e9924bc7b1d0a9dcda5d74b0` |
+| `GET /msds/category-confirmations` | `4517527f71f94c1b959a5012d0fa402a` |
+| `GET /facility/compliance-documents?kind=Law` | `9156fb814700480d870d9027e35c9c8a` |
+| `GET /preventive-programmes` | `c62aac2838b34b1c9d3503dfb2e03e0b` |
+| `GET /preventive-programmes/list/pdf` | `e86b71f447494d90b83d9fe86b98587a` |
+
+An isolated native Electron run verified all four service-gated routes are
+absent from their daily menus while their server view is `hidden`.
+
+| Workspace or check | Outcome | Native request ID |
+| --- | --- | --- |
+| Quality | `home_visit_register` hidden and absent | `36f33989148a4d048f7b09d06f48949d` |
+| Doctor | `home_visit_record` and `patient_programmes` hidden and absent | `9aceb4b476e04dfeb064909c8d15680e` |
+| Triage | `patient_programmes_triage` hidden and absent | `3a09c1ef85154c0f9d9b8cbc16da78b8` |
+| Quality open actions | Zero in the permitted register | `f50bd77dd81e454aa2935765f52e7ae5` |
+| Quality incidents under review | Zero in the permitted register | `621b3a6ec7d54e3ca34def6a03c8092d` |
+| Quality acknowledged complaints | Zero in the permitted register | `d0523b5573254d72988d5def9c76ec78` |
+| Owner programme catalogue including inactive | Zero; no register ID available | `8eae1fc8e5224e02bf7b829a39dff6bb` |
+
+All four native demo sessions signed out. Layout coverage remains 262/269.
+The four service routes require enabled DEV services for positive layouts, and
+the three assignment routes require existing assigned records. Both programme
+register cases need a real catalogue ID. No fixture or service change was
+submitted. Proposal #713 was confirmed accepted for the Facility setup-links
+rule. Backend issue #95 remains New.

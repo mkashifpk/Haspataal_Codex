@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import { bilingual } from "../i18n";
 import { ApiError } from "../bridge";
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -406,18 +409,17 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
     return (
       <div className="p-6 max-w-4xl mx-auto bg-white rounded shadow text-center">
         <h2 className="text-lg font-bold text-gray-500">Service Not Active / سروس دستیاب نہیں ہے</h2>
-        <p className="text-gray-500 text-sm mt-1">Surgery service is not enabled for this facility.</p>
+        <p className="text-gray-500 text-sm mt-1">{translate("Surgery service is not enabled for this facility.", "اس ہسپتال میں جراحی خدمت فعال نہیں۔")}</p>
       </div>
     );
   }
 
   return (
-    <div data-screen={screenId} className="space-y-4 max-w-7xl mx-auto p-4 bg-slate-50 min-h-screen text-slate-900">
+    <div data-screen={screenId} className="clinical-form-screen">
       {/* Capability View Banners */}
       {viewMode === "open_work" && (
         <div className="p-3 bg-amber-50 border-l-4 border-amber-500 text-amber-900 text-sm rounded shadow-sm">
-          <strong>Notice:</strong> Surgery service is retiring. Existing patients in recovery continue care; no new surgical admissions permitted.
-        </div>
+          <strong>Notice:</strong> {translate("Surgery service is retiring. Existing patients in recovery continue care; no new surgical admissions permitted.", "جراحی خدمت بند ہونے کے مرحلے میں ہے۔ زیرِ بحالی مریضوں کی نگہداشت جاری رکھیں۔ نئے جراحی داخلے بند ہیں۔")}</div>
       )}
       {viewMode === "records" && (
         <div className="p-3 bg-blue-50 border-l-4 border-blue-500 text-blue-900 text-sm rounded shadow-sm">
@@ -460,27 +462,24 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
       <div className="bg-white p-4 rounded shadow-sm border flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold text-gray-900">Live PACU Recovery Board</h1>
+            <h1 className="text-xl font-bold text-gray-900">{translate("Live PACU Recovery Board", "بے ہوشی کے بعد نگہداشت کا بورڈ")}</h1>
             <span className="text-xs px-2.5 py-0.5 bg-indigo-100 text-indigo-800 rounded font-medium">
-              {boardData?.patients?.length || 0} In Recovery
-            </span>
+              {boardData?.patients?.length || 0} {translate("In Recovery", "زیرِ بحالی")}</span>
             {screenId !== "recovery_board" && (
               <span className="text-xs px-2 py-0.5 bg-slate-200 text-slate-700 rounded font-mono">
                 {screenId}
               </span>
             )}
           </div>
-          <p className="text-xs text-gray-500 mt-1">
-            Post-Anaesthesia Care Unit: vitals tracking (MSDS 38), discharge prerequisites, and Aldrete scoring (MSDS 39).
-          </p>
+          <p className="text-xs text-gray-500 mt-1">{translate("Post-Anaesthesia Care Unit: vitals tracking (MSDS 38), discharge prerequisites, and Aldrete scoring (MSDS 39).", "بے ہوشی کے بعد نگہداشت: حیاتیاتی علامات (MSDS 38)، ڈسچارج کی شرائط اور ایلڈریٹ اسکور (MSDS 39)۔")}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {boardData?.targets && (
             <div className="text-xs text-gray-600 border-r pr-3 mr-1 flex gap-3">
-              <span>Obs Frequency: <strong>{boardData.targets.observation_minutes} min</strong></span>
-              <span>Min Score: <strong>{boardData.targets.min_score}/10</strong></span>
-              <span>Max Pain: <strong>{boardData.targets.max_pain}/10</strong></span>
+              <span>{translate("Obs Frequency:", "مشاہدے کا وقفہ:")} <strong>{boardData.targets.observation_minutes} min</strong></span>
+              <span>{translate("Min Score:", "کم از کم اسکور:")} <strong>{boardData.targets.min_score}/10</strong></span>
+              <span>{translate("Max Pain:", "درد کی زیادہ سے زیادہ حد:")} <strong>{boardData.targets.max_pain}/10</strong></span>
             </div>
           )}
 
@@ -491,17 +490,17 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
             className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-medium border"
             data-help="recovery_board.refresh_btn"
           >
-            {loading ? "Refreshing..." : "↻ Refresh Board"}
+            {loading ? translate("Refreshing…", "بورڈ تازہ ہو رہا ہے…") : translate("↻ Refresh board", "↻ بورڈ تازہ کریں")}
           </button>
         </div>
       </div>
 
       {/* Search and Filters */}
       <div className="bg-white p-3 rounded shadow-sm border flex items-center gap-3">
-        <label className="text-xs font-medium text-gray-700">Filter Patients:</label>
+        <label className="text-xs font-medium text-gray-700">{translate("Filter Patients:", "مریض چھانٹیں:")}</label>
         <input
           type="text"
-          placeholder="Search by patient name, MRN, procedure, OT room, booking #..."
+          placeholder={translate("Search by patient name, MRN, procedure, OT room, booking #...", "مریض کا نام، ایم آر این، عمل، تھیٹر یا بکنگ نمبر تلاش کریں…")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="flex-1 px-3 py-1.5 border rounded text-xs"
@@ -513,9 +512,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
             onClick={() => setSearchQuery("")}
             data-help="recovery_board.search_input"
             className="text-xs text-gray-500 hover:text-gray-700 underline"
-          >
-            Clear
-          </button>
+          >{translate("Clear", "صاف کریں")}</button>
         )}
       </div>
 
@@ -540,19 +537,17 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
       )}
 
       {/* Main Grid: Left = Patients Cards Queue, Right = Detailed Patient View */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div className="theatre-split">
         {/* Left Column: PACU Patient Cards (Sorted Longest First, Rule f995066a59) */}
         <div className="lg:col-span-5 space-y-3">
           <div className="flex justify-between items-center px-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Recovery Patients (Longest First)
-            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-500">{translate("Recovery Patients (Longest First)", "زیرِ بحالی مریض (سب سے طویل قیام پہلے)")}</span>
             <span className="text-xs text-gray-400">Total: {filteredPatients.length}</span>
           </div>
 
           {filteredPatients.length === 0 ? (
             <div className="p-8 bg-white rounded border text-center text-gray-500 text-sm">
-              {loading ? "Loading PACU patients..." : "No patients currently in PACU recovery."}
+              {loading ? translate("Loading recovery patients…", "زیرِ بحالی مریض کھل رہے ہیں…") : translate("No patients currently in PACU recovery.", "اس وقت بحالی یونٹ میں کوئی مریض نہیں۔")}
             </div>
           ) : (
             filteredPatients.map((p) => {
@@ -593,7 +588,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                             : "bg-slate-100 text-slate-800"
                         }`}
                       >
-                        ⏱ {p.minutes_in_recovery} min
+                        <UiIcon name="timer" /> {p.minutes_in_recovery} min
                       </span>
                     </div>
                   </div>
@@ -607,47 +602,37 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
 
                   {/* Vitals Summary Card */}
                   <div className="mt-2.5 pt-2 border-t flex flex-wrap items-center justify-between gap-1 text-[11px] text-gray-600">
-                    <span>
-                      Vitals:{" "}
+                    <span>{translate("Vitals:", "حیاتیاتی علامات:")}{" "}
                       {p.heart_rate !== null && p.bp_systolic !== null ? (
                         <strong>
                           HR {p.heart_rate} | BP {p.bp_systolic}/{p.bp_diastolic}
                         </strong>
                       ) : (
-                        <span className="text-red-500 font-semibold">No readings</span>
+                        <span className="text-red-500 font-semibold">{translate("No readings", "کوئی پیمائش درج نہیں")}</span>
                       )}
                     </span>
-                    <span className="text-gray-400">
-                      Last obs: {p.last_observed_at ? new Date(p.last_observed_at).toLocaleTimeString() : "Never"}
+                    <span className="text-gray-400">{translate("Last obs:", "آخری مشاہدہ:")} {p.last_observed_at ? new Date(p.last_observed_at).toLocaleTimeString() : "Never"}
                     </span>
                   </div>
 
                   {/* Statutory Status Badges & Prerequisite Warnings (Rule f995066a59) */}
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {hasNoObs && (
-                      <span className="px-2 py-0.5 bg-red-100 text-red-800 font-bold rounded text-[10px]">
-                        ● No Observation
-                      </span>
+                      <span className="px-2 py-0.5 bg-red-100 text-red-800 font-bold rounded text-[10px]"><UiIcon name="statusSuccess" />{" "}{translate("No Observation", "کوئی مشاہدہ درج نہیں")}</span>
                     )}
                     {hasOverdueObs && (
-                      <span className="px-2 py-0.5 bg-red-100 text-red-800 font-bold rounded text-[10px]">
-                        ⚠ Vitals Overdue
-                      </span>
+                      <span className="px-2 py-0.5 bg-red-100 text-red-800 font-bold rounded text-[10px]"><UiIcon name="alert" />{" "}{translate("Vitals Overdue", "پیمائش مقررہ وقت سے باقی ہے")}</span>
                     )}
                     {isLongStay && (
                       <span className="px-2 py-0.5 bg-amber-100 text-amber-800 font-bold rounded text-[10px]">
-                        ⏳ Long Stay (&gt;{boardData?.targets?.max_stay_minutes}m)
+                        <UiIcon name="clock" /> Long Stay (&gt;{boardData?.targets?.max_stay_minutes}m)
                       </span>
                     )}
                     {opNoteUnsigned && (
-                      <span className="px-2 py-0.5 bg-orange-100 text-orange-900 rounded text-[10px] font-medium">
-                        Waiting Surgeon Operative Note
-                      </span>
+                      <span className="px-2 py-0.5 bg-orange-100 text-orange-900 rounded text-[10px] font-medium">{translate("Waiting Surgeon Operative Note", "سرجن کی آپریشن رپورٹ منتظر ہے")}</span>
                     )}
                     {anaesthOpen && (
-                      <span className="px-2 py-0.5 bg-purple-100 text-purple-900 rounded text-[10px] font-medium">
-                        Waiting Anaesthesia Sign-Off
-                      </span>
+                      <span className="px-2 py-0.5 bg-purple-100 text-purple-900 rounded text-[10px] font-medium">{translate("Waiting Anaesthesia Sign-Off", "بے ہوشی ریکارڈ کے دستخط منتظر ہیں")}</span>
                     )}
                   </div>
                 </button>
@@ -660,11 +645,11 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
         <div className="lg:col-span-7 bg-white rounded border shadow-sm p-4 min-h-[480px]">
           {!selectedBookingId ? (
             <div className="h-full flex flex-col items-center justify-center p-8 text-center text-gray-400">
-              <span className="text-4xl mb-2">📋</span>
-              <p className="text-sm">Select a patient card on the left to view observations, record readings, or manage discharge.</p>
+              <span className="text-4xl mb-2"><UiIcon name="clipboard" /></span>
+              <p className="text-sm">{translate("Select a patient card from the worklist to view observations, record readings, or manage discharge.", "مشاہدات دیکھنے، پیمائش درج کرنے یا ڈسچارج کے لیے فہرست سے مریض کا کارڈ چنیں۔")}</p>
             </div>
           ) : loadingDetail ? (
-            <div className="p-8 text-center text-gray-500 text-sm">Loading surgical & recovery record...</div>
+            <div className="p-8 text-center text-gray-500 text-sm">{translate("Loading surgical & recovery record...", "جراحی اور بحالی ریکارڈ کھل رہا ہے…")}</div>
           ) : surgicalRecord ? (
             <div className="space-y-4">
               {/* Header Context Banner */}
@@ -694,9 +679,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                       onClick={() => setShowObsModal(true)}
                       className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold shadow-sm"
                       data-help="recovery_board.open_obs_modal_btn"
-                    >
-                      + Record Vitals
-                    </button>
+                    >{translate("+ Record Vitals", "+ حیاتیاتی علامات درج کریں")}</button>
                   )}
                   {canDischarge && (
                     <button
@@ -704,18 +687,14 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                       onClick={() => setShowDischargeModal(true)}
                       className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-xs font-semibold shadow-sm"
                       data-help="recovery_board.open_discharge_modal_btn"
-                    >
-                      ✓ Discharge Patient
-                    </button>
+                    ><UiIcon name="check" />{" "}{translate("Discharge Patient", "مریض کو ڈسچارج کریں")}</button>
                   )}
                 </div>
               </div>
 
               {/* PACU Discharge Prerequisites Status Card */}
               <div className="p-3 bg-slate-50 rounded border text-xs space-y-1.5">
-                <span className="font-bold text-gray-700 uppercase tracking-wider text-[11px]">
-                  PACU Discharge Prerequisites:
-                </span>
+                <span className="font-bold text-gray-700 uppercase tracking-wider text-[11px]">{translate("PACU Discharge Prerequisites:", "بحالی یونٹ سے ڈسچارج کی شرائط:")}</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-1">
                   <div className="flex items-center gap-2">
                     <span
@@ -723,10 +702,9 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                         surgicalRecord.operative_note?.signed_at ? "bg-emerald-600" : "bg-red-500"
                       }`}
                     >
-                      {surgicalRecord.operative_note?.signed_at ? "✓" : "!"}
+                      {surgicalRecord.operative_note?.signed_at ? <UiIcon name="check" label={symbolLabel("Check mark", "تصدیق کا نشان")} /> : "!"}
                     </span>
-                    <span>
-                      Surgeon Operative Note:{" "}
+                    <span>{translate("Surgeon Operative Note:", "سرجن کی آپریشن رپورٹ:")}{" "}
                       <strong>
                         {surgicalRecord.operative_note?.signed_at ? "Signed & Post-Op Orders Filed" : "Pending Signature"}
                       </strong>
@@ -739,10 +717,9 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                         surgicalRecord.anaesthesia_record?.signed_at ? "bg-emerald-600" : "bg-red-500"
                       }`}
                     >
-                      {surgicalRecord.anaesthesia_record?.signed_at ? "✓" : "!"}
+                      {surgicalRecord.anaesthesia_record?.signed_at ? <UiIcon name="check" label={symbolLabel("Check mark", "تصدیق کا نشان")} /> : "!"}
                     </span>
-                    <span>
-                      Anaesthesia Record:{" "}
+                    <span>{translate("Anaesthesia Record:", "بے ہوشی کا ریکارڈ:")}{" "}
                       <strong>
                         {surgicalRecord.anaesthesia_record?.signed_at ? "Signed & Finalized" : "Open / Incomplete"}
                       </strong>
@@ -754,33 +731,28 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
               {/* PACU Recovery Observations Flowsheet Table (MSDS 38) */}
               <div>
                 <div className="flex justify-between items-center mb-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700">
-                    PACU Physiological Observations Flowsheet (MSDS 38)
-                  </h3>
-                  <span className="text-xs text-gray-400">
-                    Readings: {surgicalRecord.recovery?.observations?.length || 0}
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-gray-700">{translate("PACU Physiological Observations Flowsheet (MSDS 38)", "بحالی یونٹ کے مشاہدات کی فہرست (MSDS 38)")}</h3>
+                  <span className="text-xs text-gray-400">{translate("Readings:", "پیمائشیں:")} {surgicalRecord.recovery?.observations?.length || 0}
                   </span>
                 </div>
 
                 {!surgicalRecord.recovery?.observations || surgicalRecord.recovery.observations.length === 0 ? (
-                  <div className="p-4 bg-gray-50 rounded border text-center text-xs text-gray-500">
-                    No observations charted yet. Click "+ Record Vitals" to enter post-op vitals.
-                  </div>
+                  <div className="p-4 bg-gray-50 rounded border text-center text-xs text-gray-500">{translate("No observations charted yet. Click \"+ Record Vitals\" to enter post-op vitals.", "ابھی کوئی مشاہدہ درج نہیں۔ آپریشن کے بعد کی پیمائش کے لیے «حیاتیاتی علامات درج کریں» چنیں۔")}</div>
                 ) : (
-                  <div className="overflow-x-auto border rounded">
+                  <div className="table-wrap ward-data-table" role="region" aria-label={translate("PACU observations", "ریکوری یونٹ مشاہدات")} tabIndex={0}>
                     <table className="min-w-full divide-y divide-gray-200 text-xs">
                       <thead className="bg-gray-50 font-semibold text-gray-700">
                         <tr>
-                          <th className="px-2.5 py-1.5 text-left">Time</th>
+                          <th className="px-2.5 py-1.5 text-left">{translate("Time", "وقت")}</th>
                           <th className="px-2 py-1.5 text-left">HR</th>
                           <th className="px-2 py-1.5 text-left">BP</th>
                           <th className="px-2 py-1.5 text-left">RR</th>
                           <th className="px-2 py-1.5 text-left">SpO2</th>
-                          <th className="px-2 py-1.5 text-left">Airway</th>
+                          <th className="px-2 py-1.5 text-left">{translate("Airway", "راہِ تنفس")}</th>
                           <th className="px-2 py-1.5 text-left">AVPU</th>
-                          <th className="px-2 py-1.5 text-left">Pain</th>
+                          <th className="px-2 py-1.5 text-left">{translate("Pain", "درد")}</th>
                           <th className="px-2 py-1.5 text-left">Temp</th>
-                          <th className="px-2.5 py-1.5 text-left">Recorded By</th>
+                          <th className="px-2.5 py-1.5 text-left">{translate("Recorded By", "درج کرنے والا")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-200 bg-white">
@@ -833,14 +805,13 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 <div className="p-3 bg-emerald-50 rounded border border-emerald-300 text-xs text-emerald-950 space-y-1">
                   <div className="flex justify-between font-bold">
                     <span>
-                      ✓ Patient Discharged to: {surgicalRecord.recovery.destination}
+                      <UiIcon name="check" /> Patient Discharged to: {surgicalRecord.recovery.destination}
                     </span>
-                    <span>
-                      Aldrete Score: {surgicalRecord.recovery.score_total}/10
+                    <span>{translate("Aldrete Score:", "ایلڈریٹ اسکور:")} {surgicalRecord.recovery.score_total}/10
                     </span>
                   </div>
                   <p className="text-gray-600 mt-1">
-                    <strong>Handover Note:</strong> {surgicalRecord.recovery.shifting_note || "None recorded"}
+                    <strong>{translate("Handover Note:", "حوالگی کا نوٹ:")}</strong> {surgicalRecord.recovery.shifting_note || "None recorded"}
                   </p>
                 </div>
               )}
@@ -854,9 +825,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                       onClick={() => setShowCorrectionModal(true)}
                       className="px-2.5 py-1 text-xs text-gray-700 bg-gray-100 hover:bg-gray-200 border rounded"
                       data-help="recovery_board.open_correction_btn"
-                    >
-                      + Add Correction
-                    </button>
+                    >{translate("+ Add Correction", "+ تصحیح درج کریں")}</button>
                   )}
                   {canIncident && (
                     <button
@@ -864,9 +833,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                       onClick={() => setShowIncidentModal(true)}
                       className="px-2.5 py-1 text-xs text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded"
                       data-help="recovery_board.open_incident_btn"
-                    >
-                      ⚠ Report Incident
-                    </button>
+                    ><UiIcon name="alert" />{" "}{translate("Report Incident", "واقعہ درج کریں")}</button>
                   )}
                 </div>
 
@@ -876,9 +843,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                     onClick={() => navigate("surgical_record_surgeon")}
                     className="text-xs text-indigo-600 hover:underline"
                     data-help="recovery_board.view_record_btn"
-                  >
-                    View Full Surgical Record →
-                  </button>
+                  >{translate("View Full Surgical Record →", "مکمل جراحی ریکارڈ کھولیں")}</button>
                 )}
               </div>
             </div>
@@ -890,17 +855,13 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
       {showObsModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-5 space-y-4">
-            <h3 className="text-base font-bold text-gray-900">
-              Record PACU Physiological Observation (MSDS 38)
-            </h3>
-            <p className="text-xs text-gray-500">
-              All physiological parameters, airway patency, and AVPU consciousness are required by statutory policy.
-            </p>
+            <h3 className="text-base font-bold text-gray-900">{translate("Record PACU Physiological Observation (MSDS 38)", "بحالی یونٹ کا مشاہدہ درج کریں (MSDS 38)")}</h3>
+            <p className="text-xs text-gray-500">{translate("All physiological parameters, airway patency, and AVPU consciousness are required by statutory policy.", "تمام حیاتیاتی پیمائشیں، راہِ تنفس اور شعور کی کیفیت (AVPU) درج کرنا لازم ہے۔")}</p>
 
             <form onSubmit={handleObsSubmit} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-medium text-gray-700">Heart Rate (bpm) *</label>
+                  <label className="font-medium text-gray-700">{translate("Heart Rate (bpm) *", "دل کی دھڑکن (فی منٹ) *")}</label>
                   <input
                     type="number"
                     required
@@ -915,7 +876,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-medium text-gray-700">BP Systolic (mmHg) *</label>
+                  <label className="font-medium text-gray-700">{translate("BP Systolic (mmHg) *", "سسٹولک بلڈ پریشر (mmHg) *")}</label>
                   <input
                     type="number"
                     required
@@ -930,7 +891,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-medium text-gray-700">BP Diastolic (mmHg) *</label>
+                  <label className="font-medium text-gray-700">{translate("BP Diastolic (mmHg) *", "ڈائسٹولک بلڈ پریشر (mmHg) *")}</label>
                   <input
                     type="number"
                     required
@@ -945,7 +906,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-medium text-gray-700">Respiration (bpm) *</label>
+                  <label className="font-medium text-gray-700">{translate("Respiration (bpm) *", "سانس کی رفتار (فی منٹ) *")}</label>
                   <input
                     type="number"
                     required
@@ -975,7 +936,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-medium text-gray-700">Airway Patency *</label>
+                  <label className="font-medium text-gray-700">{translate("Airway Patency *", "راہِ تنفس کھلی ہے؟ *")}</label>
                   <select
                     value={obsAirway}
                     onChange={(e) => setObsAirway(e.target.value as any)}
@@ -989,7 +950,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-medium text-gray-700">AVPU Consciousness *</label>
+                  <label className="font-medium text-gray-700">{translate("AVPU Consciousness *", "شعور کی کیفیت (AVPU) *")}</label>
                   <select
                     value={obsConsciousness}
                     onChange={(e) => setObsConsciousness(e.target.value as any)}
@@ -1003,7 +964,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-medium text-gray-700">Pain Score (0-10) *</label>
+                  <label className="font-medium text-gray-700">{translate("Pain Score (0-10) *", "درد کا اسکور (0–10) *")}</label>
                   <input
                     type="number"
                     required
@@ -1017,7 +978,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                 </div>
 
                 <div>
-                  <label className="font-medium text-gray-700">Temperature (°C)</label>
+                  <label className="font-medium text-gray-700">{translate("Temperature (°C)", "درجہ حرارت (°C)")}</label>
                   <input
                     type="number"
                     step="0.1"
@@ -1038,11 +999,11 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                   onChange={(e) => setObsNausea(e.target.checked)}
                   data-help="recovery_board.obs_nausea"
                 />
-                <label htmlFor="obsNausea" className="text-gray-700">Patient exhibits nausea or vomiting</label>
+                <label htmlFor="obsNausea" className="text-gray-700">{translate("Patient exhibits nausea or vomiting", "مریض کو متلی یا قے ہے")}</label>
               </div>
 
               <div>
-                <label className="font-medium text-gray-700">Clinical Observations Note</label>
+                <label className="font-medium text-gray-700">{translate("Clinical Observations Note", "طبی مشاہدات")}</label>
                 <input
                   type="text"
                   placeholder="e.g. Shivering settled with warm blanket, dressing dry"
@@ -1059,9 +1020,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                   onClick={() => setShowObsModal(false)}
                   className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-medium"
                   data-help="recovery_board.obs_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -1081,9 +1040,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-xl w-full p-5 space-y-4">
             <div className="flex justify-between items-center border-b pb-2">
-              <h3 className="text-base font-bold text-gray-900">
-                PACU Recovery Discharge & Aldrete Evaluation
-              </h3>
+              <h3 className="text-base font-bold text-gray-900">{translate("PACU Recovery Discharge & Aldrete Evaluation", "بحالی یونٹ سے ڈسچارج اور ایلڈریٹ جائزہ")}</h3>
               <div className="text-right">
                 <span
                   className={`text-sm font-bold px-2 py-0.5 rounded ${
@@ -1099,7 +1056,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
 
             <form onSubmit={handleDischargeSubmit} className="space-y-3 text-xs">
               <div>
-                <label className="font-medium text-gray-700">Discharge Destination *</label>
+                <label className="font-medium text-gray-700">{translate("Discharge Destination *", "ڈسچارج کے بعد منزل *")}</label>
                 <select
                   value={disDestination}
                   onChange={(e) => setDisDestination(e.target.value as any)}
@@ -1120,77 +1077,77 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <label className="text-gray-700">Activity (0-2):</label>
+                    <label className="text-gray-700">{translate("Activity (0-2):", "حرکت (0–2):")}</label>
                     <select
                       value={disActivity}
                       onChange={(e) => setDisActivity(Number(e.target.value))}
                       className="w-full px-2 py-1 border rounded text-xs mt-0.5 bg-white"
                       data-help="recovery_board.dis_activity"
                     >
-                      <option value={2}>2 - Able to move 4 extremities</option>
-                      <option value={1}>1 - Able to move 2 extremities</option>
-                      <option value={0}>0 - Able to move 0 extremities</option>
+                      <option value={2}>{translate("2 - Able to move 4 extremities", "2 — چاروں اعضا ہلا سکتا ہے")}</option>
+                      <option value={1}>{translate("1 - Able to move 2 extremities", "1 — دو اعضا ہلا سکتا ہے")}</option>
+                      <option value={0}>{translate("0 - Able to move 0 extremities", "0 — کوئی عضو نہیں ہلا سکتا")}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-gray-700">Respiration (0-2):</label>
+                    <label className="text-gray-700">{translate("Respiration (0-2):", "سانس (0–2):")}</label>
                     <select
                       value={disRespiration}
                       onChange={(e) => setDisRespiration(Number(e.target.value))}
                       className="w-full px-2 py-1 border rounded text-xs mt-0.5 bg-white"
                       data-help="recovery_board.dis_respiration"
                     >
-                      <option value={2}>2 - Breathes deeply & coughs freely</option>
-                      <option value={1}>1 - Dyspnoeic or limited breathing</option>
-                      <option value={0}>0 - Apnoeic / obstructed</option>
+                      <option value={2}>{translate("2 - Breathes deeply & coughs freely", "2 — گہرا سانس اور بلا رکاوٹ کھانسی")}</option>
+                      <option value={1}>{translate("1 - Dyspnoeic or limited breathing", "1 — سانس میں دشواری یا محدود سانس")}</option>
+                      <option value={0}>{translate("0 - Apnoeic / obstructed", "0 — سانس بند یا راہ میں رکاوٹ")}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-gray-700">Circulation (0-2):</label>
+                    <label className="text-gray-700">{translate("Circulation (0-2):", "دورانِ خون (0–2):")}</label>
                     <select
                       value={disCirculation}
                       onChange={(e) => setDisCirculation(Number(e.target.value))}
                       className="w-full px-2 py-1 border rounded text-xs mt-0.5 bg-white"
                       data-help="recovery_board.dis_circulation"
                     >
-                      <option value={2}>2 - BP within ±20% of pre-op</option>
-                      <option value={1}>1 - BP within ±20-49% of pre-op</option>
-                      <option value={0}>0 - BP within ±50% of pre-op</option>
+                      <option value={2}>{translate("2 - BP within ±20% of pre-op", "2 — بلڈ پریشر آپریشن سے پہلے کی قدر کے ±20% کے اندر")}</option>
+                      <option value={1}>{translate("1 - BP within ±20-49% of pre-op", "1 — بلڈ پریشر آپریشن سے پہلے کی قدر سے ±20–49% مختلف")}</option>
+                      <option value={0}>{translate("0 - BP within ±50% of pre-op", "0 — بلڈ پریشر آپریشن سے پہلے کی قدر کے ±50% کے اندر")}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-gray-700">Consciousness (0-2):</label>
+                    <label className="text-gray-700">{translate("Consciousness (0-2):", "شعور (0–2):")}</label>
                     <select
                       value={disConsciousness}
                       onChange={(e) => setDisConsciousness(Number(e.target.value))}
                       className="w-full px-2 py-1 border rounded text-xs mt-0.5 bg-white"
                       data-help="recovery_board.dis_consciousness"
                     >
-                      <option value={2}>2 - Fully awake</option>
-                      <option value={1}>1 - Arousable on calling</option>
-                      <option value={0}>0 - Not responding</option>
+                      <option value={2}>{translate("2 - Fully awake", "2 — مکمل بیدار")}</option>
+                      <option value={1}>{translate("1 - Arousable on calling", "1 — آواز دینے پر جاگتا ہے")}</option>
+                      <option value={0}>{translate("0 - Not responding", "0 — کوئی ردعمل نہیں")}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-gray-700">Oxygen Saturation (0-2):</label>
+                    <label className="text-gray-700">{translate("Oxygen Saturation (0-2):", "آکسیجن کی سطح (0–2):")}</label>
                     <select
                       value={disSpo2}
                       onChange={(e) => setDisSpo2(Number(e.target.value))}
                       className="w-full px-2 py-1 border rounded text-xs mt-0.5 bg-white"
                       data-help="recovery_board.dis_spo2"
                     >
-                      <option value={2}>2 - SpO2 &gt;92% on room air</option>
-                      <option value={1}>1 - Needs supplemental O2 for &gt;90%</option>
-                      <option value={0}>0 - SpO2 &lt;90% despite O2</option>
+                      <option value={2}>{translate("2 - SpO2 >92% on room air", "2 — عام ہوا میں SpO₂ 92% سے زائد")}</option>
+                      <option value={1}>{translate("1 - Needs supplemental O2 for >90%", "1 — 90% سے زائد کے لیے اضافی آکسیجن درکار")}</option>
+                      <option value={0}>{translate("0 - SpO2 <90% despite O2", "0 — اضافی آکسیجن کے باوجود SpO₂ 90% سے کم")}</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="text-gray-700">Pain Score (0-10):</label>
+                    <label className="text-gray-700">{translate("Pain Score (0-10):", "درد کا اسکور (0–10):")}</label>
                     <input
                       type="number"
                       required
@@ -1217,7 +1174,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                   <input
                     type="text"
                     required
-                    placeholder="Enter clinical rationale for early discharge..."
+                    placeholder={translate("Enter clinical rationale for early discharge...", "جلد ڈسچارج کرنے کی طبی وجہ درج کریں…")}
                     value={disOverride}
                     onChange={(e) => setDisOverride(e.target.value)}
                     className="w-full px-2.5 py-1.5 border rounded text-xs bg-white"
@@ -1227,11 +1184,11 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
               )}
 
               <div>
-                <label className="font-medium text-gray-700">Shifting Handover Note (MSDS 39) *</label>
+                <label className="font-medium text-gray-700">{translate("Shifting Handover Note (MSDS 39) *", "منتقلی کی حوالگی کا نوٹ (MSDS 39) *")}</label>
                 <textarea
                   required
                   rows={2}
-                  placeholder="Document transfer SBAR handover, receiving nurse/ward name, IV status, drains..."
+                  placeholder={translate("Document transfer SBAR handover, receiving nurse/ward name, IV status, drains...", "حوالگی (SBAR)، وصول کرنے والی نرس یا وارڈ، آئی وی کی حالت اور ڈرین درج کریں…")}
                   value={disShiftingNote}
                   onChange={(e) => setDisShiftingNote(e.target.value)}
                   className="w-full px-2.5 py-1.5 border rounded text-xs mt-1"
@@ -1245,9 +1202,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                   onClick={() => setShowDischargeModal(false)}
                   className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-medium"
                   data-help="recovery_board.dis_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -1304,9 +1259,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                   onClick={() => setShowCorrectionModal(false)}
                   className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-medium"
                   data-help="recovery_board.corr_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -1372,9 +1325,7 @@ export const RecoveryBoard: React.FC<RecoveryBoardProps> = ({
                   onClick={() => setShowIncidentModal(false)}
                   className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded text-xs font-medium"
                   data-help="recovery_board.incident_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}

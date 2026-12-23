@@ -354,6 +354,7 @@ export function OrderQueries({
     >
       <div className="section-heading">
         <div>
+          <span className="eyebrow">{t("PHARMACY COUNTER", "فارمیسی کاؤنٹر")}</span>
           <h1>{t("Order queries", "حکم کے سوالات")}</h1>
           <p>
             {t(
@@ -373,7 +374,7 @@ export function OrderQueries({
           {t("Refresh order queries", "حکم کے سوالات تازہ کریں")}
         </button>
       </div>
-      <p role="status">
+      <p role="status" className="muted pharmacy-status-line">
         {tr(connected ? stream : "Offline")} ·{" "}
         {view === "records"
           ? t("Records only", "صرف ریکارڈ")
@@ -396,7 +397,7 @@ export function OrderQueries({
       {!review && feedbackScope === scope && (
         <>
           {saved && (
-            <p role="status">
+            <p role="status" className="muted pharmacy-status-line">
               {t("Confirmed query", "تصدیق شدہ سوال")} #{saved.query_id} ·{" "}
               <bdi>
                 {saved.prescription_number} · {saved.patient_name} · {saved.mrn}
@@ -418,7 +419,7 @@ export function OrderQueries({
                 )}
               </h2>
               <form
-                className="actions"
+                className="field-action-row"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (
@@ -452,12 +453,22 @@ export function OrderQueries({
               </form>
               <LoadState {...prescription} retry={prescription.reload} />
               {p && (
-                <div data-testid="order-query-prescription">
-                  <h3>
-                    <bdi>
-                      {p.prescription_number} · {p.patient_name} · {p.mrn}
-                    </bdi>
-                  </h3>
+                <div data-testid="order-query-prescription" className="pharmacy-stack pharmacy-secondary-action">
+                  <div className="flex-between pharmacy-pane-head">
+                    <h3>
+                      <bdi>
+                        {p.prescription_number} · {p.patient_name} · {p.mrn}
+                      </bdi>
+                    </h3>
+                    {onDispense && (
+                      <button
+                        data-help="queries.handoff"
+                        onClick={() => onDispense(p.prescription_id)}
+                      >
+                        {t("Return to dispensing", "فراہمی پر واپس")}
+                      </button>
+                    )}
+                  </div>
                   <p>
                     {tr(p.status)} · {tr(p.destination)} ·{" "}
                     {t("Patient / ticket / admission", "مریض / پرچی / داخلہ")}:{" "}
@@ -471,62 +482,63 @@ export function OrderQueries({
                     <p key={i.prescription_item_id}>
                       #{i.prescription_item_id} ·{" "}
                       <bdi>
-                        {i.drug_name || i.external_drug_name} · {i.dose_text} ·{" "}
-                        {i.route} · {i.frequency_code} · {i.instructions}
+                        {[
+                          i.drug_name || i.external_drug_name,
+                          i.dose_text,
+                          i.route,
+                          i.frequency_code,
+                          i.instructions,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </bdi>{" "}
                       · {tr(i.item_status)} · {t("Remaining", "باقی")}:{" "}
                       {i.qty_remaining}
                     </p>
                   ))}
-                  {onDispense && (
-                    <button
-                      data-help="queries.handoff"
-                      onClick={() => onDispense(p.prescription_id)}
-                    >
-                      {t("Return to dispensing", "فراہمی پر واپس")}
-                    </button>
-                  )}
                   {writable && (
                     <>
-                      <Field label={t("Query target", "سوال کا ہدف")}>
-                        <select
-                          data-help="queries.compose"
-                          value={target}
-                          onChange={(e) => setTarget(e.target.value)}
-                        >
-                          <option value="">
-                            {t("Choose a target", "ہدف چنیں")}
-                          </option>
-                          <option value="whole">
-                            {t("Whole prescription", "پورا نسخہ")}
-                          </option>
-                          {p.items.map((i) => (
-                            <option
-                              key={i.prescription_item_id}
-                              value={i.prescription_item_id}
-                            >
-                              #{i.prescription_item_id} ·{" "}
-                              {i.drug_name || i.external_drug_name}
+                      <div className="form-grid">
+                        <Field label={t("Query target", "سوال کا ہدف")}>
+                          <select
+                            data-help="queries.compose"
+                            value={target}
+                            onChange={(e) => setTarget(e.target.value)}
+                          >
+                            <option value="">
+                              {t("Choose a target", "ہدف چنیں")}
                             </option>
-                          ))}
-                        </select>
-                      </Field>
-                      <Field label={t("Query reason", "سوال کی وجہ")}>
-                        <select data-field="reason"
-                          data-help="queries.compose"
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                        >
-                          <option value="">
-                            {t("Choose a reason", "وجہ چنیں")}
-                          </option>
-                          {queryReasons.map((r) => (
-                            <option key={r} value={r}>
-                              {t(...reasons[r])}
+                            <option value="whole">
+                              {t("Whole prescription", "پورا نسخہ")}
                             </option>
-                          ))}
-                        </select>
-                      </Field>
+                            {p.items.map((i) => (
+                              <option
+                                key={i.prescription_item_id}
+                                value={i.prescription_item_id}
+                              >
+                                #{i.prescription_item_id} ·{" "}
+                                {i.drug_name || i.external_drug_name}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                        <Field label={t("Query reason", "سوال کی وجہ")}>
+                          <select data-field="reason"
+                            data-help="queries.compose"
+                            value={reason}
+                            onChange={(e) => setReason(e.target.value)}
+                          >
+                            <option value="">
+                              {t("Choose a reason", "وجہ چنیں")}
+                            </option>
+                            {queryReasons.map((r) => (
+                              <option key={r} value={r}>
+                                {t(...reasons[r])}
+                              </option>
+                            ))}
+                          </select>
+                        </Field>
+                      </div>
                       <Field
                         label={t(
                           "Question for the prescriber",
@@ -540,9 +552,11 @@ export function OrderQueries({
                           onChange={(e) => setQuestion(e.target.value)}
                         />
                       </Field>
-                      <button data-help="queries.confirm" onClick={prepare}>
-                        {t("Review order query", "حکم کے سوال کا جائزہ")}
-                      </button>
+                      <div>
+                        <button className="primary" data-help="queries.confirm" onClick={prepare}>
+                          {t("Review order query", "حکم کے سوال کا جائزہ")}
+                        </button>
+                      </div>
                     </>
                   )}
                 </div>
@@ -602,25 +616,27 @@ export function OrderQueries({
               />
             </Field>
           </div>
-          <label>
-            <input
-              data-help="queries.filters"
-              type="checkbox"
-              checked={mine}
-              onChange={(e) => setMine(e.target.checked)}
-            />
+          <div className="field-action-row pharmacy-filter-actions">
+            <label className="check">
+              <input
+                data-help="queries.filters"
+                type="checkbox"
+                checked={mine}
+                onChange={(e) => setMine(e.target.checked)}
+              />
+              {t(
+                "Queries on my prescribed orders",
+                "میرے تجویز کردہ احکامات کے سوال",
+              )}
+            </label>
+            <button data-help="queries.filters" onClick={apply}>
+              {t("Apply query filters", "سوالات کی چھانٹی لاگو کریں")}
+            </button>
+          </div>
+          <p className="muted pharmacy-filter-hint">
             {t(
-              "Queries on my prescribed orders",
-              "میرے تجویز کردہ احکامات کے سوال",
-            )}
-          </label>
-          <button data-help="queries.filters" onClick={apply}>
-            {t("Apply query filters", "سوالات کی چھانٹی لاگو کریں")}
-          </button>
-          <p>
-            {t(
-              "Mine means the caller's prescribed orders, not questions raised by this pharmacist. Results are bounded; no older-page cursor is available.",
-              "میرے سے مراد اسی صارف کے تجویز کردہ حکم، فارماسسٹ کے اٹھائے سوال نہیں۔ نتائج محدود؛ پرانا صفحہ کرسر دستیاب نہیں۔",
+              "Ticked: only queries on orders you prescribed. Unticked: every query you may see. The list stops at the maximum you choose.",
+              "نشان لگانے پر: صرف آپ کے تجویز کردہ احکامات کے سوال۔ بغیر نشان: وہ تمام سوال جو آپ دیکھ سکتے ہیں۔ فہرست منتخب حد تک دکھائی جاتی ہے۔",
             )}
           </p>
           <Field
@@ -657,9 +673,15 @@ export function OrderQueries({
                 )}
               </p>
             )}
-          {items.map((row) => (
+          {items.length > 0 && (
+          <div className="pharmacy-stack">
+          {items.map((row) => {
+            const lineSummary = [row.drug_name, row.dose_text, row.route, row.frequency_code]
+              .filter(Boolean)
+              .join(" · ");
+            return (
             <article
-              className="card"
+              className="pharmacy-result-card"
               key={row.query_id}
               data-testid="order-query-row"
             >
@@ -683,12 +705,11 @@ export function OrderQueries({
                   : t("Medicine line", "دوا کی سطر") +
                     ` #${row.prescription_item_id}`}
               </p>
-              <p>
-                <bdi>
-                  {row.drug_name} · {row.dose_text} · {row.route} ·{" "}
-                  {row.frequency_code}
-                </bdi>
-              </p>
+              {lineSummary && (
+                <p>
+                  <bdi>{lineSummary}</bdi>
+                </p>
+              )}
               <p>
                 <bdi>{row.question}</bdi>
               </p>
@@ -718,9 +739,11 @@ export function OrderQueries({
                         : "—"}{" "}
                     · <bdi>{row.answer}</bdi>
                   </p>
-                  <p>
-                    <bdi>{row.answer_stamp?.text}</bdi>
-                  </p>
+                  {row.answer_stamp?.text && (
+                    <p>
+                      <bdi>{row.answer_stamp.text}</bdi>
+                    </p>
+                  )}
                   {row.outcome === "Changed" && (
                     <p className="notice">
                       {t(
@@ -740,34 +763,39 @@ export function OrderQueries({
                   </bdi>
                 </p>
               )}
-              {can("prescription.view") && (
-                <button
-                  data-help="queries.open"
-                  onClick={() =>
-                    open(row.prescription_id, row.prescription_item_id)
-                  }
-                >
-                  {t("Review queried prescription", "سوال والا نسخہ دیکھیں")}
-                </button>
-              )}
-              {row.status === "Open" && writable && (
-                <button
-                  data-help="queries.withdraw"
-                  onClick={() => {
-                    setReview({
-                      kind: "withdraw",
-                      row,
-                      reason: "",
-                      snapshot: queryRowSnapshot(row),
-                    });
-                    setError(undefined);
-                  }}
-                >
-                  {t("Withdraw query", "سوال واپس لیں")} #{row.query_id}
-                </button>
-              )}
+              <div className="card-actions">
+                {can("prescription.view") && (
+                  <button
+                    data-help="queries.open"
+                    onClick={() =>
+                      open(row.prescription_id, row.prescription_item_id)
+                    }
+                  >
+                    {t("Review queried prescription", "سوال والا نسخہ دیکھیں")}
+                  </button>
+                )}
+                {row.status === "Open" && writable && (
+                  <button
+                    data-help="queries.withdraw"
+                    onClick={() => {
+                      setReview({
+                        kind: "withdraw",
+                        row,
+                        reason: "",
+                        snapshot: queryRowSnapshot(row),
+                      });
+                      setError(undefined);
+                    }}
+                  >
+                    {t("Withdraw query", "سوال واپس لیں")} #{row.query_id}
+                  </button>
+                )}
+              </div>
             </article>
-          ))}
+            );
+          })}
+          </div>
+          )}
         </section>
       </fieldset>
       {review && (
@@ -839,16 +867,19 @@ export function OrderQueries({
               </Field>
             </>
           )}
-          <button
-            data-help="queries.confirm"
-            disabled={
-              write.blocked ||
-              (review.kind === "withdraw" && review.reason.trim().length < 3)
-            }
-            onClick={confirm}
-          >
-            {t("Confirm order query action", "حکم کے سوال کے عمل کی تصدیق")}
-          </button>
+          <div className="modal-actions">
+            <button
+              className="primary"
+              data-help="queries.confirm"
+              disabled={
+                write.blocked ||
+                (review.kind === "withdraw" && review.reason.trim().length < 3)
+              }
+              onClick={confirm}
+            >
+              {t("Confirm order query action", "حکم کے سوال کے عمل کی تصدیق")}
+            </button>
+          </div>
         </Modal>
       )}
     </section>

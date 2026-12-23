@@ -24,39 +24,39 @@ export const ER_FLAG_CONFIG: Record<
   TriageOverdue: {
     labelEn: "Triage Overdue",
     labelUr: "ٹرائیج تاخیر کا شکار",
-    badgeClass: "bg-warning text-dark",
+    badgeClass: "badge-critical bg-danger",
   },
   DoctorOverdue: {
     labelEn: "Doctor Assessment Overdue",
     labelUr: "ڈاکٹر معائنہ تاخیر",
-    badgeClass: "bg-danger text-white",
+    badgeClass: "badge-critical bg-danger",
     isHazard: true,
   },
   ObservationTooLong: {
     labelEn: "Observation > 6h",
     labelUr: "مشاہدہ زیادہ وقت",
-    badgeClass: "bg-warning-subtle text-warning border border-warning",
+    badgeClass: "badge-warning bg-warning",
   },
   AdmissionWaitTooLong: {
     labelEn: "Bed Wait Overdue",
     labelUr: "بستر کا انتظار طویل",
-    badgeClass: "bg-danger-subtle text-danger border border-danger",
+    badgeClass: "badge-warning bg-warning",
   },
   ReferralWaitTooLong: {
     labelEn: "Transfer Wait Overdue",
     labelUr: "منتقلی کا انتظار طویل",
-    badgeClass: "bg-danger-subtle text-danger border border-danger",
+    badgeClass: "badge-warning bg-warning",
   },
   MlcNotOpened: {
     labelEn: "MLC Not Opened",
     labelUr: "ایم ایل سی کیس غیر درج",
-    badgeClass: "bg-danger text-white fw-bold",
+    badgeClass: "badge-critical bg-danger",
     isHazard: true,
   },
   MedicoLegalUndecided: {
     labelEn: "MLC Checklist Undecided",
     labelUr: "ایم ایل سی فیصلہ درکار",
-    badgeClass: "bg-info-subtle text-info border border-info",
+    badgeClass: "badge-info bg-info",
   },
 };
 
@@ -64,13 +64,13 @@ export const TRIAGE_COLOUR_MAP: Record<
   string,
   { bg: string; text: string; border: string; labelEn: string; labelUr: string }
 > = {
-  Red: { bg: "#dc3545", text: "#ffffff", border: "#b02a37", labelEn: "Level 1: Resuscitation", labelUr: "درجہ 1: فوری بحالی" },
-  Orange: { bg: "#fd7e14", text: "#ffffff", border: "#c76107", labelEn: "Level 2: Emergency", labelUr: "درجہ 2: ہنگامی" },
-  Yellow: { bg: "#ffc107", text: "#212529", border: "#d39e00", labelEn: "Level 3: Urgent", labelUr: "درجہ 3: فوری توجہ" },
-  Green: { bg: "#198754", text: "#ffffff", border: "#146c43", labelEn: "Level 4: Semi-urgent", labelUr: "درجہ 4: نیم ہنگامی" },
-  Blue: { bg: "#0d6efd", text: "#ffffff", border: "#0a58ca", labelEn: "Level 5: Non-urgent", labelUr: "درجہ 5: عام" },
-  White: { bg: "#f8f9fa", text: "#212529", border: "#ced4da", labelEn: "Untriaged", labelUr: "غیر درجہ بند" },
-  Black: { bg: "#212529", text: "#ffffff", border: "#000000", labelEn: "Deceased / Expectant", labelUr: "وفات / لا علاج" },
+  Red: { bg: "#b91c1c", text: "#ffffff", border: "#991b1b", labelEn: "Level 1: Resuscitation", labelUr: "درجہ 1: فوری بحالی" },
+  Orange: { bg: "#b45309", text: "#ffffff", border: "#92400e", labelEn: "Level 2: Emergency", labelUr: "درجہ 2: ہنگامی" },
+  Yellow: { bg: "#facc15", text: "#111827", border: "#ca8a04", labelEn: "Level 3: Urgent", labelUr: "درجہ 3: فوری توجہ" },
+  Green: { bg: "#15803d", text: "#ffffff", border: "#166534", labelEn: "Level 4: Semi-urgent", labelUr: "درجہ 4: نیم ہنگامی" },
+  Blue: { bg: "#1d4ed8", text: "#ffffff", border: "#1e40af", labelEn: "Level 5: Non-urgent", labelUr: "درجہ 5: عام" },
+  White: { bg: "#f1f5f9", text: "#111827", border: "#94a3b8", labelEn: "Untriaged", labelUr: "غیر درجہ بند" },
+  Black: { bg: "#111827", text: "#ffffff", border: "#000000", labelEn: "Deceased / Expectant", labelUr: "وفات / لا علاج" },
 };
 
 /**

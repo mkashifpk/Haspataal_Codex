@@ -98,7 +98,7 @@ try {
     delete unconfigured.HASPATAAL_DEV_CONFIG;
     await launch(unconfigured);
     await page
-      .getByRole("heading", { name: "Your hospital, connected.", exact: true })
+      .getByRole("heading", { name: "Connect to your hospital", exact: true })
       .waitFor();
     await shot("connect_server");
     await app.close();
@@ -496,7 +496,7 @@ try {
     .click();
   await shot("help_center");
   await page
-    .getByRole("button", { name: /Owner \/ Hospital Admin · foundation guide/ })
+    .getByRole("button", { name: /Owner \/ Hospital Admin · workspace guide/ })
     .first()
     .click();
   await expect(page.locator(".help-article h1")).toContainText(

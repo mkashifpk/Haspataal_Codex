@@ -6,9 +6,11 @@ import * as icd from "../generated/icd_picker";
 export function ICDPicker({
   onPick,
   disabled = false,
+  embedded = false,
 }: {
   onPick?: (code: string, term: icd.IcdDetailOut) => void;
   disabled?: boolean;
+  embedded?: boolean;
 }) {
   const releases = useLoad(icd.releases, []),
     system = releases.data?.coding_system;
@@ -102,7 +104,11 @@ export function ICDPicker({
     <section data-help-screen="icd_picker">
       <div className="section-heading">
         <div>
-          <h1>{t("ICD code picker", "تشخیصی کوڈ کا انتخاب")}</h1>
+          {embedded ? (
+            <h3>{t("ICD code picker", "تشخیصی کوڈ کا انتخاب")}</h3>
+          ) : (
+            <h1>{t("ICD code picker", "تشخیصی کوڈ کا انتخاب")}</h1>
+          )}
           <p>
             {t(
               "Find the most specific diagnosis code. Verify its title and place in the classification before choosing.",
@@ -125,7 +131,7 @@ export function ICDPicker({
               .join(", ") ||
               t("No active release loaded", "کوئی فعال فہرست لوڈ نہیں")}
           </p>
-          <div className="actions">
+          <div className="toolbar">
             <button
               data-help="icd.search"
               aria-pressed={mode === "search"}

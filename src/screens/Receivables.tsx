@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { UiIcon } from "../UiIcon";
+import { useMemo, useRef, useState } from "react";
 import {
   Empty,
   ErrorBox,
@@ -56,9 +57,11 @@ export function Receivables({
   const [attempt, setAttempt] = useState<WriteAttempt<FinancialAction> | null>(null);
   const retained = useRef<WriteAttempt<FinancialAction> | null>(null);
   const locked = busy || !!attempt;
-  function closeDraft(close: () => void) {
+  const [draftDirty, setDraftDirty] = useState(false);
+  function closeDraft(close: () => void, completed = false) {
     if (flight.current || retained.current) return;
-    if (!window.confirm(tr("Discard this financial draft?"))) return;
+    if (!completed && draftDirty && !window.confirm(tr("Discard this financial draft?"))) return;
+    setDraftDirty(false);
     setError(undefined); close();
   }
 
@@ -97,7 +100,7 @@ export function Receivables({
       retained.current = request; setAttempt(request);
       const result = await api<any>("POST", request.body.path, request.body.data, { key: request.key });
       // Release only after the actual original write is confirmed. Follow-up reads cannot turn it into a failed payment.
-      retained.current = null; setAttempt(null);
+      retained.current = null; setAttempt(null); setDraftDirty(false);
       if (request.body.kind === "settle") setSettleReceipt(result);
       else if (request.body.kind === "writeoff") setWriteOffResult(result);
       else setPayReceipt({ receipt_no: result.payment.receipt_no, amount: result.payment.amount, balance_due: result.invoice.balance_due });
@@ -121,6 +124,7 @@ export function Receivables({
   // Invoices data
   const [invoiceStatus, setInvoiceStatus] = useState("all");
   const [invoiceType, setInvoiceType] = useState("all");
+  const [invoiceSearch, setInvoiceSearch] = useState("");
   const invoicesReq = useLoad(
     () =>
       canViewInvoices
@@ -169,6 +173,28 @@ export function Receivables({
 
   // Filter AR queue items
   const queueItems = arQueueReq.data || [];
+  const filteredInvoices = useMemo(() => {
+    const raw = invoicesReq.data || [];
+    const q = invoiceSearch.trim().toLowerCase();
+    if (!q) return raw;
+    return raw.filter((inv) => {
+      const hay = [
+        inv.invoice_no,
+        inv.invoice_type,
+        inv.status,
+        inv.patient_name,
+        inv.mrn,
+        inv.walkin_customer_name,
+        inv.walkin_customer_mobile,
+        inv.admission_id ? `admission #${inv.admission_id}` : "",
+        inv.ticket_id ? `ticket #${inv.ticket_id}` : "",
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [invoicesReq.data, invoiceSearch]);
   const filteredQueue = queueItems.filter((item) => {
     if (typeFilter !== "all" && item.ar_type !== typeFilter) return false;
     if (statusFilter !== "all" && item.status !== statusFilter) return false;
@@ -212,6 +238,7 @@ export function Receivables({
     if (flight.current || retained.current || readOnly || !canCollectAr) return;
     setError(undefined);
     setNotice("");
+    setDraftDirty(false);
     setSettleReceipt(null);
     setSettleItem(item);
     setSettleAmount(String(item.balance));
@@ -231,6 +258,7 @@ export function Receivables({
     if (flight.current || retained.current || readOnly || !canWriteOff) return;
     setError(undefined);
     setNotice("");
+    setDraftDirty(false);
     setWriteOffResult(null);
     setWriteOffItem(item);
     setWriteOffAmount(String(item.balance));
@@ -263,6 +291,7 @@ export function Receivables({
     if (flight.current || retained.current || readOnly || !canCollectPayment) return;
     setError(undefined);
     setNotice("");
+    setDraftDirty(false);
     setPayReceipt(null);
     setPayInvoice(inv);
     setPayAmount(String(inv.balance_due || 0));
@@ -295,10 +324,11 @@ export function Receivables({
         )}
       </p>
 
-      <div className="actions">
+      <div className="toolbar finance-tools">
         <button
           data-help="receivables.list"
           className={activeTab === "ar" ? "primary" : ""}
+          aria-pressed={activeTab === "ar"}
           onClick={() => setActiveTab("ar")}
         >
           {tr("Outstanding dues queue")}
@@ -307,6 +337,7 @@ export function Receivables({
           <button
             data-help="receivables.invoice"
             className={activeTab === "invoices" ? "primary" : ""}
+            aria-pressed={activeTab === "invoices"}
             onClick={() => setActiveTab("invoices")}
           >
             {tr("Invoices & direct payments")}
@@ -334,30 +365,30 @@ export function Receivables({
           <section className="card">
             <h2>{tr("Receivables aging summary")}</h2>
             <LoadState {...arAgingReq} retry={arAgingReq.reload} />
-            {!arAgingReq.loading && !arAgingReq.error && arAgingReq.data && <div className="form-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}>
-              <div className="card" style={{ padding: "0.5rem" }}>
+            {!arAgingReq.loading && !arAgingReq.error && arAgingReq.data && <div className="finance-aging">
+              <div className="finance-aging-item">
                 <div className="muted">{tr("0–30 Days")}</div>
                 <strong><bdi>{formatMoney(overallAging.b0_30)}</bdi></strong>
               </div>
-              <div className="card" style={{ padding: "0.5rem" }}>
+              <div className="finance-aging-item">
                 <div className="muted">{tr("31–60 Days")}</div>
                 <strong><bdi>{formatMoney(overallAging.b31_60)}</bdi></strong>
               </div>
-              <div className="card" style={{ padding: "0.5rem" }}>
+              <div className="finance-aging-item">
                 <div className="muted">{tr("61–90 Days")}</div>
                 <strong><bdi>{formatMoney(overallAging.b61_90)}</bdi></strong>
               </div>
-              <div className="card" style={{ padding: "0.5rem" }}>
+              <div className="finance-aging-item">
                 <div className="muted">{tr("90+ Days")}</div>
                 <strong><bdi>{formatMoney(overallAging.b90_plus)}</bdi></strong>
               </div>
-              <div className="card" style={{ padding: "0.5rem" }}>
+              <div className="finance-aging-item">
                 <div className="muted">{tr("Total outstanding")}</div>
-                <strong style={{ color: "var(--color-primary, #0056b3)" }}>
+                <strong style={{ color: "var(--accent)" }}>
                   <bdi>{formatMoney(overallAging.total)}</bdi>
                 </strong>
               </div>
-              <div className="card" style={{ padding: "0.5rem" }}>
+              <div className="finance-aging-item">
                 <div className="muted">{tr("Receivables count")}</div>
                 <strong><bdi>{overallAging.items}</bdi></strong>
               </div>
@@ -366,7 +397,7 @@ export function Receivables({
 
           {/* Filter & Search Bar */}
           <section className="card">
-            <div className="form-grid">
+            <div className="field-action-row">
               <Field label={tr("Search patient, MRN, invoice, mobile")}>
                 <input
                   data-help="receivables.list"
@@ -400,8 +431,6 @@ export function Receivables({
                   <option value="Cancelled">{tr("Cancelled")}</option>
                 </select>
               </Field>
-            </div>
-            <div className="actions">
               <button
                 data-help="receivables.list"
                 onClick={() => {
@@ -427,7 +456,7 @@ export function Receivables({
                     : tr("No receivables match the active search or filters.")}
                 </Empty>
               ) : (
-                <div className="table-wrap">
+                <div className="table-wrap" role="region" aria-label={tr("Outstanding receivables")} tabIndex={0}>
                   <table aria-label={tr("Outstanding receivables")}>
                     <thead>
                       <tr>
@@ -455,7 +484,7 @@ export function Receivables({
                               <>
                                 <div><strong>{item.patient_name || tr("Walk-in")}</strong></div>
                                 {item.mrn && <div className="muted">MRN: <bdi>{item.mrn}</bdi></div>}
-                                {item.mobile && <div className="muted">📱 <bdi>{item.mobile}</bdi></div>}
+                                {item.mobile && <div className="muted"><UiIcon name="phone" /> <bdi>{item.mobile}</bdi></div>}
                               </>
                             ) : (
                               <strong>{item.panel_name || tr("Panel")}</strong>
@@ -475,7 +504,7 @@ export function Receivables({
                           <td><bdi>{formatMoney(item.amount_paid)}</bdi></td>
                           <td><bdi>{formatMoney(item.amount_written_off)}</bdi></td>
                           <td>
-                            <strong style={{ color: item.balance > 0 ? "var(--color-error, #b00020)" : undefined }}>
+                            <strong style={{ color: item.balance > 0 ? "var(--danger-ink)" : undefined }}>
                               <bdi>{formatMoney(item.balance)}</bdi>
                             </strong>
                           </td>
@@ -564,14 +593,23 @@ export function Receivables({
                 <option value="Other">{tr("Other")}</option>
               </select>
             </Field>
+            <Field label={tr("Search invoices")}>
+              <input
+                type="search"
+                data-help="receivables.invoice"
+                value={invoiceSearch}
+                onChange={(e) => setInvoiceSearch(e.target.value)}
+                placeholder={tr("Invoice #, type, or patient...")}
+              />
+            </Field>
           </div>
 
           <LoadState {...invoicesReq} retry={invoicesReq.reload} />
-          {!invoicesReq.loading && !invoicesReq.error && invoicesReq.data?.length === 0 && (
+          {!invoicesReq.loading && !invoicesReq.error && filteredInvoices.length === 0 && (
             <Empty>{tr("No invoices match these filters. Choose All statuses and All types, or refresh to check again.")}</Empty>
           )}
-          {!invoicesReq.loading && !invoicesReq.error && !!invoicesReq.data?.length && (
-            <div className="table-wrap">
+          {!invoicesReq.loading && !invoicesReq.error && !!filteredInvoices.length && (
+            <div className="table-wrap" role="region" aria-label={tr("Invoices")} tabIndex={0}>
               <table aria-label={tr("Invoices")}>
                 <thead>
                   <tr>
@@ -587,8 +625,13 @@ export function Receivables({
                   </tr>
                 </thead>
                 <tbody>
-                  {invoicesReq.data.map((inv) => {
+                  {filteredInvoices.map((inv) => {
                     const party = formatInvoiceBillingParty(inv);
+                    const contextRef = inv.admission_id
+                      ? `Admission #${inv.admission_id}`
+                      : inv.ticket_id
+                        ? `Ticket #${inv.ticket_id}`
+                        : "";
                     return (
                     <tr key={inv.invoice_id}>
                       <td>
@@ -605,13 +648,14 @@ export function Receivables({
                         {party.mrn && <div className="fine muted">MRN: <bdi>{party.mrn}</bdi></div>}
                         {party.mobile && <div className="fine muted"><bdi>{party.mobile}</bdi></div>}
                         {party.fallbackLabel && <div className="fine muted">{tr(party.fallbackLabel)}</div>}
+                        {contextRef && <div className="fine muted">{contextRef}</div>}
                       </td>
                       <td>{inv.invoice_type}</td>
                       <td><bdi>{formatMoney(inv.net_payable)}</bdi></td>
                       <td><bdi>{formatMoney(inv.amount_paid)}</bdi></td>
                       <td><bdi>{formatMoney(inv.credit_amount)}</bdi></td>
                       <td>
-                        <strong style={{ color: (inv.balance_due || 0) > 0 ? "var(--color-error, #b00020)" : undefined }}>
+                        <strong style={{ color: (inv.balance_due || 0) > 0 ? "var(--danger-ink)" : undefined }}>
                           <bdi>{formatMoney(inv.balance_due)}</bdi>
                         </strong>
                       </td>
@@ -654,7 +698,7 @@ export function Receivables({
           closable={!locked}
           title={`${tr("Settle Debt")} — AR #${settleItem.ar_id}`}
           onClose={() => {
-            if (!flight.current && !retained.current) closeDraft(() => setSettleItem(null));
+            if (!flight.current && !retained.current) closeDraft(() => setSettleItem(null), !!settleReceipt);
           }}
         >
           {recovery}
@@ -698,7 +742,7 @@ export function Receivables({
                     min="0.01"
                     max={settleItem.balance}
                     value={settleAmount}
-                    onChange={(e) => setSettleAmount(e.target.value)}
+                    onChange={(e) => { setSettleAmount(e.target.value); setDraftDirty(true); }}
                     disabled={locked}
                   />
                 </Field>
@@ -706,9 +750,10 @@ export function Receivables({
                   <select data-field="method"
                     data-help="receivables.settle"
                     value={settleMethod}
-                    onChange={(e) =>
-                      setSettleMethod(e.target.value as "Cash" | "Card" | "BankTransfer")
-                    }
+                    onChange={(e) => {
+                      setSettleMethod(e.target.value as "Cash" | "Card" | "BankTransfer");
+                      setDraftDirty(true);
+                    }}
                     disabled={locked}
                   >
                     <option value="Cash">{tr("Cash")}</option>
@@ -722,7 +767,7 @@ export function Receivables({
                       data-help="receivables.settle"
                       type="text"
                       value={settleRef}
-                      onChange={(e) => setSettleRef(e.target.value)}
+                      onChange={(e) => { setSettleRef(e.target.value); setDraftDirty(true); }}
                       placeholder={tr("Auth code or transaction ID")}
                       maxLength={100}
                       disabled={locked}
@@ -763,7 +808,7 @@ export function Receivables({
           closable={!locked}
           title={`${tr("Write Off Receivable")} — AR #${writeOffItem.ar_id}`}
           onClose={() => {
-            if (!flight.current && !retained.current) closeDraft(() => setWriteOffItem(null));
+            if (!flight.current && !retained.current) closeDraft(() => setWriteOffItem(null), !!writeOffResult);
           }}
         >
           {recovery}
@@ -805,7 +850,7 @@ export function Receivables({
                     min="0.01"
                     max={writeOffItem.balance}
                     value={writeOffAmount}
-                    onChange={(e) => setWriteOffAmount(e.target.value)}
+                    onChange={(e) => { setWriteOffAmount(e.target.value); setDraftDirty(true); }}
                     disabled={locked}
                   />
                 </Field>
@@ -813,7 +858,7 @@ export function Receivables({
                   <textarea data-field="reason"
                     data-help="receivables.write_off"
                     value={writeOffReason}
-                    onChange={(e) => setWriteOffReason(e.target.value)}
+                    onChange={(e) => { setWriteOffReason(e.target.value); setDraftDirty(true); }}
                     placeholder={tr("Explain why this debt cannot be collected (min 5 characters)...")}
                     rows={3}
                     maxLength={500}
@@ -875,7 +920,7 @@ export function Receivables({
             </div>
 
             {viewInvoice.lines && viewInvoice.lines.length > 0 && (
-              <div className="table-wrap">
+              <div className="table-wrap" role="region" aria-label={tr("Invoice lines")} tabIndex={0}>
                 <table aria-label={tr("Invoice lines")}>
                   <thead>
                     <tr>
@@ -920,7 +965,7 @@ export function Receivables({
           closable={!locked}
           title={`${tr("Collect Payment")} — ${payInvoice.invoice_no}`}
           onClose={() => {
-            if (!flight.current && !retained.current) closeDraft(() => setPayInvoice(null));
+            if (!flight.current && !retained.current) closeDraft(() => setPayInvoice(null), !!payReceipt);
           }}
         >
           {recovery}
@@ -972,7 +1017,7 @@ export function Receivables({
                     min="0.01"
                     max={payInvoice.balance_due || undefined}
                     value={payAmount}
-                    onChange={(e) => setPayAmount(e.target.value)}
+                    onChange={(e) => { setPayAmount(e.target.value); setDraftDirty(true); }}
                     disabled={locked}
                   />
                 </Field>
@@ -980,7 +1025,10 @@ export function Receivables({
                   <select data-field="method"
                     data-help="receivables.payment"
                     value={payMethod}
-                    onChange={(e) => setPayMethod(e.target.value as "Cash" | "Card" | "BankTransfer")}
+                    onChange={(e) => {
+                      setPayMethod(e.target.value as "Cash" | "Card" | "BankTransfer");
+                      setDraftDirty(true);
+                    }}
                     disabled={locked}
                   >
                     <option value="Cash">{tr("Cash")}</option>
@@ -994,7 +1042,7 @@ export function Receivables({
                       data-help="receivables.payment"
                       type="text"
                       value={payRef}
-                      onChange={(e) => setPayRef(e.target.value)}
+                      onChange={(e) => { setPayRef(e.target.value); setDraftDirty(true); }}
                       placeholder={tr("Auth code or transaction ID")}
                       maxLength={100}
                       disabled={locked}

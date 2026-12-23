@@ -793,7 +793,7 @@ export function DutyRoster({
       <fieldset disabled={blocked || !!form || !!command}>
         <section className="card">
           <form
-            className="form-grid roster-period-form"
+            className="field-action-row roster-period-form"
             onSubmit={(e) => {
               e.preventDefault();
               try {
@@ -849,7 +849,7 @@ export function DutyRoster({
                 ))}
               </select>
             </Field>
-            <label>
+            <label className="check">
               <input
                 data-help="roster.filters"
                 type="checkbox"

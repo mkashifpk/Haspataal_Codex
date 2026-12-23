@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import {ConsentScanUpload} from "./ConsentScanUpload";
 import {DirectoryPicker} from "../DirectoryPicker";
 import React, { useEffect, useState, useMemo } from "react";
@@ -468,7 +470,7 @@ export function MLCCases({
       {/* Retiring / Service View Banner (rule:81b46f9cf6) */}
       {view.banner && (
         <div className="alert alert-warning d-flex align-items-center mb-3" role="alert">
-          <span className="me-2" style={{ fontSize: "1.25rem" }}>⚠️</span>
+          <span className="me-2" style={{ fontSize: "1.25rem" }}><UiIcon name="alert" /></span>
           <div>
             <strong>{t("Service Notice:", "سروس کی اطلاع:")}</strong> {view.banner}
           </div>
@@ -491,7 +493,7 @@ export function MLCCases({
               </button>
             )}
             <h3 className="m-0 text-primary d-flex align-items-center gap-2">
-              ⚖️ {t("Medico-Legal Cases Register", "میڈیکو لیگل کیسز رجسٹر")}
+              <UiIcon name="clipboard" /> {t("Medico-Legal Cases Register", "میڈیکو لیگل کیسز رجسٹر")}
             </h3>
             <span className="badge bg-secondary">
               {screenId === "mlc_cases_doctor" ? t("Doctor Workspace", "ڈاکٹر ورک اسپیس") : t("Triage Workspace", "ٹرائی ایج ورک اسپیس")}
@@ -508,7 +510,7 @@ export function MLCCases({
 
         <div className="d-flex align-items-center gap-2 mt-2 mt-md-0">
           <span className={`badge ${connected ? "bg-success" : "bg-warning text-dark"}`}>
-            {connected ? `● ${t("Live", "براہ راست")}` : `○ ${t("Reconnecting...", "منقطع...")}`}
+            <UiIcon name={connected ? "statusSuccess" : "circle"} /> {connected ? t("Live", "براہ راست") : t("Reconnecting...", "منقطع...")}
           </span>
           <button
             type="button"
@@ -517,7 +519,7 @@ export function MLCCases({
             disabled={casesLoading}
             data-help="mlc_cases.btn_refresh"
           >
-            🔄 {t("Refresh", "تازہ کریں")}
+            <UiIcon name="refresh" /> {t("Refresh", "تازہ کریں")}
           </button>
           {onNavigateScreen && (
             <button
@@ -527,7 +529,7 @@ export function MLCCases({
               data-help="mlc_cases.btn_trauma"
               title={t("Register Trauma Profile", "ٹراما پروفائل بنائیں")}
             >
-              🏷️ {t("Trauma Profile", "ٹراما پروفائل")}
+              <UiIcon name="flag" /> {t("Trauma Profile", "ٹراما پروفائل")}
             </button>
           )}
           {view.canCreateNew && canManage && (
@@ -537,7 +539,7 @@ export function MLCCases({
               onClick={() => setShowOpenModal(true)}
               data-help="mlc_cases.btn_open_modal"
             >
-              ➕ {t("Open Medico-Legal Case", "نیا ایم ایل سی کیس کھولیں")}
+              <UiIcon name="add" /> {t("Open Medico-Legal Case", "نیا ایم ایل سی کیس کھولیں")}
             </button>
           )}
         </div>
@@ -570,7 +572,7 @@ export function MLCCases({
             }`}
           >
             <span className={`small ${overdueCount > 0 ? "text-danger fw-bold" : "text-muted"}`}>
-              ⚠️ {t("Police Intimation Overdue", "پولیس اطلاع کی تاخیر")}
+              <UiIcon name="alert" /> {t("Police Intimation Overdue", "پولیس اطلاع کی تاخیر")}
             </span>
             <h4 className={`m-0 ${overdueCount > 0 ? "text-danger fw-bold" : "text-success"}`}>{overdueCount}</h4>
           </div>
@@ -581,7 +583,7 @@ export function MLCCases({
       {overdueCount > 0 && (
         <div className="alert alert-danger d-flex align-items-center justify-content-between p-2 mb-3 shadow-sm" role="alert">
           <div className="d-flex align-items-center gap-2">
-            <span style={{ fontSize: "1.4rem" }}>🚨</span>
+            <span style={{ fontSize: "1.4rem" }}><UiIcon name="siren" /></span>
             <div>
               <strong>{t("STATUTORY NOTICE:", "قانونی اطلاع:")}</strong>{" "}
               {t(
@@ -608,17 +610,19 @@ export function MLCCases({
       <div className="card shadow-sm mb-3">
         <div className="card-body p-2">
           <div className="row g-2 align-items-center">
-            <div className="col-12 col-md-4">
+            <label className="field">
+              <span>{t("Find a case", "کیس تلاش کریں")}</span>
               <input
-                type="text"
+                type="search"
                 className="form-control form-control-sm"
                 placeholder={t("Search MRN, Name, MLC #, FIR...", "ایم آر این، نام، ایم ایل سی یا ایف آئی آر تلاش کریں...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 data-help="mlc_cases.search"
               />
-            </div>
-            <div className="col-6 col-md-2">
+            </label>
+            <label className="field">
+              <span>{t("Status", "حالت")}</span>
               <select
                 className="form-select form-select-sm"
                 value={statusFilter}
@@ -629,8 +633,9 @@ export function MLCCases({
                 <option value="Open">{t("Open Only", "صرف کھلے")}</option>
                 <option value="Closed">{t("Closed Only", "صرف بند")}</option>
               </select>
-            </div>
-            <div className="col-6 col-md-3">
+            </label>
+            <label className="field">
+              <span>{t("Case type", "کیس کی قسم")}</span>
               <select
                 className="form-select form-select-sm"
                 value={caseTypeFilter}
@@ -644,7 +649,7 @@ export function MLCCases({
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
             <div className="col-12 col-md-3 d-flex align-items-center gap-2">
               <div className="form-check form-switch m-0">
                 <input
@@ -668,7 +673,7 @@ export function MLCCases({
       <div className="card shadow-sm border-0">
         <div className="card-header bg-light d-flex justify-content-between align-items-center py-2">
           <strong className="text-secondary">
-            📋 {t("Medico-Legal Case Records", "میڈیکو لیگل کیسز کا ریکارڈ")} ({displayCases.length})
+            <UiIcon name="clipboard" /> {t("Medico-Legal Case Records", "میڈیکو لیگل کیسز کا ریکارڈ")} ({displayCases.length})
           </strong>
           {canManage && (
             <span className="small text-muted">
@@ -677,7 +682,7 @@ export function MLCCases({
           )}
         </div>
 
-        <div className="table-responsive">
+        <div className="table-wrap ward-data-table" role="region" aria-label={t("Medico-legal cases", "میڈیکو لیگل کیسز")} tabIndex={0}>
           <table className="table table-hover align-middle mb-0">
             <thead className="table-light text-nowrap">
               <tr>
@@ -733,7 +738,7 @@ export function MLCCases({
                         {c.death_number && (
                           <div className="mt-1">
                             <span className="badge bg-danger" title={t("Deceased", "وفات شدہ")}>
-                              ✝ {c.death_number}
+                              <UiIcon name="cross" /> {c.death_number}
                             </span>
                           </div>
                         )}
@@ -756,12 +761,12 @@ export function MLCCases({
                       <td>
                         {isOverdue ? (
                           <span className="badge bg-danger text-white">
-                            ⚠️ {t("Intimation Overdue", "اطلاع میں تاخیر")}
+                            <UiIcon name="alert" /> {t("Intimation Overdue", "اطلاع میں تاخیر")}
                           </span>
                         ) : c.police_informed_at ? (
                           <div>
                             <span className="badge bg-success">
-                              ✓ {t("Informed", "مطلع شدہ")}
+                              <UiIcon name="check" /> {t("Informed", "مطلع شدہ")}
                             </span>
                             <div className="small text-truncate" style={{ maxWidth: "160px" }}>
                               {c.police_station_name}
@@ -774,7 +779,7 @@ export function MLCCases({
                           </div>
                         ) : (
                           <span className="badge bg-warning text-dark">
-                            ○ {t("Not Informed", "غیر مطلع")}
+                            <UiIcon name="circle" /> {t("Not Informed", "غیر مطلع")}
                           </span>
                         )}
                       </td>
@@ -799,7 +804,7 @@ export function MLCCases({
                           onClick={() => handleSelectCase(c.mlc_id)}
                           data-help="mlc_cases.btn_view_detail"
                         >
-                          👁️ {t("View / Manage", "تفصیل و کارروائی")}
+                          <UiIcon name="eye" /> {t("View / Manage", "تفصیل و کارروائی")}
                         </button>
                       </td>
                     </tr>
@@ -812,24 +817,20 @@ export function MLCCases({
 
       {/* CASE DETAIL MODAL / DRAWER */}
       {showDetailModal && selectedCase && (
-        <div
-          className="modal show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1050 }}
-        >
+        <DialogFrame className="native-dialog" titleId="MLCCases-dialog-title-1" onClose={() => {if(!scanPending&&!write.blocked)setShowDetailModal(false);}}>
           <div className="modal-dialog modal-xl modal-dialog-scrollable">
             <div className="modal-content">
               {/* Header */}
               <div className="modal-header bg-primary text-white py-2">
                 <div className="d-flex align-items-center gap-2">
-                  <h5 className="modal-title m-0">
-                    ⚖️ {selectedCase.mlc_number} — {selectedCase.patient_name}
+                  <h5 id="MLCCases-dialog-title-1" className="modal-title m-0">
+                    <UiIcon name="clipboard" /> {selectedCase.mlc_number} — {selectedCase.patient_name}
                   </h5>
                   <span className={`badge ${selectedCase.status === "Open" ? "bg-success" : "bg-secondary"}`}>
                     {selectedCase.status === "Open" ? t("Open Case", "کھلا کیس") : t("Closed", "بند شدہ")}
                   </span>
                   {selectedCase.police_intimation_overdue && selectedCase.status === "Open" && (
-                    <span className="badge bg-danger">⚠️ {t("Police Intimation Overdue", "پولیس اطلاع کی تاخیر")}</span>
+                    <span className="badge bg-danger"><UiIcon name="alert" /> {t("Police Intimation Overdue", "پولیس اطلاع کی تاخیر")}</span>
                   )}
                 </div>
                 <button
@@ -897,7 +898,7 @@ export function MLCCases({
                 {/* Section 1: Alleged History & Findings (rule:5bc7258288) */}
                 <div className="card mb-3">
                   <div className="card-header bg-white d-flex justify-content-between align-items-center py-2">
-                    <strong>📝 {t("Alleged History & Examination Findings", "بیان کردہ واقعہ و معائنہ")}</strong>
+                    <strong><UiIcon name="edit" /> {t("Alleged History & Examination Findings", "بیان کردہ واقعہ و معائنہ")}</strong>
                     {selectedCase.status === "Open" && canManage && !isEditingFindings && (
                       <button
                         type="button"
@@ -905,7 +906,7 @@ export function MLCCases({
                         onClick={() => setIsEditingFindings(true)}
                         data-help="mlc_cases.btn_edit_findings"
                       >
-                        ✏️ {t("Edit / Add Findings", "تبدیل کریں / معائنہ شامل کریں")}
+                        <UiIcon name="edit" /> {t("Edit / Add Findings", "تبدیل کریں / معائنہ شامل کریں")}
                       </button>
                     )}
                   </div>
@@ -997,7 +998,7 @@ export function MLCCases({
                             disabled={write.busy}
                             data-help="mlc_cases.btn_save_findings"
                           >
-                            💾 {t("Save Findings", "محفوظ کریں")}
+                            <UiIcon name="save" /> {t("Save Findings", "محفوظ کریں")}
                           </button>
                         </div>
                       </form>
@@ -1009,11 +1010,11 @@ export function MLCCases({
                 <div className="card mb-3">
                   <div className="card-header bg-white d-flex justify-content-between align-items-center py-2">
                     <strong className="d-flex align-items-center gap-2">
-                      🚔 {t("Statutory Police Intimation", "تھانے کی قانونی اطلاع")}
+                      <UiIcon name="shield" /> {t("Statutory Police Intimation", "تھانے کی قانونی اطلاع")}
                       {selectedCase.police_informed_at ? (
-                        <span className="badge bg-success">✓ {t("Informed", "مطلع شدہ")}</span>
+                        <span className="badge bg-success"><UiIcon name="check" /> {t("Informed", "مطلع شدہ")}</span>
                       ) : (
-                        <span className="badge bg-danger">⚠️ {t("Pending Police Intimation", "اطلاع زیر التواء")}</span>
+                        <span className="badge bg-danger"><UiIcon name="alert" /> {t("Pending Police Intimation", "اطلاع زیر التواء")}</span>
                       )}
                     </strong>
                     <div className="d-flex gap-2">
@@ -1024,7 +1025,7 @@ export function MLCCases({
                         disabled={printLoading}
                         data-help="mlc_cases.btn_print_payload"
                       >
-                        🖨️ {t("Print Intimation (A4)", "اطلاع نامہ پرنٹ کریں")}
+                        <UiIcon name="printer" /> {t("Print Intimation (A4)", "اطلاع نامہ پرنٹ کریں")}
                       </button>
                       {selectedCase.status === "Open" && !selectedCase.police_informed_at && canManage && (
                         <button
@@ -1033,7 +1034,7 @@ export function MLCCases({
                           onClick={() => setShowIntimationModal(true)}
                           data-help="mlc_cases.btn_inform_police"
                         >
-                          📢 {t("Inform Police Station", "تھانے کو مطلع کریں")}
+                          <UiIcon name="megaphone" /> {t("Inform Police Station", "تھانے کو مطلع کریں")}
                         </button>
                       )}
                     </div>
@@ -1062,13 +1063,13 @@ export function MLCCases({
                         </div>
                         <div className="col-12">
                           <small className="text-success">
-                            ✓ {t("Intimation recorded permanently and filed per medico-legal statutory code.", "قانونی ضابطے کے تحت تھانے کی اطلاع مستقل درج کی جا چکی ہے۔")}
+                            <UiIcon name="check" /> {t("Intimation recorded permanently and filed per medico-legal statutory code.", "قانونی ضابطے کے تحت تھانے کی اطلاع مستقل درج کی جا چکی ہے۔")}
                           </small>
                         </div>
                       </div>
                     ) : (
                       <div className="alert alert-warning m-0 p-2 small">
-                        <strong>⚠️ {t("Police not informed yet:", "تھانے کو ابھی اطلاع نہیں دی گئی:")}</strong>{" "}
+                        <strong><UiIcon name="alert" /> {t("Police not informed yet:", "تھانے کو ابھی اطلاع نہیں دی گئی:")}</strong>{" "}
                         {t(
                           "Hospital duty officer must notify the jurisdictional police station at once. Cases cannot be closed until police intimation is recorded.",
                           "ہسپتال عملہ فوری طور پر متعلقہ تھانے کو مطلع کرے، بصورت دیگر کیس بند نہیں کیا جا سکتا۔",
@@ -1081,7 +1082,7 @@ export function MLCCases({
                 {/* Section 3: Chain-of-Custody Evidence Handed Over (rule:2b6e9d023c) */}
                 <div className="card mb-3">
                   <div className="card-header bg-white d-flex justify-content-between align-items-center py-2">
-                    <strong>📦 {t("Evidence Handed to Police (Chain of Custody)", "شواہد کی پولیس کو حوالگی")}</strong>
+                    <strong><UiIcon name="package" /> {t("Evidence Handed to Police (Chain of Custody)", "شواہد کی پولیس کو حوالگی")}</strong>
                     {selectedCase.status === "Open" && canManage && (
                       <button
                         type="button"
@@ -1089,7 +1090,7 @@ export function MLCCases({
                         onClick={() => setShowEvidenceModal(true)}
                         data-help="mlc_cases.btn_add_evidence"
                       >
-                        ➕ {t("Hand Over Evidence Item", "شواہد کا اندراج کریں")}
+                        <UiIcon name="add" /> {t("Hand Over Evidence Item", "شواہد کا اندراج کریں")}
                       </button>
                     )}
                   </div>
@@ -1140,7 +1141,7 @@ export function MLCCases({
                 {/* Section 4: Medico-Legal Report (MLR) Settlement (rule:044cdb5a52) */}
                 <div className="card mb-3">
                   <div className="card-header bg-white d-flex justify-content-between align-items-center py-2">
-                    <strong>📑 {t("Medico-Legal Report (MLR) Settlement", "میڈیکو لیگل رپورٹ (ایم ایل آر) تصفیہ")}</strong>
+                    <strong><UiIcon name="document" /> {t("Medico-Legal Report (MLR) Settlement", "میڈیکو لیگل رپورٹ (ایم ایل آر) تصفیہ")}</strong>
                     <span className="badge bg-secondary">
                       {t("Current Status:", "موجودہ حالت:")} {selectedCase.mlr_status}
                     </span>
@@ -1241,7 +1242,7 @@ export function MLCCases({
                                 disabled={write.blocked||scanPending}
                               data-help="mlc_cases.btn_update_mlr"
                             >
-                              💾 {t("Save MLR Settlement", "ایم ایل آر تصفیہ محفوظ کریں")}
+                              <UiIcon name="save" /> {t("Save MLR Settlement", "ایم ایل آر تصفیہ محفوظ کریں")}
                             </button>
                           </div>
                         </div>
@@ -1275,7 +1276,7 @@ export function MLCCases({
                 {/* Section 5: Case Closure (rule:044cdb5a52) */}
                 <div className="card">
                   <div className="card-header bg-white d-flex justify-content-between align-items-center py-2">
-                    <strong>🔒 {t("Case Finalization & Closure", "کیس کی بندش")}</strong>
+                    <strong><UiIcon name="lock" /> {t("Case Finalization & Closure", "کیس کی بندش")}</strong>
                     <span className={`badge ${selectedCase.status === "Closed" ? "bg-secondary" : "bg-success"}`}>
                       {selectedCase.status}
                     </span>
@@ -1284,7 +1285,7 @@ export function MLCCases({
                     {selectedCase.status === "Closed" ? (
                       <div className="small">
                         <div className="text-success fw-bold mb-1">
-                          ✓ {t("Case Closed on:", "کیس بند ہوا تاریخ:")}{" "}
+                          <UiIcon name="check" /> {t("Case Closed on:", "کیس بند ہوا تاریخ:")}{" "}
                           {selectedCase.closed_at ? formatHospitalTime(selectedCase.closed_at, timeZone) : "—"} by {selectedCase.closed_by_name}
                         </div>
                         <div className="text-muted">
@@ -1295,7 +1296,7 @@ export function MLCCases({
                       <>
                         {(!selectedCase.police_informed_at || selectedCase.mlr_status === "Pending") ? (
                           <div className="alert alert-warning p-2 small mb-2">
-                            <strong>⚠️ {t("Cannot Close Case Yet:", "ابھی کیس بند نہیں کیا جا سکتا:")}</strong>
+                            <strong><UiIcon name="alert" /> {t("Cannot Close Case Yet:", "ابھی کیس بند نہیں کیا جا سکتا:")}</strong>
                             <ul className="m-0 ps-3">
                               {!selectedCase.police_informed_at && (
                                 <li>{t("Statutory police intimation must be recorded first.", "تھانے کی اطلاع درج ہونا لازمی ہے۔")}</li>
@@ -1320,12 +1321,12 @@ export function MLCCases({
                             disabled={!canManage || !selectedCase.police_informed_at || selectedCase.mlr_status === "Pending"}
                             data-help="mlc_cases.btn_close_case"
                           >
-                            🔒 {t("Close Medico-Legal Case", "میڈیکو لیگل کیس بند کریں")}
+                            <UiIcon name="lock" /> {t("Close Medico-Legal Case", "میڈیکو لیگل کیس بند کریں")}
                           </button>
                         ) : (
                           <div className="p-3 border rounded border-danger bg-danger bg-opacity-10">
                             <h6 className="text-danger fw-bold">
-                              ⚠️ {t("Confirm Medico-Legal Case Closure", "کیس بند کرنے کی تصدیق")}
+                              <UiIcon name="alert" /> {t("Confirm Medico-Legal Case Closure", "کیس بند کرنے کی تصدیق")}
                             </h6>
                             <p className="small text-muted mb-2">
                               {t(
@@ -1363,7 +1364,7 @@ export function MLCCases({
                                 disabled={write.busy || closeNote.trim().length < 3}
                                 data-help="mlc_cases.btn_confirm_close"
                               >
-                                🔒 {t("Confirm & Close Case", "تصدیق اور کیس بند کریں")}
+                                <UiIcon name="lock" /> {t("Confirm & Close Case", "تصدیق اور کیس بند کریں")}
                               </button>
                             </div>
                           </div>
@@ -1387,23 +1388,19 @@ export function MLCCases({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* OPEN MLC MODAL DIALOG (rule:4d698e4d1b) */}
       {showOpenModal && (
-        <div
-          className="modal show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1060 }}
-        >
+        <DialogFrame className="native-dialog" titleId="MLCCases-dialog-title-2" onClose={() => setShowOpenModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog modal-lg modal-dialog-scrollable">
             <div className="modal-content">
               <div className="modal-header bg-danger text-white py-2">
-                <h5 className="modal-title m-0">
-                  ➕ {t("Open Medico-Legal Case (POST /mlc/cases)", "نیا میڈیکو لیگل کیس درج کریں")}
+                <h5 id="MLCCases-dialog-title-2" className="modal-title m-0">
+                  <UiIcon name="add" /> {t("Open Medico-Legal Case (POST /mlc/cases)", "نیا میڈیکو لیگل کیس درج کریں")}
                 </h5>
-                <button
+                <button disabled={write.busy}
                   type="button"
                   className="btn-close btn-close-white"
                   onClick={() => setShowOpenModal(false)}
@@ -1418,7 +1415,7 @@ export function MLCCases({
 
                   {/* Context notice */}
                   <div className="alert alert-info p-2 small mb-3">
-                    ℹ️ {t(
+                    <UiIcon name="info" /> {t(
                       "Open MLC whenever emergency complaint matches a statutory case type. For unknown/unconscious casualties, register a temporary trauma profile first (POST /patients/trauma).",
                       "ایمرجنسی میں قانونی نوعیت کے مریضوں کا اندراج کریں۔ نا معلوم افراد کے لیے پہلے ٹراما پروفائل بنائیں!",
                     )}
@@ -1571,7 +1568,7 @@ export function MLCCases({
                   {openBroughtBy === "Police" && (
                     <div className="p-2 border rounded border-warning bg-warning bg-opacity-10 mb-2">
                       <div className="fw-bold text-dark small mb-1">
-                        🚔 {t("Police Escort Details (Required):", "پولیس تفصیلات (لازمی):")}
+                        <UiIcon name="shield" /> {t("Police Escort Details (Required):", "پولیس تفصیلات (لازمی):")}
                       </div>
                       <div className="row g-2">
                         <div className="col-12 col-md-4">
@@ -1636,29 +1633,25 @@ export function MLCCases({
                     disabled={write.busy}
                     data-help="mlc_cases.btn_submit_open"
                   >
-                    ➕ {t("Open Case", "کیس رجسٹر کریں")}
+                    <UiIcon name="add" /> {t("Open Case", "کیس رجسٹر کریں")}
                   </button>
                 </div>
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* POLICE INTIMATION MODAL (rule:280a8e8493) */}
       {showIntimationModal && selectedCase && (
-        <div
-          className="modal show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1070 }}
-        >
+        <DialogFrame className="native-dialog" titleId="MLCCases-dialog-title-3" onClose={() => setShowIntimationModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog">
             <div className="modal-content">
               <div className="modal-header bg-danger text-white py-2">
-                <h5 className="modal-title m-0">
-                  🚔 {t("Record Police Intimation", "تھانے کی اطلاع درج کریں")}
+                <h5 id="MLCCases-dialog-title-3" className="modal-title m-0">
+                  <UiIcon name="shield" /> {t("Record Police Intimation", "تھانے کی اطلاع درج کریں")}
                 </h5>
-                <button
+                <button disabled={write.busy}
                   type="button"
                   className="btn-close btn-close-white"
                   onClick={() => setShowIntimationModal(false)}
@@ -1763,29 +1756,25 @@ export function MLCCases({
                     disabled={write.busy}
                     data-help="mlc_cases.btn_submit_intimation"
                   >
-                    📢 {t("Save Intimation", "اطلاع درج کریں")}
+                    <UiIcon name="megaphone" /> {t("Save Intimation", "اطلاع درج کریں")}
                   </button>
                 </div>
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* HAND OVER EVIDENCE MODAL (rule:2b6e9d023c) */}
       {showEvidenceModal && selectedCase && (
-        <div
-          className="modal show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: "rgba(0,0,0,0.6)", zIndex: 1070 }}
-        >
+        <DialogFrame className="native-dialog" titleId="MLCCases-dialog-title-4" onClose={() => setShowEvidenceModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog">
             <div className="modal-content">
               <div className="modal-header bg-primary text-white py-2">
-                <h5 className="modal-title m-0">
-                  📦 {t("Record Handed Evidence (POST /evidence)", "شواہد کی حوالگی درج کریں")}
+                <h5 id="MLCCases-dialog-title-4" className="modal-title m-0">
+                  <UiIcon name="package" /> {t("Record Handed Evidence (POST /evidence)", "شواہد کی حوالگی درج کریں")}
                 </h5>
-                <button
+                <button disabled={write.busy}
                   type="button"
                   className="btn-close btn-close-white"
                   onClick={() => setShowEvidenceModal(false)}
@@ -1879,27 +1868,23 @@ export function MLCCases({
                     disabled={write.busy}
                     data-help="mlc_cases.btn_submit_evidence"
                   >
-                    💾 {t("Save Evidence", "شواہد محفوظ کریں")}
+                    <UiIcon name="save" /> {t("Save Evidence", "شواہد محفوظ کریں")}
                   </button>
                 </div>
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* PRINT POLICE INTIMATION PREVIEW (rule:2b6e9d023c) */}
       {showPrintModal && printPayload && (
-        <div
-          className="modal show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: "rgba(0,0,0,0.7)", zIndex: 1080 }}
-        >
+        <DialogFrame className="native-dialog" titleId="MLCCases-dialog-title-5" onClose={() => setShowPrintModal(false)}>
           <div className="modal-dialog modal-lg">
             <div className="modal-content">
               <div className="modal-header bg-dark text-white py-2">
-                <h5 className="modal-title m-0">
-                  🖨️ {t("Police Intimation A4 Printout", "تھانے کی اطلاع کا پرنٹ آؤٹ")}
+                <h5 id="MLCCases-dialog-title-5" className="modal-title m-0">
+                  <UiIcon name="printer" /> {t("Police Intimation A4 Printout", "تھانے کی اطلاع کا پرنٹ آؤٹ")}
                 </h5>
                 <button
                   type="button"
@@ -2018,12 +2003,12 @@ export function MLCCases({
                   onClick={() => window.print()}
                   data-help="mlc_cases.btn_print_action"
                 >
-                  🖨️ {t("Print / Save PDF", "پرنٹ / محفوظ کریں")}
+                  <UiIcon name="printer" /> {t("Print / Save PDF", "پرنٹ / محفوظ کریں")}
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

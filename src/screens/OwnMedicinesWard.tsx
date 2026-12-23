@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState } from "react";
 import { api } from "../bridge";
 import {
@@ -290,7 +291,7 @@ function OwnMedicinesContent({
         </div>
       )}
 
-      <div className="section-toolbar d-flex gap-2 mb-3">
+      <div className="toolbar">
         <button
           type="button"
           className="btn btn-secondary"
@@ -337,111 +338,113 @@ function OwnMedicinesContent({
             )}
           </Empty>
         ) : (
-          <table className="table own-medicines-table">
-            <thead>
-              <tr>
-                <th>{t("Medicine name", "دوا کا نام")}</th>
-                <th>{t("Strength / Form", "طاقت / شکل")}</th>
-                <th>{t("Quantity", "مقدار")}</th>
-                <th>{t("Batch / Expiry", "بیچ / تاریخ تنسیخ")}</th>
-                <th>{t("Storage", "جگہ")}</th>
-                <th>{t("Status", "حالت")}</th>
-                <th>{t("Pharmacist Match", "فارماسسٹ ملاپ")}</th>
-                <th>{t("Actions", "اقدامات")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((m) => {
-                const held = isHeldMedicine(m);
-                return (
-                  <tr key={m.own_medicine_id} className={m.is_expired ? "row-expired" : ""}>
-                    <td>
-                      <strong>{m.medicine_name}</strong>
-                      <div className="text-muted small">
-                        {t("Brought by:", "لانے والا:")} {m.brought_by}
-                      </div>
-                    </td>
-                    <td>
-                      {[m.strength, m.form].filter(Boolean).join(" · ") || "—"}
-                    </td>
-                    <td>{m.quantity}</td>
-                    <td>
-                      <div>{m.batch_no ? `Batch: ${m.batch_no}` : "—"}</div>
-                      <div className={m.is_expired ? "text-danger font-bold" : "text-muted"}>
-                        {m.expiry_date || "—"}
-                        {m.is_expired && (
-                          <span className="badge badge-danger ms-1">
-                            {t("EXPIRED", "ختم شدہ")}
+          <div className="table-wrap ward-data-table" role="region" aria-label={t("Patient medicines", "مریض کی ادویات")} tabIndex={0}>
+            <table className="table own-medicines-table">
+              <thead>
+                <tr>
+                  <th>{t("Medicine name", "دوا کا نام")}</th>
+                  <th>{t("Strength / Form", "طاقت / شکل")}</th>
+                  <th>{t("Quantity", "مقدار")}</th>
+                  <th>{t("Batch / Expiry", "بیچ / تاریخ تنسیخ")}</th>
+                  <th>{t("Storage", "جگہ")}</th>
+                  <th>{t("Status", "حالت")}</th>
+                  <th>{t("Pharmacist Match", "فارماسسٹ ملاپ")}</th>
+                  <th>{t("Actions", "اقدامات")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map((m) => {
+                  const held = isHeldMedicine(m);
+                  return (
+                    <tr key={m.own_medicine_id} className={m.is_expired ? "row-expired" : ""}>
+                      <td>
+                        <strong>{m.medicine_name}</strong>
+                        <div className="text-muted small">
+                          {t("Brought by:", "لانے والا:")} {m.brought_by}
+                        </div>
+                      </td>
+                      <td>
+                        {[m.strength, m.form].filter(Boolean).join(" · ") || "—"}
+                      </td>
+                      <td>{m.quantity}</td>
+                      <td>
+                        <div>{m.batch_no ? `Batch: ${m.batch_no}` : "—"}</div>
+                        <div className={m.is_expired ? "text-danger font-bold" : "text-muted"}>
+                          {m.expiry_date || "—"}
+                          {m.is_expired && (
+                            <span className="badge badge-danger ms-1">
+                              {t("EXPIRED", "ختم شدہ")}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td>
+                        <span className="badge badge-info">{m.stored_at}</span>
+                      </td>
+                      <td>
+                        <span
+                          className={`badge ${
+                            m.status === "Received"
+                              ? "badge-warning"
+                              : m.status === "Retained"
+                              ? "badge-primary"
+                              : m.status === "Returned"
+                              ? "badge-success"
+                              : "badge-secondary"
+                          }`}
+                        >
+                          {m.status === "Received"
+                            ? t("Received (Unidentified)", "موصول (شناخت باقی)")
+                            : m.status === "Retained"
+                            ? t("Retained", "زیر تحویل")
+                            : m.status === "Returned"
+                            ? t("Returned", "واپس شدہ")
+                            : t("Destroyed", "تلف شدہ")}
+                        </span>
+                        {m.status === "Returned" && m.handed_to && (
+                          <div className="text-muted small">
+                            {t("To:", "برائے:")} {m.handed_to}
+                          </div>
+                        )}
+                        {m.status === "Destroyed" && m.destroy_witness && (
+                          <div className="text-muted small">
+                            {t("Witness:", "گواہ:")} {m.destroy_witness}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        {m.drug_name ? (
+                          <div>
+                            <strong>{m.drug_name}</strong>
+                            <div className="text-muted small">
+                              {m.identification}
+                              {m.identification_note && ` (${m.identification_note})`}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-muted">
+                            {t("Awaiting pharmacy review", "فارمیسی جائزے کا انتظار")}
                           </span>
                         )}
-                      </div>
-                    </td>
-                    <td>
-                      <span className="badge badge-info">{m.stored_at}</span>
-                    </td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          m.status === "Received"
-                            ? "badge-warning"
-                            : m.status === "Retained"
-                            ? "badge-primary"
-                            : m.status === "Returned"
-                            ? "badge-success"
-                            : "badge-secondary"
-                        }`}
-                      >
-                        {m.status === "Received"
-                          ? t("Received (Unidentified)", "موصول (شناخت باقی)")
-                          : m.status === "Retained"
-                          ? t("Retained", "زیر تحویل")
-                          : m.status === "Returned"
-                          ? t("Returned", "واپس شدہ")
-                          : t("Destroyed", "تلف شدہ")}
-                      </span>
-                      {m.status === "Returned" && m.handed_to && (
-                        <div className="text-muted small">
-                          {t("To:", "برائے:")} {m.handed_to}
-                        </div>
-                      )}
-                      {m.status === "Destroyed" && m.destroy_witness && (
-                        <div className="text-muted small">
-                          {t("Witness:", "گواہ:")} {m.destroy_witness}
-                        </div>
-                      )}
-                    </td>
-                    <td>
-                      {m.drug_name ? (
-                        <div>
-                          <strong>{m.drug_name}</strong>
-                          <div className="text-muted small">
-                            {m.identification}
-                            {m.identification_note && ` (${m.identification_note})`}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-muted">
-                          {t("Awaiting pharmacy review", "فارمیسی جائزے کا انتظار")}
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      {access.destroy && held && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-danger"
-                          data-help="ownmeds.destroy"
-                          onClick={() => openDestroyDialog(m)}
-                        >
-                          {t("Destroy", "تلف کریں")}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+                      <td>
+                        {access.destroy && held && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-danger"
+                            data-help="ownmeds.destroy"
+                            onClick={() => openDestroyDialog(m)}
+                          >
+                            {t("Destroy", "تلف کریں")}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -491,106 +494,108 @@ function OwnMedicinesContent({
           </div>
 
           <div className="lines-builder">
-            <table className="table table-sm">
-              <thead>
-                <tr>
-                  <th style={{ width: "30%" }}>{t("Medicine name (as pack reads)", "دوا کا نام")}</th>
-                  <th>{t("Strength", "طاقت")}</th>
-                  <th>{t("Form", "شکل")}</th>
-                  <th>{t("Quantity left", "باقی مقدار")}</th>
-                  <th>{t("Batch #", "بیچ")}</th>
-                  <th>{t("Expiry date", "تاریخ تنسیخ")}</th>
-                  <th style={{ width: "50px" }}></th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((line, idx) => (
-                  <tr key={line.key}>
-                    <td>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        data-help="ownmeds.name"
-                        value={line.medicine_name}
-                        onChange={(e) => handleLineChange(idx, "medicine_name", e.target.value)}
-                        placeholder={t("Brand or generic name", "نام")}
-                        maxLength={200}
-                        required
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        data-help="ownmeds.name"
-                        value={line.strength}
-                        onChange={(e) => handleLineChange(idx, "strength", e.target.value)}
-                        placeholder="e.g. 500mg"
-                        maxLength={100}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        data-help="ownmeds.name"
-                        value={line.form}
-                        onChange={(e) => handleLineChange(idx, "form", e.target.value)}
-                        placeholder="e.g. Tablet"
-                        maxLength={100}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        data-help="ownmeds.quantity"
-                        value={line.quantity}
-                        onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
-                        placeholder="e.g. 10 tabs"
-                        maxLength={50}
-                        required
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        data-help="ownmeds.name"
-                        value={line.batch_no}
-                        onChange={(e) => handleLineChange(idx, "batch_no", e.target.value)}
-                        placeholder="e.g. B1234"
-                        maxLength={100}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="text"
-                        className="form-control form-control-sm"
-                        data-help="ownmeds.name"
-                        value={line.expiry_date}
-                        onChange={(e) => handleLineChange(idx, "expiry_date", e.target.value)}
-                        placeholder="YYYY-MM-DD"
-                        pattern="\d{4}-\d{2}-\d{2}"
-                      />
-                    </td>
-                    <td>
-                      {lines.length > 1 && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-danger"
-                          data-help="ownmeds.name"
-                          onClick={() => handleRemoveLine(idx)}
-                          title={t("Remove line", "سطر ختم کریں")}
-                        >
-                          ✕
-                        </button>
-                      )}
-                    </td>
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Medicine lines", "ادویات کی مدات")} tabIndex={0}>
+              <table className="table table-sm">
+                <thead>
+                  <tr>
+                    <th style={{ width: "30%" }}>{t("Medicine name (as pack reads)", "دوا کا نام")}</th>
+                    <th>{t("Strength", "طاقت")}</th>
+                    <th>{t("Form", "شکل")}</th>
+                    <th>{t("Quantity left", "باقی مقدار")}</th>
+                    <th>{t("Batch #", "بیچ")}</th>
+                    <th>{t("Expiry date", "تاریخ تنسیخ")}</th>
+                    <th style={{ width: "50px" }}></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {lines.map((line, idx) => (
+                    <tr key={line.key}>
+                      <td>
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          data-help="ownmeds.name"
+                          value={line.medicine_name}
+                          onChange={(e) => handleLineChange(idx, "medicine_name", e.target.value)}
+                          placeholder={t("Brand or generic name", "نام")}
+                          maxLength={200}
+                          required
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          data-help="ownmeds.name"
+                          value={line.strength}
+                          onChange={(e) => handleLineChange(idx, "strength", e.target.value)}
+                          placeholder="e.g. 500mg"
+                          maxLength={100}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          data-help="ownmeds.name"
+                          value={line.form}
+                          onChange={(e) => handleLineChange(idx, "form", e.target.value)}
+                          placeholder="e.g. Tablet"
+                          maxLength={100}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          data-help="ownmeds.quantity"
+                          value={line.quantity}
+                          onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
+                          placeholder="e.g. 10 tabs"
+                          maxLength={50}
+                          required
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          data-help="ownmeds.name"
+                          value={line.batch_no}
+                          onChange={(e) => handleLineChange(idx, "batch_no", e.target.value)}
+                          placeholder="e.g. B1234"
+                          maxLength={100}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="text"
+                          className="form-control form-control-sm"
+                          data-help="ownmeds.name"
+                          value={line.expiry_date}
+                          onChange={(e) => handleLineChange(idx, "expiry_date", e.target.value)}
+                          placeholder="YYYY-MM-DD"
+                          pattern="\d{4}-\d{2}-\d{2}"
+                        />
+                      </td>
+                      <td>
+                        {lines.length > 1 && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-danger"
+                            data-help="ownmeds.name"
+                            onClick={() => handleRemoveLine(idx)}
+                            title={t("Remove line", "سطر ختم کریں")}
+                          >
+                            <UiIcon name="close" />
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <div className="d-flex justify-content-between mt-2">
               <button
@@ -629,26 +634,28 @@ function OwnMedicinesContent({
             <p>
               <strong>{t("Storage:", "جگہ:")}</strong> {recordReview.stored_at}
             </p>
-            <table className="table table-sm">
-              <thead>
-                <tr>
-                  <th>{t("Medicine", "دوا")}</th>
-                  <th>{t("Strength / Form", "طاقت / شکل")}</th>
-                  <th>{t("Quantity", "مقدار")}</th>
-                  <th>{t("Expiry", "میعاد")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recordReview.medicines.map((m, i) => (
-                  <tr key={i}>
-                    <td>{m.medicine_name}</td>
-                    <td>{[m.strength, m.form].filter(Boolean).join(" · ") || "—"}</td>
-                    <td>{m.quantity}</td>
-                    <td>{m.expiry_date || "—"}</td>
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Medicine receipt review", "ادویات کی وصولی کا جائزہ")} tabIndex={0}>
+              <table className="table table-sm">
+                <thead>
+                  <tr>
+                    <th>{t("Medicine", "دوا")}</th>
+                    <th>{t("Strength / Form", "طاقت / شکل")}</th>
+                    <th>{t("Quantity", "مقدار")}</th>
+                    <th>{t("Expiry", "میعاد")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {recordReview.medicines.map((m, i) => (
+                    <tr key={i}>
+                      <td>{m.medicine_name}</td>
+                      <td>{[m.strength, m.form].filter(Boolean).join(" · ") || "—"}</td>
+                      <td>{m.quantity}</td>
+                      <td>{m.expiry_date || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
             <div className="alert alert-info small mt-3">
               {t(

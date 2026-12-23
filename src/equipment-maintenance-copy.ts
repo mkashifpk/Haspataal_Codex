@@ -10,12 +10,12 @@ export const equipmentCopy: Record<string, string> = {
   "Error:": "خرابی:",
   "Success:": "تصدیق:",
   "Inspector Notice:": "دستاویز کی اطلاع:",
-  "📅 Maintenance Schedule": "📅 دیکھ بھال کا شیڈول",
+  "Maintenance Schedule": "دیکھ بھال کا شیڈول",
   Overdue: "تاخیر شدہ",
-  "🏥 Equipment Inventory": "🏥 آلات کی فہرست",
-  "📝 Maintenance Log": "📝 دیکھ بھال کا رجسٹر",
-  "📊 MSDS FMS 122-125 KPIs": "📊 دیکھ بھال کے اعداد و شمار",
-  "⚙️ Asset Onboarding Wizard": "⚙️ نئے آلات کا اندراج",
+  "Equipment Inventory": "آلات کی فہرست",
+  "Maintenance Log": "دیکھ بھال کا رجسٹر",
+  "MSDS FMS 122-125 KPIs": "دیکھ بھال کے اعداد و شمار",
+  "Asset Onboarding Wizard": "نئے آلات کا اندراج",
   "Attention:": "توجہ:",
   "maintenance/calibration plan(s) are OVERDUE!":
     "دیکھ بھال یا کیلیبریشن کے منصوبے تاخیر کا شکار ہیں۔",
@@ -33,7 +33,7 @@ export const equipmentCopy: Record<string, string> = {
   "Contractors Only (ٹھیکیدار/بیرونی انجینئرز)": "صرف ٹھیکیدار",
   "In-House Hospital Staff (اندرونی عملہ)": "ہسپتال کا اندرونی عملہ",
   "Search Asset or Kind:": "آلہ یا کام کی قسم تلاش کریں:",
-  "🔄 Refresh": "🔄 تازہ کریں",
+  "Refresh": "تازہ کریں",
   "Asset Tag": "اثاثے کا ٹیگ",
   "Equipment Name": "آلے کا نام",
   Department: "شعبہ",
@@ -63,8 +63,7 @@ export const equipmentCopy: Record<string, string> = {
   "Asset #": "اثاثہ نمبر",
   "• Category:": "• زمرہ:",
   "• Location:": "• جگہ:",
-  "✏️ Edit Specs": "✏️ تفصیل میں ترمیم",
-  "➕ Record Visit": "➕ وزٹ درج کریں",
+  "Edit Specs": "تفصیل میں ترمیم",
   "Warning: Service Contract Expired!": "انتباہ: سروس کا معاہدہ ختم ہو گیا۔",
   "The maintenance contract for this medical device expired on":
     "اس آلے کی دیکھ بھال کے معاہدے کی آخری تاریخ",
@@ -76,7 +75,7 @@ export const equipmentCopy: Record<string, string> = {
   "Maintained By:": "دیکھ بھال کرنے والا:",
   "Active Maintenance & Calibration Plans":
     "دیکھ بھال اور کیلیبریشن کے فعال منصوبے",
-  "➕ Add Plan": "➕ منصوبہ شامل کریں",
+  "Add Plan": "منصوبہ شامل کریں",
   "No active maintenance plans. Add an OEM preventive or calibration plan.":
     "کوئی فعال منصوبہ نہیں۔ سازندے کی ہدایات سے احتیاطی دیکھ بھال یا کیلیبریشن کا منصوبہ شامل کریں۔",
   Kind: "قسم",
@@ -190,7 +189,7 @@ export const equipmentCopy: Record<string, string> = {
     "سرٹیفکیٹ / تنصیب کی رپورٹ کا حوالہ",
   "Commissioning Findings & Installation Tests *":
     "کمیشننگ اور تنصیب کے اصل نتائج *",
-  "Complete Onboarding & Commission Item ✔": "کمیشننگ کا وزٹ درج کریں ✔",
+  "Complete Onboarding & Commission Item": "کمیشننگ کا وزٹ درج کریں",
   "Record Maintenance / Calibration Visit (rule:f6412c4eca)":
     "دیکھ بھال یا کیلیبریشن کا وزٹ درج کریں",
   "Asset:": "اثاثہ:",
@@ -230,7 +229,6 @@ export const equipmentCopy: Record<string, string> = {
   "Save Plan": "منصوبہ محفوظ کریں",
   "Saving...": "محفوظ ہو رہا ہے…",
   "Save Equipment": "آلات کی تفصیل محفوظ کریں",
-  "Add Plan": "منصوبہ شامل کریں",
   "Edit Maintenance Plan": "منصوبے میں ترمیم",
   "Add Maintenance Plan": "نیا منصوبہ",
   "On Time": "بروقت",

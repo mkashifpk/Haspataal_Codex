@@ -18,7 +18,7 @@ import {
 
 test("getItConsoleCapabilityView correctly resolves facility capabilities", () => {
   // Full mode
-  const full = getItConsoleCapabilityView();
+  const full = getItConsoleCapabilityView({ views: { screens: [{ screen_id: "other_service", view: "hidden" }] } });
   assert.equal(full.mode, "full");
   assert.equal(full.canManageUsers, true);
   assert.equal(full.canManageHardware, true);
@@ -27,27 +27,27 @@ test("getItConsoleCapabilityView correctly resolves facility capabilities", () =
   assert.equal(full.canKillSwitch, true);
 
   // Hidden mode
-  const hidden = getItConsoleCapabilityView({ views: { screens: ["triage", "opd_registration"] } });
+  const hidden = getItConsoleCapabilityView({ views: { screens: [{ screen_id: "it_console", view: "hidden" }] } });
   assert.equal(hidden.mode, "hidden");
   assert.equal(hidden.canManageUsers, false);
   assert.match(hidden.noticeEn, /hidden/i);
 
   // Records only
-  const records = getItConsoleCapabilityView({ views: { screens: ["it_console"], records_only: true } });
+  const records = getItConsoleCapabilityView({ views: { screens: [{ screen_id: "it_console", view: "records" }] } });
   assert.equal(records.mode, "records");
   assert.equal(records.canManageUsers, false);
   assert.equal(records.canKillSwitch, false);
   assert.match(records.noticeEn, /read-only/i);
 
   // Open work only
-  const openWork = getItConsoleCapabilityView({ views: { screens: ["it_console"], open_work_only: true } });
+  const openWork = getItConsoleCapabilityView({ views: { screens: [{ screen_id: "it_console", view: "open_work" }] } });
   assert.equal(openWork.mode, "open_work");
   assert.equal(openWork.canManageUsers, true);
   assert.equal(openWork.canManageWards, false);
   assert.equal(openWork.canKillSwitch, true);
 
   // Setup only
-  const setup = getItConsoleCapabilityView({ views: { screens: ["it_console"], setup_only: true } });
+  const setup = getItConsoleCapabilityView({ views: { screens: [{ screen_id: "it_console", view: "setup" }] } });
   assert.equal(setup.mode, "setup");
   assert.equal(setup.canManageWards, true);
   assert.equal(setup.canKillSwitch, false);

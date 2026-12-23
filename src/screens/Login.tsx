@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { tr } from "../i18n";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, call } from "../bridge";
@@ -168,7 +169,7 @@ export function Login({
         </form>
         <p className="fine">
           {connected
-            ? tr("✓ Connected to the hospital server")
+            ? <><UiIcon name="check" /> {tr("Connected to the hospital server")}</>
             : tr("Server unreachable — check your cable or Wi-Fi.")}
         </p>
         <p className="fine">

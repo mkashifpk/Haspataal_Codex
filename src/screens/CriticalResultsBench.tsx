@@ -656,7 +656,7 @@ export function CriticalResultsBench({
         </section>
         <section className="card critical-current">
           <form
-            className="actions"
+            className="field-action-row"
             onSubmit={(e) => {
               e.preventDefault();
               open(Number(lookup));
@@ -725,14 +725,15 @@ export function CriticalResultsBench({
                 </p>
                 <p>
                   <bdi>
-                    {record.admission_number} · {record.ward_name} ·{" "}
-                    {record.bed_label}
+                    {[record.admission_number, record.ward_name, record.bed_label]
+                      .filter(Boolean)
+                      .join(" · ") || t("Outpatient / location not recorded", "آؤٹ پیشنٹ / مقام درج نہیں")}
                   </bdi>
                 </p>
                 <p>
                   {t("Released by", "جاری کرنے والا")}:{" "}
                   <bdi>
-                    {record.reported_by_name} · {time(record.reported_at)}
+                    {[record.reported_by_name, time(record.reported_at)].filter(Boolean).join(" · ")}
                   </bdi>
                 </p>
                 <p>
@@ -993,8 +994,9 @@ export function CriticalResultsBench({
             <bdi>{review.record.finding}</bdi>
           </p>
           <p>
-            {label(review.body.means)} · {label(review.body.recipient_role)} ·{" "}
-            <bdi>{review.body.recipient_name}</bdi>
+            {[label(review.body.means), label(review.body.recipient_role), review.body.recipient_name]
+              .filter(Boolean)
+              .join(" · ")}
           </p>
           <p>
             {t("Read back", "دہرا کر تصدیق")}:{" "}

@@ -10,7 +10,7 @@ import {
   Modal,
   useLoad,
 } from "../components";
-import { tr } from "../i18n";
+import { bilingual as t, tr } from "../i18n";
 import {
   canRetryWrite,
   definiteWriteRefusal,
@@ -317,14 +317,14 @@ export function ITConsole(props: ITConsoleProps) {
   if (capability.mode === "hidden") {
     return (
       <section className="notice">
-        <h3>{tr("IT administration console is hidden in current facility configuration.")}</h3>
+        <h3>{t(capability.noticeEn ?? "IT console unavailable.", capability.noticeUr ?? "آئی ٹی کنسول دستیاب نہیں۔")}</h3>
       </section>
     );
   }
 
   return (
     <div data-write-pending={busy || !!pending || !!secret}>
-      <h2>{tr("Super Admin (IT)")}</h2>
+      <h2>{t("Super Admin (IT)", "آئی ٹی انتظامی کنسول")}</h2>
       <p className="muted">
         {tr(
           "Changes affect hospital access and devices. Review the selected person or device before confirming.",
@@ -343,7 +343,7 @@ export function ITConsole(props: ITConsoleProps) {
           }}
         >
           <p>
-            <strong>{tr("Capability Notice / نوٹس")}:</strong> {tr(capability.noticeEn)}
+            <strong>{tr("Capability Notice / نوٹس")}:</strong> {t(capability.noticeEn, capability.noticeUr ?? capability.noticeEn)}
           </p>
         </section>
       )}
@@ -360,15 +360,15 @@ export function ITConsole(props: ITConsoleProps) {
           }}
         >
           {[
-            { id: "users_and_access", label: "Users & Provisioning" },
-            { id: "hardware", label: "Hardware & Terminals" },
-            { id: "wards", label: "Wards & Beds" },
-            { id: "departments", label: "Departments & Theaters" },
-            { id: "settings", label: "Settings & Changes" },
-            { id: "icd_releases", label: "ICD Classifications" },
-            { id: "server_health", label: "Server Telemetry" },
-            { id: "maintenance", label: "Maintenance Mode" },
-            { id: "kill_switch", label: "Emergency Controls" },
+            { id: "users_and_access", label: t("Users & Provisioning", "صارفین اور لاگ اِن فراہمی") },
+            { id: "hardware", label: t("Hardware & Terminals", "آلات اور ٹرمینلز") },
+            { id: "wards", label: t("Wards & Beds", "وارڈ اور بستر") },
+            { id: "departments", label: t("Departments & Theaters", "شعبے اور آپریشن تھیٹر") },
+            { id: "settings", label: t("Settings & Changes", "ترتیبات اور تبدیلیاں") },
+            { id: "icd_releases", label: t("ICD Classifications", "آئی سی ڈی کی درجہ بندی") },
+            { id: "server_health", label: t("Server Telemetry", "سرور کی کارکردگی") },
+            { id: "maintenance", label: t("Maintenance Mode", "دیکھ بھال کی حالت") },
+            { id: "kill_switch", label: t("Emergency Controls", "ہنگامی کنٹرول") },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -380,7 +380,7 @@ export function ITConsole(props: ITConsoleProps) {
                 setResult(undefined);
               }}
             >
-              {tr(tab.label)}
+              {tab.label}
             </button>
           ))}
         </nav>

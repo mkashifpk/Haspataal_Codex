@@ -1,3 +1,7 @@
+import { DialogFrame } from "../components";
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { formatApprovalPatient } from "../patient-identity";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   glAccounts,
@@ -591,9 +595,9 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
   // Capability View Gating
   if (capabilityView === "hidden") {
     return (
-      <div className="p-8 text-center text-gray-500">
-        <h2 className="text-xl font-bold">Accountant Cockpit Unavailable</h2>
-        <p className="mt-2 text-sm">This screen is hidden under the current facility service profile.</p>
+      <div className="card">
+        <h2>Accountant Cockpit Unavailable</h2>
+        <p>This screen is hidden under the current facility service profile.</p>
       </div>
     );
   }
@@ -605,117 +609,96 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
   const apPayableTotal = selectedPayable?.amount || 0;
   const isApDualRequired = isDualApprovalRequiredForApSettlement(apPayableTotal, largeCashThreshold);
 
-  return (
-    <div className="flex flex-col h-full bg-slate-50 text-slate-800 font-sans">
-      {/* Top App Bar */}
-      <header className="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between border-b border-slate-800 shadow-sm">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-lg shadow-inner">
-            AC
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <h1 className="text-xl font-bold tracking-tight">Accountant 3-pane Cockpit</h1>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-800">
-                اکاؤنٹنٹ کاک پٹ
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Shift reconciliation • Approval queue • Accounts payable • General ledger
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-3 mt-2 sm:mt-0">
-          <div className="flex items-center space-x-2 text-xs text-slate-300 bg-slate-800 px-3 py-1.5 rounded-md border border-slate-700">
-            <span
-              className={`w-2.5 h-2.5 rounded-full ${realtimeState === "Live" ? "bg-emerald-400 animate-pulse" : "bg-amber-400"}`}
-            />
-            <span>{realtimeState}</span>
-            <span className="text-slate-500">|</span>
-            <span className="font-mono text-slate-300">{currentUser.name}</span>
-          </div>
-
-          <button
-            type="button"
-            data-help="accountant_cockpit.refresh_btn"
-            onClick={refreshAll}
-            className="px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 active:bg-slate-900 text-slate-200 rounded-md border border-slate-700 flex items-center space-x-1 transition-colors"
-          >
-            <span>↻ Refresh</span>
-            <span className="text-slate-400 text-[10px]">(ریفریش)</span>
-          </button>
-        </div>
-      </header>
-
-      {/* Notifications / Error Banner */}
+  const activeDialog = showAddVendorModal || selectedShiftSummary || shiftForDrop || selectedPayable || returnForCredit || returnForRefusal || selectedReturnDetail;
+  const feedback = (
+    <>
       {globalError && (
-        <div className="bg-rose-50 border-b border-rose-200 px-6 py-3 flex items-start justify-between text-sm text-rose-800">
-          <div className="flex items-start space-x-2">
-            <span className="font-bold text-rose-600">⚠ Error {globalError.code ? `[${globalError.code}]` : ""}:</span>
+        <div className="error accountant-message" role="alert">
+          <div className="accountant-inline">
+            <span><UiIcon name="alert" /> Error {globalError.code ? `[${globalError.code}]` : ""}:</span>
             <div>
               <p>{globalError.message}</p>
-              {globalError.messageUr && <p className="text-xs text-rose-700 mt-0.5">{globalError.messageUr}</p>}
+              {globalError.messageUr && <p>{globalError.messageUr}</p>}
             </div>
           </div>
           <button
             type="button"
             data-help="accountant_cockpit.dismiss_error_btn"
             onClick={() => setGlobalError(null)}
-            className="text-xs text-rose-600 hover:text-rose-900 font-semibold ml-4"
           >
-            ✕ Dismiss
+            <UiIcon name="close" /> Dismiss
           </button>
         </div>
       )}
 
       {successBanner && (
-        <div className="bg-emerald-50 border-b border-emerald-200 px-6 py-2.5 flex items-center justify-between text-sm text-emerald-800">
-          <div className="flex items-center space-x-2">
-            <span className="font-bold text-emerald-600">✓ Success:</span>
+        <div className="notice accountant-message" role="status">
+          <div className="accountant-inline">
+            <span><UiIcon name="check" /> Success:</span>
             <span>{successBanner}</span>
           </div>
           <button
             type="button"
             data-help="accountant_cockpit.dismiss_success_btn"
             onClick={() => setSuccessBanner(null)}
-            className="text-xs text-emerald-600 hover:text-emerald-900 font-semibold ml-4"
           >
-            ✕ Dismiss
+            <UiIcon name="close" /> Dismiss
           </button>
         </div>
       )}
+    </>
+  );
+
+  return (
+    <div className="accountant-cockpit">
+      {/* Top App Bar */}
+      <header className="screen-heading">
+        <div>
+          <h1>{symbolLabel("Accountant 3-pane Cockpit", "اکاؤنٹنٹ کاک پٹ")}</h1>
+          <p className="accountant-muted">
+            {symbolLabel("Shift reconciliation • Approval queue • Accounts payable • General ledger",
+              "کیش شفٹ کی جانچ • منظوری کی قطار • واجب الادا رقوم • جنرل لیجر")}
+          </p>
+        </div>
+
+        <div className="accountant-inline">
+          <div className="accountant-inline">
+            <span className="badge" data-tone={realtimeState === "Live" ? "success" : "warning"}>{realtimeState}</span>
+            <bdi>{currentUser.name}</bdi>
+          </div>
+
+          <button
+            type="button"
+            data-help="accountant_cockpit.refresh_btn"
+            onClick={refreshAll}
+          >
+            {symbolLabel("Refresh", "ریفریش")}
+          </button>
+        </div>
+      </header>
+
+      {!activeDialog && feedback}
 
       {/* Navigation Tabs (3 Panes + Approvals) */}
-      <div className="bg-white border-b border-slate-200 px-6 pt-2 flex space-x-4">
+      <nav className="accountant-panes" aria-label={symbolLabel("Accounting views", "اکاؤنٹنگ کے حصے")}>
         <button
           type="button"
           data-help="accountant_cockpit.pane_gl_tab"
           onClick={() => setActivePane("gl")}
-          className={`pb-3 px-2 text-sm font-semibold border-b-2 transition-all flex items-center space-x-2 ${
-            activePane === "gl"
-              ? "border-indigo-600 text-indigo-700"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
+          aria-pressed={activePane === "gl"}
         >
-          <span>Pane 1: General Ledger & Vendors</span>
-          <span className="text-xs font-normal text-slate-400">(کھاتہ جات)</span>
+          <span>{symbolLabel("General Ledger & Vendors", "کھاتہ جات")}</span>
         </button>
 
         <button
           type="button"
           data-help="accountant_cockpit.pane_shifts_tab"
           onClick={() => setActivePane("shifts")}
-          className={`pb-3 px-2 text-sm font-semibold border-b-2 transition-all flex items-center space-x-2 ${
-            activePane === "shifts"
-              ? "border-indigo-600 text-indigo-700"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
+          aria-pressed={activePane === "shifts"}
         >
-          <span>Pane 2: Cash Shifts & Cash Drops</span>
-          <span className="text-xs font-normal text-slate-400">(کیش ڈراپ)</span>
+          <span>{symbolLabel("Cash Shifts & Cash Drops", "کیش شفٹ اور کیش ڈراپ")}</span>
           {shifts.filter((s) => s.status === "PendingCollection").length > 0 && (
-            <span className="bg-amber-100 text-amber-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-amber-300">
+            <span className="badge" data-tone="warning">
               {shifts.filter((s) => s.status === "PendingCollection").length}
             </span>
           )}
@@ -725,16 +708,11 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
           type="button"
           data-help="accountant_cockpit.pane_ap_tab"
           onClick={() => setActivePane("ap")}
-          className={`pb-3 px-2 text-sm font-semibold border-b-2 transition-all flex items-center space-x-2 ${
-            activePane === "ap"
-              ? "border-indigo-600 text-indigo-700"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
+          aria-pressed={activePane === "ap"}
         >
-          <span>Pane 3: Accounts Payable & Returns</span>
-          <span className="text-xs font-normal text-slate-400">(واجب الادا رقوم)</span>
+          <span>{symbolLabel("Accounts Payable & Returns", "واجب الادا رقوم اور واپسی")}</span>
           {payables.filter((p) => p.status === "Approved" || p.status === "PartiallySettled").length > 0 && (
-            <span className="bg-indigo-100 text-indigo-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-indigo-300">
+            <span className="badge" data-tone="info">
               {payables.filter((p) => p.status === "Approved" || p.status === "PartiallySettled").length}
             </span>
           )}
@@ -744,41 +722,35 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
           type="button"
           data-help="accountant_cockpit.pane_approvals_tab"
           onClick={() => setActivePane("approvals")}
-          className={`pb-3 px-2 text-sm font-semibold border-b-2 transition-all flex items-center space-x-2 ${
-            activePane === "approvals"
-              ? "border-indigo-600 text-indigo-700"
-              : "border-transparent text-slate-500 hover:text-slate-700"
-          }`}
+          aria-pressed={activePane === "approvals"}
         >
-          <span>Approvals Queue</span>
-          <span className="text-xs font-normal text-slate-400">(منظوری کیو)</span>
+          <span>{symbolLabel("Approvals Queue", "منظوری کی قطار")}</span>
           {approvals.filter((a) => a.status === "Pending").length > 0 && (
-            <span className="bg-rose-100 text-rose-800 text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-rose-300">
+            <span className="badge" data-tone="danger">
               {approvals.filter((a) => a.status === "Pending").length}
             </span>
           )}
         </button>
-      </div>
+      </nav>
 
-      {/* Main Workspace Area */}
-      <main className="flex-1 overflow-y-auto p-6">
+      <div className="accountant-pane">
         {/* ========================================================= */}
         {/* PANE 1: General Ledger & Chart of Accounts & Vendors      */}
         {/* ========================================================= */}
         {activePane === "gl" && (
-          <div className="space-y-6">
+          <div className="accountant-stack">
             {/* Top Toolbar */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">
+            <div className="card accountant-toolbar">
+              <div className="field-action-row accountant-ledger-filters">
+                <div className="field">
+                  <label htmlFor="accountant-gl-account-filter">
                     Chart of Accounts (کھاتہ منتخب کریں)
                   </label>
                   <select
+                    id="accountant-gl-account-filter"
                     data-help="accountant_cockpit.gl_account_filter"
                     value={selectedAccountFilter}
                     onChange={(e) => setSelectedAccountFilter(e.target.value)}
-                    className="text-xs border border-slate-300 rounded-md px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     <option value="">All Accounts (تمام اکاؤنٹس)</option>
                     {accounts.map((acc) => (
@@ -789,34 +761,34 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">Date From (شروع تاریخ)</label>
+                <div className="field">
+                  <label htmlFor="accountant-gl-date-from-input">Date From (شروع تاریخ)</label>
                   <input
                     type="date"
+                    id="accountant-gl-date-from-input"
                     data-help="accountant_cockpit.gl_date_from_input"
                     value={glDateFrom}
                     onChange={(e) => setGlDateFrom(e.target.value)}
-                    className="text-xs border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">Date To (اختتامی تاریخ)</label>
+                <div className="field">
+                  <label htmlFor="accountant-gl-date-to-input">Date To (اختتامی تاریخ)</label>
                   <input
                     type="date"
+                    id="accountant-gl-date-to-input"
                     data-help="accountant_cockpit.gl_date_to_input"
                     value={glDateTo}
                     onChange={(e) => setGlDateTo(e.target.value)}
-                    className="text-xs border border-slate-300 rounded-md px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
 
-                <div className="flex items-end space-x-2 pt-4">
+                <div className="accountant-inline">
                   <button
                     type="button"
                     data-help="accountant_cockpit.gl_filter_btn"
                     onClick={loadGLData}
-                    className="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-md shadow-sm transition-colors"
+                    className="primary"
                   >
                     Filter Entries (فلٹر کریں)
                   </button>
@@ -829,7 +801,6 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                       setGlDateTo("");
                       loadGLData();
                     }}
-                    className="px-2.5 py-1.5 text-xs text-slate-600 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
                   >
                     Reset (ری سیٹ)
                   </button>
@@ -841,75 +812,75 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                   type="button"
                   data-help="accountant_cockpit.add_vendor_btn"
                   onClick={() => setShowAddVendorModal(true)}
-                  className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm flex items-center space-x-1.5 transition-colors"
+                  className="primary"
                 >
                   <span>+ Add Vendor / Contractor</span>
-                  <span className="text-emerald-100 font-normal">(نیا سپلائر شامل کریں)</span>
+                  <span className="accountant-success">(نیا سپلائر شامل کریں)</span>
                 </button>
               </div>
             </div>
 
             {/* General Ledger Entries Table */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                <h3 className="font-bold text-sm text-slate-800">
+            <div className="card accountant-worklist">
+              <div className="accountant-card-heading">
+                <h3 id="accountant-ledger">
                   General Ledger Entries (جنرل لیجر اندراجات)
                 </h3>
-                <span className="text-xs text-slate-500 font-medium">
+                <span className="accountant-muted">
                   {ledgerEntries.length} records shown
                 </span>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700 border-collapse">
-                  <thead className="bg-slate-100/70 text-slate-600 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-200">
+              <div className="table-wrap accountant-table" role="region" aria-labelledby="accountant-ledger" tabIndex={0}>
+                <table className="table-hover">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2.5">ID / Txn</th>
-                      <th className="px-4 py-2.5">Event / Source</th>
-                      <th className="px-4 py-2.5">Account Code & Name</th>
-                      <th className="px-4 py-2.5 text-right">Debit (ڈیبٹ)</th>
-                      <th className="px-4 py-2.5 text-right">Credit (کریڈٹ)</th>
-                      <th className="px-4 py-2.5">Description</th>
-                      <th className="px-4 py-2.5">Timestamp</th>
+                      <th>ID / Txn</th>
+                      <th>Event / Source</th>
+                      <th>Account Code & Name</th>
+                      <th className="accountant-number">Debit (ڈیبٹ)</th>
+                      <th className="accountant-number">Credit (کریڈٹ)</th>
+                      <th>Description</th>
+                      <th>Timestamp</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {isLoadingLedger ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={7} className="accountant-empty">
                           Loading ledger records...
                         </td>
                       </tr>
                     ) : ledgerEntries.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={7} className="accountant-empty">
                           No ledger records match the selected filters.
                         </td>
                       </tr>
                     ) : (
                       ledgerEntries.map((row) => (
-                        <tr key={row.entry_id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="px-4 py-2 font-mono text-[11px] text-slate-600">
-                            #{row.entry_id} <span className="text-slate-400">({row.txn_id})</span>
+                        <tr key={row.entry_id}>
+                          <td>
+                            #{row.entry_id} <span className="accountant-muted">({row.txn_id})</span>
                           </td>
-                          <td className="px-4 py-2">
-                            <span className="font-medium text-slate-900">{row.event}</span>
-                            <span className="block text-[10px] text-slate-400">{row.source_type} #{row.source_id}</span>
+                          <td>
+                            <span>{row.event}</span>
+                            <span className="accountant-muted accountant-line">{row.source_type} #{row.source_id}</span>
                           </td>
-                          <td className="px-4 py-2">
-                            <span className="font-mono text-indigo-700 font-medium">{row.account_code}</span>
-                            <span className="block text-slate-600">{row.account_name}</span>
+                          <td>
+                            <span>{row.account_code}</span>
+                            <span className="accountant-line">{row.account_name}</span>
                           </td>
-                          <td className="px-4 py-2 text-right font-mono font-medium text-emerald-700">
+                          <td className="accountant-number">
                             {row.debit > 0 ? formatMoney(row.debit) : "—"}
                           </td>
-                          <td className="px-4 py-2 text-right font-mono font-medium text-blue-700">
+                          <td className="accountant-number">
                             {row.credit > 0 ? formatMoney(row.credit) : "—"}
                           </td>
-                          <td className="px-4 py-2 text-slate-600 max-w-xs truncate" title={row.description || ""}>
+                          <td className="accountant-description" title={row.description || ""}>
                             {row.description || "—"}
                           </td>
-                          <td className="px-4 py-2 text-slate-500 font-mono text-[10px]">
+                          <td>
                             {new Date(row.posted_at).toLocaleString()}
                           </td>
                         </tr>
@@ -926,96 +897,97 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
         {/* PANE 2: Cash Shifts & Cash Drops                          */}
         {/* ========================================================= */}
         {activePane === "shifts" && (
-          <div className="space-y-6">
+          <div className="accountant-stack">
             {/* Shifts Toolbar */}
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center space-x-3">
-                <label className="text-xs font-semibold text-slate-600">Filter Shift Status:</label>
+            <div className="card accountant-toolbar">
+              <div className="field">
+                <label htmlFor="accountant-shift-status-filter">Filter Shift Status:</label>
                 <select
+                  id="accountant-shift-status-filter"
                   data-help="accountant_cockpit.shift_status_filter"
                   value={shiftStatusFilter}
                   onChange={(e) => setShiftStatusFilter(e.target.value)}
-                  className="text-xs border border-slate-300 rounded-md px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="All">All Shifts (تمام شفٹس)</option>
                   <option value="PendingCollection">Pending Collection (ڈراپ کی منتظر)</option>
                   <option value="Open">Open (کھلی شفٹ)</option>
                   <option value="Verified">Verified (تصدیق شدہ)</option>
                 </select>
-                <span className="text-xs text-slate-500">
-                  Dual Control Threshold: <strong className="font-mono text-slate-700">{formatMoney(largeCashThreshold)}</strong>
+                <span className="accountant-muted">
+                  Dual Control Threshold: <strong>{formatMoney(largeCashThreshold)}</strong>
                 </span>
               </div>
             </div>
 
             {/* Shifts List Table */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                <h3 className="font-bold text-sm text-slate-800">
+            <div className="card accountant-worklist">
+              <div className="accountant-card-heading">
+                <h3 id="accountant-shifts">
                   Cash Counter Shifts (کیش کاؤنٹر شفٹس)
                 </h3>
-                <span className="text-xs text-slate-500 font-medium">{shifts.length} shifts found</span>
+                <span className="accountant-muted">{shifts.length} shifts found</span>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700 border-collapse">
-                  <thead className="bg-slate-100/70 text-slate-600 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-200">
+              <div className="table-wrap accountant-table" role="region" aria-labelledby="accountant-shifts" tabIndex={0}>
+                <table className="table-hover">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2.5">Shift ID</th>
-                      <th className="px-4 py-2.5">Node / Counter</th>
-                      <th className="px-4 py-2.5">Cashier</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-right">Opening Float</th>
-                      <th className="px-4 py-2.5 text-right">Expected Cash</th>
-                      <th className="px-4 py-2.5 text-right">Declared Cash</th>
-                      <th className="px-4 py-2.5 text-right">Variance</th>
-                      <th className="px-4 py-2.5 text-center">Actions</th>
+                      <th>Shift ID</th>
+                      <th>Node / Counter</th>
+                      <th>Cashier</th>
+                      <th>Status</th>
+                      <th className="accountant-number">Opening Float</th>
+                      <th className="accountant-number">Expected Cash</th>
+                      <th className="accountant-number">Declared Cash</th>
+                      <th className="accountant-number">Variance</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {isLoadingShifts ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={9} className="accountant-empty">
                           Loading shifts...
                         </td>
                       </tr>
                     ) : shifts.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={9} className="accountant-empty">
                           No cash shifts found for the selected status.
                         </td>
                       </tr>
                     ) : (
                       shifts.map((s) => (
-                        <tr key={s.shift_id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="px-4 py-2.5 font-mono font-bold text-slate-800">#{s.shift_id}</td>
-                          <td className="px-4 py-2.5 font-medium text-slate-900">{s.node}</td>
-                          <td className="px-4 py-2.5 text-slate-700">{s.cashier_name}</td>
-                          <td className="px-4 py-2.5">
+                        <tr key={s.shift_id}>
+                          <td>#{s.shift_id}</td>
+                          <td>{s.node}</td>
+                          <td>{s.cashier_name}</td>
+                          <td>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              className="badge"
+                              data-tone={
                                 s.status === "PendingCollection"
-                                  ? "bg-amber-100 text-amber-800 border border-amber-300"
+                                  ? "warning"
                                   : s.status === "Verified"
-                                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                  : "bg-blue-100 text-blue-800 border border-blue-300"
-                              }`}
+                                  ? "success"
+                                  : "info"
+                              }
                             >
                               {s.status}
                             </span>
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono">{formatMoney(s.opening_float)}</td>
-                          <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-900">
+                          <td className="accountant-number">{formatMoney(s.opening_float)}</td>
+                          <td className="accountant-number">
                             {formatMoney(s.expected_cash)}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono">
+                          <td className="accountant-number">
                             {s.declared_cash !== null ? formatMoney(s.declared_cash) : "—"}
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono">
+                          <td className="accountant-number">
                             {s.declared_variance !== null ? (
                               <span
                                 className={
-                                  Math.abs(s.declared_variance) > 0.001 ? "text-rose-600 font-bold" : "text-emerald-700"
+                                  Math.abs(s.declared_variance) > 0.001 ? "accountant-danger" : "accountant-success"
                                 }
                               >
                                 {formatMoney(s.declared_variance)}
@@ -1024,13 +996,12 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                               "—"
                             )}
                           </td>
-                          <td className="px-4 py-2.5 text-center">
-                            <div className="flex items-center justify-center space-x-2">
+                          <td>
+                            <div className="actions">
                               <button
                                 type="button"
                                 data-help="accountant_cockpit.view_shift_btn"
                                 onClick={() => handleOpenShiftDetail(s.shift_id)}
-                                className="px-2.5 py-1 text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition-colors"
                               >
                                 View Breakdown
                               </button>
@@ -1040,7 +1011,7 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                                   type="button"
                                   data-help="accountant_cockpit.open_cash_drop_btn"
                                   onClick={() => handleOpenCashDrop(s)}
-                                  className="px-2.5 py-1 text-[11px] font-bold bg-amber-600 hover:bg-amber-700 text-white rounded shadow-sm transition-colors"
+                                  className="primary"
                                 >
                                   Verify Cash Drop
                                 </button>
@@ -1061,26 +1032,26 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
         {/* PANE 3: Accounts Payable & Supplier Returns               */}
         {/* ========================================================= */}
         {activePane === "ap" && (
-          <div className="space-y-8">
+          <div className="accountant-stack">
             {/* Accounts Payable Queue Section */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
+            <div className="card accountant-worklist">
+              <div className="accountant-card-heading">
                 <div>
-                  <h3 className="font-bold text-sm text-slate-800">
+                  <h3 id="accountant-payables">
                     Accounts Payable Queue (واجب الادا بلز اور ادائیگیاں)
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="accountant-muted">
                     Settle vendor invoices, contractor fees, and consultant commissions
                   </p>
                 </div>
 
-                <div className="flex items-center space-x-3">
-                  <label className="text-xs font-semibold text-slate-600">Status:</label>
+                <div className="field">
+                  <label htmlFor="accountant-ap-status-filter">Status:</label>
                   <select
+                    id="accountant-ap-status-filter"
                     data-help="accountant_cockpit.ap_status_filter"
                     value={apStatusFilter}
                     onChange={(e) => setApStatusFilter(e.target.value)}
-                    className="text-xs border border-slate-300 rounded-md px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     <option value="All">All Statuses (تمام)</option>
                     <option value="Approved">Approved (منظور شدہ)</option>
@@ -1091,31 +1062,31 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700 border-collapse">
-                  <thead className="bg-slate-100/70 text-slate-600 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-200">
+              <div className="table-wrap accountant-table" role="region" aria-labelledby="accountant-payables" tabIndex={0}>
+                <table className="table-hover">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2.5">AP ID</th>
-                      <th className="px-4 py-2.5">Payee / Vendor</th>
-                      <th className="px-4 py-2.5">Source Type</th>
-                      <th className="px-4 py-2.5">Description</th>
-                      <th className="px-4 py-2.5 text-right">Total Amount</th>
-                      <th className="px-4 py-2.5 text-right">Paid</th>
-                      <th className="px-4 py-2.5 text-right">Balance</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-center">Action</th>
+                      <th>AP ID</th>
+                      <th>Payee / Vendor</th>
+                      <th>Source Type</th>
+                      <th>Description</th>
+                      <th className="accountant-number">Total Amount</th>
+                      <th className="accountant-number">Paid</th>
+                      <th className="accountant-number">Balance</th>
+                      <th>Status</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {isLoadingPayables ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={9} className="accountant-empty">
                           Loading payables queue...
                         </td>
                       </tr>
                     ) : payables.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={9} className="accountant-empty">
                           No accounts payable records found for the selected status.
                         </td>
                       </tr>
@@ -1123,50 +1094,51 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                       payables.map((ap) => {
                         const canSettle = ap.status === "Approved" || ap.status === "PartiallySettled";
                         return (
-                          <tr key={ap.ap_id} className="hover:bg-slate-50/80 transition-colors">
-                            <td className="px-4 py-2.5 font-mono font-bold text-slate-800">#{ap.ap_id}</td>
-                            <td className="px-4 py-2.5 font-medium text-slate-900">
+                          <tr key={ap.ap_id}>
+                            <td>#{ap.ap_id}</td>
+                            <td>
                               {ap.vendor_name || ap.employee_name || ap.payee_name || "—"}
                             </td>
-                            <td className="px-4 py-2.5 text-slate-600">
-                              <span className="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-[10px]">
+                            <td>
+                              <span>
                                 {ap.source_type} #{ap.source_id}
                               </span>
                             </td>
-                            <td className="px-4 py-2.5 text-slate-600 max-w-xs truncate" title={ap.description}>
+                            <td className="accountant-description" title={ap.description}>
                               {ap.description}
                             </td>
-                            <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-900">
+                            <td className="accountant-number">
                               {formatMoney(ap.amount)}
                             </td>
-                            <td className="px-4 py-2.5 text-right font-mono text-emerald-700">
+                            <td className="accountant-number">
                               {formatMoney(ap.amount_paid)}
                             </td>
-                            <td className="px-4 py-2.5 text-right font-mono font-bold text-indigo-700">
+                            <td className="accountant-number">
                               {formatMoney(ap.balance)}
                             </td>
-                            <td className="px-4 py-2.5">
+                            <td>
                               <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                                className="badge"
+                              data-tone={
                                   ap.status === "Approved"
-                                    ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
+                                    ? "success"
                                     : ap.status === "PartiallySettled"
-                                    ? "bg-amber-100 text-amber-800 border border-amber-300"
+                                    ? "warning"
                                     : ap.status === "Settled"
-                                    ? "bg-blue-100 text-blue-800 border border-blue-300"
-                                    : "bg-slate-100 text-slate-700 border border-slate-300"
-                                }`}
+                                    ? "info"
+                                    : "neutral"
+                                }
                               >
                                 {ap.status}
                               </span>
                             </td>
-                            <td className="px-4 py-2.5 text-center">
+                            <td>
                               {canSettle && (
                                 <button
                                   type="button"
                                   data-help="accountant_cockpit.open_settle_ap_btn"
                                   onClick={() => handleOpenSettleAp(ap)}
-                                  className="px-3 py-1 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded shadow-sm transition-colors"
+                                  className="primary"
                                 >
                                   Settle Bill
                                 </button>
@@ -1182,24 +1154,24 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
             </div>
 
             {/* Supplier Returns & Credit Notes Section */}
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
+            <div className="card accountant-worklist">
+              <div className="accountant-card-heading">
                 <div>
-                  <h3 className="font-bold text-sm text-slate-800">
+                  <h3 id="accountant-returns">
                     Supplier Returns & Credit Notes (سپلائر واپسی اور کریڈٹ نوٹس)
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    Review returns, confirm vendor credit notes, and record refusals per rule:465292d1b4
+                  <p className="accountant-muted">
+                    Review returns, confirm vendor credit notes, and record refusals.
                   </p>
                 </div>
 
-                <div className="flex items-center space-x-3">
-                  <label className="text-xs font-semibold text-slate-600">Status:</label>
+                <div className="field">
+                  <label htmlFor="accountant-return-status-filter">Status:</label>
                   <select
+                    id="accountant-return-status-filter"
                     data-help="accountant_cockpit.return_status_filter"
                     value={returnStatusFilter}
                     onChange={(e) => setReturnStatusFilter(e.target.value)}
-                    className="text-xs border border-slate-300 rounded-md px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   >
                     <option value="All">All Returns (تمام واپسی)</option>
                     <option value="Returned">Returned (زیرِ کریڈٹ نوٹ)</option>
@@ -1209,70 +1181,70 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700 border-collapse">
-                  <thead className="bg-slate-100/70 text-slate-600 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-200">
+              <div className="table-wrap accountant-table" role="region" aria-labelledby="accountant-returns" tabIndex={0}>
+                <table className="table-hover">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2.5">Return #</th>
-                      <th className="px-4 py-2.5">Supplier</th>
-                      <th className="px-4 py-2.5">Drug / Item</th>
-                      <th className="px-4 py-2.5 text-right">Qty</th>
-                      <th className="px-4 py-2.5 text-right">Cost Value</th>
-                      <th className="px-4 py-2.5">Returned By</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-right">Credit Left</th>
-                      <th className="px-4 py-2.5 text-center">Actions</th>
+                      <th>Return #</th>
+                      <th>Supplier</th>
+                      <th>Drug / Item</th>
+                      <th className="accountant-number">Qty</th>
+                      <th className="accountant-number">Cost Value</th>
+                      <th>Returned By</th>
+                      <th>Status</th>
+                      <th className="accountant-number">Credit Left</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {isLoadingReturns ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={9} className="accountant-empty">
                           Loading supplier returns...
                         </td>
                       </tr>
                     ) : supplierReturns.length === 0 ? (
                       <tr>
-                        <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={9} className="accountant-empty">
                           No supplier returns found.
                         </td>
                       </tr>
                     ) : (
                       supplierReturns.map((ret) => (
-                        <tr key={ret.return_id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="px-4 py-2.5 font-mono font-bold text-slate-900">{ret.return_number}</td>
-                          <td className="px-4 py-2.5 font-medium text-slate-800">{ret.vendor_name}</td>
-                          <td className="px-4 py-2.5 text-slate-700">
-                            {ret.drug_name} <span className="text-[10px] text-slate-400">({ret.batch_no})</span>
+                        <tr key={ret.return_id}>
+                          <td>{ret.return_number}</td>
+                          <td>{ret.vendor_name}</td>
+                          <td>
+                            {ret.drug_name} <span className="accountant-muted">({ret.batch_no})</span>
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono font-medium">{ret.qty}</td>
-                          <td className="px-4 py-2.5 text-right font-mono font-bold text-slate-800">
+                          <td className="accountant-number">{ret.qty}</td>
+                          <td className="accountant-number">
                             {formatMoney(ret.value_at_cost)}
                           </td>
-                          <td className="px-4 py-2.5 text-slate-600">{ret.returned_by_name}</td>
-                          <td className="px-4 py-2.5">
+                          <td>{ret.returned_by_name}</td>
+                          <td>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              className="badge"
+                              data-tone={
                                 ret.status === "Returned"
-                                  ? "bg-amber-100 text-amber-800 border border-amber-300"
+                                  ? "warning"
                                   : ret.status === "Credited"
-                                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                  : "bg-rose-100 text-rose-800 border border-rose-300"
-                              }`}
+                                  ? "success"
+                                  : "danger"
+                              }
                             >
                               {ret.status}
                             </span>
                           </td>
-                          <td className="px-4 py-2.5 text-right font-mono font-bold text-emerald-700">
+                          <td className="accountant-number">
                             {ret.credit_left !== null ? formatMoney(ret.credit_left) : "—"}
                           </td>
-                          <td className="px-4 py-2.5 text-center">
-                            <div className="flex items-center justify-center space-x-1.5">
+                          <td>
+                            <div className="actions">
                               <button
                                 type="button"
                                 data-help="accountant_cockpit.view_return_btn"
                                 onClick={() => handleViewReturn(ret.return_id)}
-                                className="px-2 py-1 text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition-colors"
                               >
                                 View Note
                               </button>
@@ -1283,7 +1255,7 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                                     type="button"
                                     data-help="accountant_cockpit.open_confirm_credit_btn"
                                     onClick={() => handleOpenConfirmCredit(ret)}
-                                    className="px-2 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded shadow-sm transition-colors"
+                                    className="primary"
                                   >
                                     Confirm Credit
                                   </button>
@@ -1291,7 +1263,7 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                                     type="button"
                                     data-help="accountant_cockpit.open_refuse_credit_btn"
                                     onClick={() => handleOpenRefuseCredit(ret)}
-                                    className="px-2 py-1 text-[11px] font-bold bg-rose-600 hover:bg-rose-700 text-white rounded shadow-sm transition-colors"
+                                    className="btn-outline-danger"
                                   >
                                     Refuse
                                   </button>
@@ -1313,15 +1285,15 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
         {/* PANE 4: Approvals Queue                                   */}
         {/* ========================================================= */}
         {activePane === "approvals" && (
-          <div className="space-y-6">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center space-x-3">
-                <label className="text-xs font-semibold text-slate-600">Approval Queue Status:</label>
+          <div className="accountant-stack">
+            <div className="card accountant-toolbar">
+              <div className="field">
+                <label htmlFor="accountant-approval-status-filter">Approval Queue Status:</label>
                 <select
+                  id="accountant-approval-status-filter"
                   data-help="accountant_cockpit.approval_status_filter"
                   value={approvalStatusFilter}
                   onChange={(e) => setApprovalStatusFilter(e.target.value as any)}
-                  className="text-xs border border-slate-300 rounded-md px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 >
                   <option value="Pending">Pending (منظوری کے منتظر)</option>
                   <option value="Approved">Approved (منظور شدہ)</option>
@@ -1330,80 +1302,90 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                 </select>
               </div>
 
-              <div className="text-xs text-slate-500">
+              <div className="accountant-muted">
                 Pending requests visible to you based on granted finance permissions
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-slate-100 bg-slate-50/50 flex items-center justify-between">
-                <h3 className="font-bold text-sm text-slate-800">Approvals List (منظوریوں کی فہرست)</h3>
-                <span className="text-xs text-slate-500 font-medium">{approvals.length} requests</span>
+            <div className="card accountant-worklist">
+              <div className="accountant-card-heading">
+                <h3 id="accountant-approvals">Approvals List (منظوریوں کی فہرست)</h3>
+                <span className="accountant-muted">{approvals.length} requests</span>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700 border-collapse">
-                  <thead className="bg-slate-100/70 text-slate-600 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-200">
+              <div className="table-wrap accountant-table" role="region" aria-labelledby="accountant-approvals" tabIndex={0}>
+                <table className="table-hover">
+                  <thead>
                     <tr>
-                      <th className="px-4 py-2.5">Request #</th>
-                      <th className="px-4 py-2.5">Type</th>
-                      <th className="px-4 py-2.5">Requester</th>
-                      <th className="px-4 py-2.5">Summary</th>
-                      <th className="px-4 py-2.5 text-right">Amount</th>
-                      <th className="px-4 py-2.5">Required Permission</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5">Requested At</th>
+                      <th>Request #</th>
+                      <th>Type</th>
+                      <th>Requester</th>
+                      <th>Summary</th>
+                      <th className="accountant-number">Amount</th>
+                      <th>Required Permission</th>
+                      <th>Status</th>
+                      <th>Requested At</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody>
                     {isLoadingApprovals ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={8} className="accountant-empty">
                           Loading approvals...
                         </td>
                       </tr>
                     ) : approvals.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                        <td colSpan={8} className="accountant-empty">
                           No approval requests found for the selected status.
                         </td>
                       </tr>
                     ) : (
                       approvals.map((app) => (
-                        <tr key={app.request_id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="px-4 py-2 font-mono font-bold text-slate-800">#{app.request_id}</td>
-                          <td className="px-4 py-2 font-medium text-slate-900">
+                        <tr key={app.request_id}>
+                          <td>#{app.request_id}</td>
+                          <td>
                             {app.approval_type}
                             {app.is_elevated && (
-                              <span className="ml-1 px-1.5 py-0.2 rounded text-[9px] bg-rose-100 text-rose-800 font-bold">
+                              <span className="badge" data-tone="danger">
                                 Elevated
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-2 text-slate-700">{app.requester_name}</td>
-                          <td className="px-4 py-2 text-slate-600 max-w-sm truncate" title={app.summary}>
-                            {app.summary}
+                          <td>{app.requester_name}</td>
+                          <td className="accountant-description" title={app.summary}>
+                            <div>{app.summary}</div>
+                            {(() => {
+                              const patient = formatApprovalPatient(app);
+                              return patient ? (
+                                <div className="fine accountant-muted">
+                                  {patient.patientName}
+                                  {patient.mrn ? <> · <bdi>{patient.mrn}</bdi></> : null}
+                                </div>
+                              ) : null;
+                            })()}
                           </td>
-                          <td className="px-4 py-2 text-right font-mono font-bold text-slate-900">
+                          <td className="accountant-number">
                             {app.amount ? formatMoney(app.amount) : "—"}
                           </td>
-                          <td className="px-4 py-2 font-mono text-[11px] text-slate-500">
+                          <td>
                             {app.required_permission}
                           </td>
-                          <td className="px-4 py-2">
+                          <td>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+                              className="badge"
+                              data-tone={
                                 app.status === "Pending"
-                                  ? "bg-amber-100 text-amber-800 border border-amber-300"
+                                  ? "warning"
                                   : app.status === "Approved"
-                                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                  : "bg-rose-100 text-rose-800 border border-rose-300"
-                              }`}
+                                  ? "success"
+                                  : "danger"
+                              }
                             >
                               {app.status}
                             </span>
                           </td>
-                          <td className="px-4 py-2 text-slate-500 font-mono text-[10px]">
+                          <td>
                             {new Date(app.requested_at).toLocaleString()}
                           </td>
                         </tr>
@@ -1415,242 +1397,270 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
             </div>
           </div>
         )}
-      </main>
+      </div>
 
       {/* ========================================================= */}
       {/* MODAL: Add Vendor / Contractor (POST /finance/vendors)    */}
       {/* ========================================================= */}
       {showAddVendorModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base">Add Vendor / Contractor</h3>
-                <p className="text-xs text-slate-400">نیا سپلائر یا کنٹریکٹر رجسٹر کریں</p>
-              </div>
-              <button
-                type="button"
-                data-help="accountant_cockpit.close_vendor_modal_btn"
-                onClick={() => setShowAddVendorModal(false)}
-                className="text-slate-400 hover:text-white"
-              >
-                ✕
-              </button>
+        <DialogFrame className="accountant-dialog" titleId="accountant-vendor-title" onClose={() => setShowAddVendorModal(false)} closable={!isSubmittingVendor}>
+          <div className="dialog-head">
+            <div>
+              <h2 id="accountant-vendor-title">Add Vendor / Contractor</h2>
+              <p className="accountant-muted">نیا سپلائر یا کنٹریکٹر رجسٹر کریں</p>
+            </div>
+            <button aria-label={symbolLabel("Close", "بند کریں")}
+              type="button"
+              data-help="accountant_cockpit.close_vendor_modal_btn"
+              onClick={() => setShowAddVendorModal(false)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSaveVendor} className="accountant-stack">
+            <div className="field">
+              <label htmlFor="accountant-vendor-name-input">
+                Vendor Name * (سپلائر کا نام)
+              </label>
+              <input
+                type="text"
+                required
+                id="accountant-vendor-name-input"
+                data-help="accountant_cockpit.vendor_name_input"
+                value={vendorForm.name}
+                onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })}
+                placeholder="e.g. Shaheen Pharmaceuticals Ltd"
+              />
             </div>
 
-            <form onSubmit={handleSaveVendor} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Vendor Name * (سپلائر کا نام)
+            <div className="accountant-field-grid">
+              <div className="field">
+                <label htmlFor="accountant-vendor-type-select">
+                  Vendor Type * (قسم)
+                </label>
+                <select
+                  id="accountant-vendor-type-select"
+                  data-help="accountant_cockpit.vendor_type_select"
+                  value={vendorForm.vendor_type}
+                  onChange={(e) => setVendorForm({ ...vendorForm, vendor_type: e.target.value as any })}
+                >
+                  <option value="PharmacySupplier">Pharmacy Supplier</option>
+                  <option value="ReagentSupplier">Reagent Supplier</option>
+                  <option value="EquipmentSupplier">Equipment Supplier</option>
+                  <option value="UtilityProvider">Utility Provider</option>
+                  <option value="Contractor">Contractor</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+
+              <div className="field">
+                <label htmlFor="accountant-vendor-contact-input">
+                  Contact Person (رابطہ کار)
                 </label>
                 <input
                   type="text"
-                  required
-                  data-help="accountant_cockpit.vendor_name_input"
-                  value={vendorForm.name}
-                  onChange={(e) => setVendorForm({ ...vendorForm, name: e.target.value })}
-                  placeholder="e.g. Shaheen Pharmaceuticals Ltd"
-                  className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  id="accountant-vendor-contact-input"
+                  data-help="accountant_cockpit.vendor_contact_input"
+                  value={vendorForm.contact_name || ""}
+                  onChange={(e) => setVendorForm({ ...vendorForm, contact_name: e.target.value })}
+                  placeholder="e.g. Tariq Mehmood"
                 />
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Vendor Type * (قسم)
-                  </label>
-                  <select
-                    data-help="accountant_cockpit.vendor_type_select"
-                    value={vendorForm.vendor_type}
-                    onChange={(e) => setVendorForm({ ...vendorForm, vendor_type: e.target.value as any })}
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="PharmacySupplier">Pharmacy Supplier</option>
-                    <option value="ReagentSupplier">Reagent Supplier</option>
-                    <option value="EquipmentSupplier">Equipment Supplier</option>
-                    <option value="UtilityProvider">Utility Provider</option>
-                    <option value="Contractor">Contractor</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Contact Person (رابطہ کار)
-                  </label>
-                  <input
-                    type="text"
-                    data-help="accountant_cockpit.vendor_contact_input"
-                    value={vendorForm.contact_name || ""}
-                    onChange={(e) => setVendorForm({ ...vendorForm, contact_name: e.target.value })}
-                    placeholder="e.g. Tariq Mehmood"
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phone (فون نمبر)
-                  </label>
-                  <input
-                    type="text"
-                    data-help="accountant_cockpit.vendor_phone_input"
-                    value={vendorForm.phone || ""}
-                    onChange={(e) => setVendorForm({ ...vendorForm, phone: e.target.value })}
-                    placeholder="0300-1234567"
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Tax Number / NTN (ٹیکس نمبر)
-                  </label>
-                  <input
-                    type="text"
-                    data-help="accountant_cockpit.vendor_tax_input"
-                    value={vendorForm.tax_number || ""}
-                    onChange={(e) => setVendorForm({ ...vendorForm, tax_number: e.target.value })}
-                    placeholder="e.g. 1234567-8"
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  CNIC (شناختی کارڈ)
+            <div className="accountant-field-grid">
+              <div className="field">
+                <label htmlFor="accountant-vendor-phone-input">
+                  Phone (فون نمبر)
                 </label>
                 <input
                   type="text"
-                  data-help="accountant_cockpit.vendor_cnic_input"
-                  value={vendorForm.cnic || ""}
-                  onChange={(e) => setVendorForm({ ...vendorForm, cnic: e.target.value })}
-                  placeholder="e.g. 35201-1234567-1"
-                  className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  id="accountant-vendor-phone-input"
+                  data-help="accountant_cockpit.vendor_phone_input"
+                  value={vendorForm.phone || ""}
+                  onChange={(e) => setVendorForm({ ...vendorForm, phone: e.target.value })}
+                  placeholder="0300-1234567"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Address (پتہ)
+              <div className="field">
+                <label htmlFor="accountant-vendor-tax-input">
+                  Tax Number / NTN (ٹیکس نمبر)
                 </label>
-                <textarea
-                  rows={2}
-                  data-help="accountant_cockpit.vendor_address_input"
-                  value={vendorForm.address || ""}
-                  onChange={(e) => setVendorForm({ ...vendorForm, address: e.target.value })}
-                  placeholder="Street address, city"
-                  className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                <input
+                  type="text"
+                  id="accountant-vendor-tax-input"
+                  data-help="accountant_cockpit.vendor_tax_input"
+                  value={vendorForm.tax_number || ""}
+                  onChange={(e) => setVendorForm({ ...vendorForm, tax_number: e.target.value })}
+                  placeholder="e.g. 1234567-8"
                 />
               </div>
+            </div>
 
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  data-help="accountant_cockpit.cancel_vendor_btn"
-                  onClick={() => setShowAddVendorModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
-                >
-                  Cancel (منسوخ)
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingVendor}
-                  data-help="accountant_cockpit.save_vendor_btn"
-                  className="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isSubmittingVendor ? "Saving..." : "Save Vendor (محفوظ کریں)"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="field">
+              <label htmlFor="accountant-vendor-cnic-input">
+                CNIC (شناختی کارڈ)
+              </label>
+              <input
+                type="text"
+                id="accountant-vendor-cnic-input"
+                data-help="accountant_cockpit.vendor_cnic_input"
+                value={vendorForm.cnic || ""}
+                onChange={(e) => setVendorForm({ ...vendorForm, cnic: e.target.value })}
+                placeholder="e.g. 35201-1234567-1"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="accountant-vendor-address-input">
+                Address (پتہ)
+              </label>
+              <textarea
+                rows={2}
+                id="accountant-vendor-address-input"
+                data-help="accountant_cockpit.vendor_address_input"
+                value={vendorForm.address || ""}
+                onChange={(e) => setVendorForm({ ...vendorForm, address: e.target.value })}
+                placeholder="Street address, city"
+              />
+            </div>
+
+            {feedback}
+
+            <div className="actions accountant-dialog-actions">
+              <button
+                type="button"
+                data-help="accountant_cockpit.cancel_vendor_btn"
+                onClick={() => setShowAddVendorModal(false)}
+              >
+                Cancel (منسوخ)
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingVendor}
+                data-help="accountant_cockpit.save_vendor_btn"
+                className="primary"
+              >
+                {isSubmittingVendor ? "Saving..." : "Save Vendor (محفوظ کریں)"}
+              </button>
+            </div>
+          </form>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Cash Shift Breakdown (GET /finance/cash-shifts/{id})*/}
       {/* ========================================================= */}
       {selectedShiftSummary && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <DialogFrame className="accountant-dialog" titleId="accountant-shift-detail-title" onClose={() => setSelectedShiftSummary(null)}>
+          <div className="dialog-head">
+            <div>
+              <h2 id="accountant-shift-detail-title">
+                Shift #{selectedShiftSummary.shift_id} Financial Summary
+              </h2>
+              <p className="accountant-muted">
+                {selectedShiftSummary.node} • Cashier: {selectedShiftSummary.cashier_name}
+              </p>
+            </div>
+            <button aria-label={symbolLabel("Close", "بند کریں")}
+              type="button"
+              data-help="accountant_cockpit.close_shift_detail_btn"
+              onClick={() => setSelectedShiftSummary(null)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+          {feedback}
+
+
+          <div className="accountant-stack">
+            {/* Summary KPIs */}
+            <div className="accountant-summary accountant-metrics">
               <div>
-                <h3 className="font-bold text-base">
-                  Shift #{selectedShiftSummary.shift_id} Financial Summary
-                </h3>
-                <p className="text-xs text-slate-400">
-                  {selectedShiftSummary.node} • Cashier: {selectedShiftSummary.cashier_name}
-                </p>
+                <span className="accountant-muted accountant-line">Opening Float</span>
+                <span>
+                  {formatMoney(selectedShiftSummary.opening_float)}
+                </span>
               </div>
-              <button
-                type="button"
-                data-help="accountant_cockpit.close_shift_detail_btn"
-                onClick={() => setSelectedShiftSummary(null)}
-                className="text-slate-400 hover:text-white"
-              >
-                ✕
-              </button>
+              <div>
+                <span className="accountant-muted accountant-line">Expected Cash</span>
+                <span>
+                  {formatMoney(selectedShiftSummary.expected_cash)}
+                </span>
+              </div>
+              <div>
+                <span className="accountant-muted accountant-line">Declared Cash</span>
+                <span>
+                  {selectedShiftSummary.declared_cash !== null ? formatMoney(selectedShiftSummary.declared_cash) : "—"}
+                </span>
+              </div>
+              <div>
+                <span className="accountant-muted accountant-line">Variance</span>
+                <span
+                  className={
+                    selectedShiftSummary.declared_variance !== null && Math.abs(selectedShiftSummary.declared_variance) > 0.001
+                      ? "accountant-danger"
+                      : "accountant-success"
+                  }
+                >
+                  {selectedShiftSummary.declared_variance !== null ? formatMoney(selectedShiftSummary.declared_variance) : "—"}
+                </span>
+              </div>
             </div>
 
-            <div className="p-6 overflow-y-auto space-y-6">
-              {/* Summary KPIs */}
-              <div className="grid grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-                <div>
-                  <span className="block text-[10px] text-slate-500 font-semibold uppercase">Opening Float</span>
-                  <span className="text-sm font-mono font-bold text-slate-800">
-                    {formatMoney(selectedShiftSummary.opening_float)}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[10px] text-slate-500 font-semibold uppercase">Expected Cash</span>
-                  <span className="text-sm font-mono font-bold text-indigo-700">
-                    {formatMoney(selectedShiftSummary.expected_cash)}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[10px] text-slate-500 font-semibold uppercase">Declared Cash</span>
-                  <span className="text-sm font-mono font-bold text-slate-800">
-                    {selectedShiftSummary.declared_cash !== null ? formatMoney(selectedShiftSummary.declared_cash) : "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="block text-[10px] text-slate-500 font-semibold uppercase">Variance</span>
-                  <span
-                    className={`text-sm font-mono font-bold ${
-                      selectedShiftSummary.declared_variance !== null && Math.abs(selectedShiftSummary.declared_variance) > 0.001
-                        ? "text-rose-600"
-                        : "text-emerald-700"
-                    }`}
-                  >
-                    {selectedShiftSummary.declared_variance !== null ? formatMoney(selectedShiftSummary.declared_variance) : "—"}
-                  </span>
-                </div>
+            {/* Cash Movements by Transaction Type */}
+            <div>
+              <h4 id="accountant-cash-totals">
+                Cash Collections by Transaction Type
+              </h4>
+              <div className="table-wrap accountant-table" role="region" aria-labelledby="accountant-cash-totals" tabIndex={0}>
+                <table className="table-hover">
+                  <thead>
+                    <tr>
+                      <th>Movement Type</th>
+                      <th className="accountant-number">Transactions</th>
+                      <th className="accountant-number">Total (PKR)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {selectedShiftSummary.by_type.map((t, idx) => (
+                      <tr key={idx}>
+                        <td>{t.txn_type}</td>
+                        <td className="accountant-number">{t.count}</td>
+                        <td className="accountant-number">
+                          {formatMoney(t.total)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
+            </div>
 
-              {/* Cash Movements by Transaction Type */}
+            {/* Non-Cash Collections */}
+            {selectedShiftSummary.non_cash && selectedShiftSummary.non_cash.length > 0 && (
               <div>
-                <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">
-                  Cash Collections by Transaction Type
+                <h4 id="accountant-noncash-totals">
+                  Non-Cash Collections (Cards, Bank Transfer, Insurance)
                 </h4>
-                <div className="border border-slate-200 rounded-lg overflow-hidden">
-                  <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-100 text-slate-600 font-semibold">
+                <div className="table-wrap accountant-table" role="region" aria-labelledby="accountant-noncash-totals" tabIndex={0}>
+                  <table className="table-hover">
+                    <thead>
                       <tr>
-                        <th className="px-3 py-2">Movement Type</th>
-                        <th className="px-3 py-2 text-right">Transactions</th>
-                        <th className="px-3 py-2 text-right">Total (PKR)</th>
+                        <th>Payment Method</th>
+                        <th className="accountant-number">Transactions</th>
+                        <th className="accountant-number">Total (PKR)</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {selectedShiftSummary.by_type.map((t, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50">
-                          <td className="px-3 py-1.5 font-medium">{t.txn_type}</td>
-                          <td className="px-3 py-1.5 text-right font-mono">{t.count}</td>
-                          <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-800">
-                            {formatMoney(t.total)}
+                    <tbody>
+                      {selectedShiftSummary.non_cash.map((nc, idx) => (
+                        <tr key={idx}>
+                          <td>{nc.method}</td>
+                          <td className="accountant-number">{nc.count}</td>
+                          <td className="accountant-number">
+                            {formatMoney(nc.total)}
                           </td>
                         </tr>
                       ))}
@@ -1658,737 +1668,690 @@ export const AccountantCockpit: React.FC<AccountantCockpitProps> = ({
                   </table>
                 </div>
               </div>
-
-              {/* Non-Cash Collections */}
-              {selectedShiftSummary.non_cash && selectedShiftSummary.non_cash.length > 0 && (
-                <div>
-                  <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-2">
-                    Non-Cash Collections (Cards, Bank Transfer, Insurance)
-                  </h4>
-                  <div className="border border-slate-200 rounded-lg overflow-hidden">
-                    <table className="w-full text-left text-xs text-slate-700">
-                      <thead className="bg-slate-100 text-slate-600 font-semibold">
-                        <tr>
-                          <th className="px-3 py-2">Payment Method</th>
-                          <th className="px-3 py-2 text-right">Transactions</th>
-                          <th className="px-3 py-2 text-right">Total (PKR)</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {selectedShiftSummary.non_cash.map((nc, idx) => (
-                          <tr key={idx} className="hover:bg-slate-50">
-                            <td className="px-3 py-1.5 font-medium">{nc.method}</td>
-                            <td className="px-3 py-1.5 text-right font-mono">{nc.count}</td>
-                            <td className="px-3 py-1.5 text-right font-mono font-bold text-slate-800">
-                              {formatMoney(nc.total)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
-              <button
-                type="button"
-                data-help="accountant_cockpit.close_shift_detail_btn"
-                onClick={() => setSelectedShiftSummary(null)}
-                className="px-4 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors"
-              >
-                Close Summary
-              </button>
-            </div>
+            )}
           </div>
-        </div>
+
+          <div className="actions accountant-dialog-actions">
+            <button
+              type="button"
+              data-help="accountant_cockpit.close_shift_detail_btn"
+              onClick={() => setSelectedShiftSummary(null)}
+            >
+              Close Summary
+            </button>
+          </div>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Verify Cash Drop (POST /finance/cash-shifts/{id}/cash-drop) */}
       {/* ========================================================= */}
       {shiftForDrop && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-amber-600 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base">Verify Cash Drop — Shift #{shiftForDrop.shift_id}</h3>
-                <p className="text-xs text-amber-100">کاؤنٹر کیش ڈراپ کی تصدیق اور والٹ میں منتقلی</p>
+        <DialogFrame className="accountant-dialog" titleId="accountant-drop-title" onClose={() => setShiftForDrop(null)} closable={!isSubmittingDrop}>
+          <div className="dialog-head">
+            <div>
+              <h2 id="accountant-drop-title">Verify Cash Drop — Shift #{shiftForDrop.shift_id}</h2>
+              <p>کاؤنٹر کیش ڈراپ کی تصدیق اور والٹ میں منتقلی</p>
+            </div>
+            <button aria-label={symbolLabel("Close", "بند کریں")}
+              type="button"
+              data-help="accountant_cockpit.cancel_cash_drop_btn"
+              onClick={() => setShiftForDrop(null)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmitCashDrop} className="accountant-stack">
+            <div className="accountant-summary" data-tone="warning">
+              <div className="accountant-summary-row">
+                <span>Counter / Node:</span>
+                <strong>{shiftForDrop.node}</strong>
               </div>
+              <div className="accountant-summary-row">
+                <span>Cashier:</span>
+                <strong>{shiftForDrop.cashier_name}</strong>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Opening Float:</span>
+                <span>{formatMoney(shiftForDrop.opening_float)}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Expected Cash Total:</span>
+                <span>{formatMoney(shiftForDrop.expected_cash)}</span>
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="accountant-drop-counted-cash-input">
+                Counted Cash in Drawer (PKR) * (گنتی شدہ کل نقد رقم بمعہ فلوٹ)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                required
+                id="accountant-drop-counted-cash-input"
+                data-help="accountant_cockpit.drop_counted_cash_input"
+                value={dropCountedCash}
+                onChange={(e) => setDropCountedCash(e.target.value)}
+                placeholder="0.00"
+              />
+              <p className="accountant-muted">
+                Count the whole drawer including opening float; the drop transfers all of it to the main vault.
+              </p>
+            </div>
+
+            {/* Variance Indicator per rule:1109b23ad9 */}
+            {dropCountedCash !== "" && (
+              <div
+                className="accountant-summary accountant-inline"
+                  data-tone={
+                  Math.abs(cashDropCountedNumber - shiftForDrop.expected_cash) > 0.001
+                    ? "danger"
+                    : "success"
+                }
+              >
+                <span>Calculated Variance (فرق):</span>
+                <span>
+                  {formatMoney(cashDropCountedNumber - shiftForDrop.expected_cash)}
+                </span>
+              </div>
+            )}
+
+            {Math.abs(cashDropCountedNumber - shiftForDrop.expected_cash) > 0.001 && (
+              <p className="error">
+                <UiIcon name="alert" /> Count variance automatically creates an internal review audit item.
+              </p>
+            )}
+
+            <div className="field">
+              <label htmlFor="accountant-drop-note-input">
+                Verification Note / Observations (نوٹ)
+              </label>
+              <input
+                type="text"
+                id="accountant-drop-note-input"
+                data-help="accountant_cockpit.drop_note_input"
+                value={dropNote}
+                onChange={(e) => setDropNote(e.target.value)}
+                placeholder="e.g. Verified by Accountant on duty"
+              />
+            </div>
+
+            {/* Dual Approval Section per rule:8c0db74e85 */}
+            {isCashDropDualRequired && (
+              <div className="accountant-summary accountant-stack" data-tone="warning">
+                <div className="accountant-inline">
+                  <span>
+                    <UiIcon name="lock" /> Dual Control Required (مشترکہ منظوری لازمی ہے)
+                  </span>
+                </div>
+                <p>
+                  Cash drop amount ({formatMoney(cashDropCountedNumber)}) is at or above the threshold ({formatMoney(largeCashThreshold)}). A second authorized staff member must co-sign.
+                </p>
+
+                <div className="accountant-field-grid">
+                  <div className="field">
+                    <label htmlFor="accountant-drop-second-approver-username-input">
+                      Second Approver Username *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      id="accountant-drop-second-approver-username-input"
+                      data-help="accountant_cockpit.drop_second_approver_username_input"
+                      value={dropSecondUsername}
+                      onChange={(e) => setDropSecondUsername(e.target.value)}
+                      placeholder="e.g. demo.owner"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="accountant-drop-second-approver-password-input">
+                      Second Approver Password *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      id="accountant-drop-second-approver-password-input"
+                      data-help="accountant_cockpit.drop_second_approver_password_input"
+                      value={dropSecondPassword}
+                      onChange={(e) => setDropSecondPassword(e.target.value)}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {feedback}
+
+            <div className="actions accountant-dialog-actions">
               <button
                 type="button"
                 data-help="accountant_cockpit.cancel_cash_drop_btn"
                 onClick={() => setShiftForDrop(null)}
-                className="text-amber-200 hover:text-white"
               >
-                ✕
+                Cancel (منسوخ)
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingDrop}
+                data-help="accountant_cockpit.submit_cash_drop_btn"
+                className="primary"
+              >
+                {isSubmittingDrop ? "Verifying Drop..." : "Approve Cash Drop (ڈراپ منظور کریں)"}
               </button>
             </div>
-
-            <form onSubmit={handleSubmitCashDrop} className="p-6 space-y-4">
-              <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Counter / Node:</span>
-                  <strong className="text-slate-800">{shiftForDrop.node}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Cashier:</span>
-                  <strong className="text-slate-800">{shiftForDrop.cashier_name}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Opening Float:</span>
-                  <span className="font-mono">{formatMoney(shiftForDrop.opening_float)}</span>
-                </div>
-                <div className="flex justify-between font-bold text-slate-900 border-t border-amber-200 pt-1">
-                  <span>Expected Cash Total:</span>
-                  <span className="font-mono text-indigo-700">{formatMoney(shiftForDrop.expected_cash)}</span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Counted Cash in Drawer * (گنتی شدہ کل نقد رقم بمعہ فلوٹ)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">PKR</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    data-help="accountant_cockpit.drop_counted_cash_input"
-                    value={dropCountedCash}
-                    onChange={(e) => setDropCountedCash(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold pl-12 pr-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-900"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Per rule:7cc7842e8a, count the whole drawer including opening float. The drop transfers all of it to the main vault.
-                </p>
-              </div>
-
-              {/* Variance Indicator per rule:1109b23ad9 */}
-              {dropCountedCash !== "" && (
-                <div
-                  className={`p-3 rounded-lg text-xs flex items-center justify-between border ${
-                    Math.abs(cashDropCountedNumber - shiftForDrop.expected_cash) > 0.001
-                      ? "bg-rose-50 border-rose-200 text-rose-800"
-                      : "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  }`}
-                >
-                  <span className="font-semibold">Calculated Variance (فرق):</span>
-                  <span className="font-mono font-bold">
-                    {formatMoney(cashDropCountedNumber - shiftForDrop.expected_cash)}
-                  </span>
-                </div>
-              )}
-
-              {Math.abs(cashDropCountedNumber - shiftForDrop.expected_cash) > 0.001 && (
-                <p className="text-[11px] text-rose-600 bg-rose-50 p-2 rounded border border-rose-200">
-                  ⚠ Rule 1109b23ad9: Count variance automatically creates an internal review audit item.
-                </p>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Verification Note / Observations (نوٹ)
-                </label>
-                <input
-                  type="text"
-                  data-help="accountant_cockpit.drop_note_input"
-                  value={dropNote}
-                  onChange={(e) => setDropNote(e.target.value)}
-                  placeholder="e.g. Verified by Accountant on duty"
-                  className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-
-              {/* Dual Approval Section per rule:8c0db74e85 */}
-              {isCashDropDualRequired && (
-                <div className="bg-amber-50/80 border border-amber-300 p-4 rounded-xl space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-amber-800 font-bold text-xs">
-                      🔒 Dual Control Required (مشترکہ منظوری لازمی ہے)
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-amber-900">
-                    Rule 8c0db74e85: Cash drop amount ({formatMoney(cashDropCountedNumber)}) is at or above the threshold ({formatMoney(largeCashThreshold)}). A second authorized staff member must co-sign.
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Second Approver Username *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        data-help="accountant_cockpit.drop_second_approver_username_input"
-                        value={dropSecondUsername}
-                        onChange={(e) => setDropSecondUsername(e.target.value)}
-                        placeholder="e.g. demo.owner"
-                        className="w-full text-xs border border-amber-300 rounded-md px-2.5 py-1.5 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Second Approver Password *
-                      </label>
-                      <input
-                        type="password"
-                        required
-                        data-help="accountant_cockpit.drop_second_approver_password_input"
-                        value={dropSecondPassword}
-                        onChange={(e) => setDropSecondPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full text-xs border border-amber-300 rounded-md px-2.5 py-1.5 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  data-help="accountant_cockpit.cancel_cash_drop_btn"
-                  onClick={() => setShiftForDrop(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
-                >
-                  Cancel (منسوخ)
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingDrop}
-                  data-help="accountant_cockpit.submit_cash_drop_btn"
-                  className="px-5 py-2 text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isSubmittingDrop ? "Verifying Drop..." : "Approve Cash Drop (ڈراپ منظور کریں)"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Settle Accounts Payable (POST /finance/ap/{id}/settle) */}
       {/* ========================================================= */}
       {selectedPayable && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-indigo-700 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base">Settle Accounts Payable — #{selectedPayable.ap_id}</h3>
-                <p className="text-xs text-indigo-200">واجب الادا رقم کی ادائیگی</p>
+        <DialogFrame className="accountant-dialog" titleId="accountant-settle-title" onClose={() => setSelectedPayable(null)} closable={!isSubmittingSettle}>
+          <div className="dialog-head">
+            <div>
+              <h2 id="accountant-settle-title">Settle Accounts Payable — #{selectedPayable.ap_id}</h2>
+              <p>واجب الادا رقم کی ادائیگی</p>
+            </div>
+            <button aria-label={symbolLabel("Close", "بند کریں")}
+              type="button"
+              data-help="accountant_cockpit.cancel_settle_ap_btn"
+              onClick={() => setSelectedPayable(null)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmitSettleAp} className="accountant-stack">
+            <div className="accountant-summary" data-tone="info">
+              <div className="accountant-summary-row">
+                <span>Payee / Vendor:</span>
+                <strong>
+                  {selectedPayable.vendor_name || selectedPayable.employee_name || selectedPayable.payee_name}
+                </strong>
               </div>
+              <div className="accountant-summary-row">
+                <span>Source:</span>
+                <span>{selectedPayable.source_type} #{selectedPayable.source_id}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Original Total:</span>
+                <span>{formatMoney(selectedPayable.amount)}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Outstanding Balance:</span>
+                <span>{formatMoney(selectedPayable.balance)}</span>
+              </div>
+            </div>
+
+            <div className="accountant-field-grid">
+              <div className="field">
+                <label htmlFor="accountant-ap-settle-amount-input">
+                  Settlement Amount * (رقم)
+                </label>
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  id="accountant-ap-settle-amount-input"
+                  data-help="accountant_cockpit.ap_settle_amount_input"
+                  value={apSettleAmount}
+                  onChange={(e) => setApSettleAmount(e.target.value)}
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="accountant-ap-settle-method-select">
+                  Payment Method * (طریقہ کار)
+                </label>
+                <select
+                  id="accountant-ap-settle-method-select"
+                  data-help="accountant_cockpit.ap_settle_method_select"
+                  value={apSettleMethod}
+                  onChange={(e) => setApSettleMethod(e.target.value as any)}
+                >
+                  <option value="Cash">Cash (نقد)</option>
+                  <option value="BankTransfer">Bank Transfer (بینک ٹرانسفر)</option>
+                  <option value="Cheque">Cheque (چیک)</option>
+                  <option value="SupplierCredit">Supplier Credit Note (سپلائر کریڈٹ نوٹ)</option>
+                </select>
+              </div>
+            </div>
+
+            {apSettleMethod === "Cash" && (
+              <div className="field">
+                <label htmlFor="accountant-ap-cash-source-select">
+                  Cash Source * (کیش فنڈ)
+                </label>
+                <select
+                  id="accountant-ap-cash-source-select"
+                  data-help="accountant_cockpit.ap_cash_source_select"
+                  value={apCashSource}
+                  onChange={(e) => setApCashSource(e.target.value as any)}
+                >
+                  <option value="Vault">Main Vault (مین والٹ)</option>
+                  <option value="Shift">Active Cash Shift (کاؤنٹر دراز)</option>
+                </select>
+              </div>
+            )}
+
+            {apSettleMethod === "SupplierCredit" && (
+              <div className="field">
+                <label htmlFor="accountant-ap-supplier-return-select">
+                  Select Confirmed Return Note * (کریڈٹ نوٹ منتخب کریں)
+                </label>
+                <select
+                  id="accountant-ap-supplier-return-select"
+                  data-help="accountant_cockpit.ap_supplier_return_select"
+                  value={apSupplierReturnId || ""}
+                  onChange={(e) => setApSupplierReturnId(e.target.value ? Number(e.target.value) : null)}
+                >
+                  <option value="">-- Select Confirmed Return --</option>
+                  {supplierReturns
+                    .filter((r) => r.status === "Credited" && (r.credit_left ?? 0) > 0)
+                    .map((r) => (
+                      <option key={r.return_id} value={r.return_id}>
+                        {r.return_number} - {r.vendor_name} ({formatMoney(r.credit_left)} credit left)
+                      </option>
+                    ))}
+                </select>
+                <p className="accountant-muted">
+                  A Credited return's remaining balance pays that supplier's bills.
+                </p>
+              </div>
+            )}
+
+            <div className="field">
+              <label htmlFor="accountant-ap-reference-no-input">
+                Reference / Cheque # (حوالہ نمبر)
+              </label>
+              <input
+                type="text"
+                id="accountant-ap-reference-no-input"
+                data-help="accountant_cockpit.ap_reference_no_input"
+                value={apReferenceNo}
+                onChange={(e) => setApReferenceNo(e.target.value)}
+                placeholder="e.g. CHQ-98124 or FT-44021"
+              />
+            </div>
+
+            {/* Dual Control Section per rule:8c0db74e85 */}
+            {isApDualRequired && (
+              <div className="accountant-summary accountant-stack" data-tone="info">
+                <div className="accountant-inline">
+                  <span>
+                    <UiIcon name="lock" /> Dual Control Required (مشترکہ تصدیق لازمی ہے)
+                  </span>
+                </div>
+                <p>
+                  Total payable amount ({formatMoney(selectedPayable.amount)}) is at or above the threshold ({formatMoney(largeCashThreshold)}). A second authorized person must co-sign before initial submission.
+                </p>
+
+                <div className="accountant-field-grid">
+                  <div className="field">
+                    <label htmlFor="accountant-ap-second-approver-username-input">
+                      Second Approver Username *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      id="accountant-ap-second-approver-username-input"
+                      data-help="accountant_cockpit.ap_second_approver_username_input"
+                      value={apSecondUsername}
+                      onChange={(e) => setApSecondUsername(e.target.value)}
+                      placeholder="e.g. demo.owner"
+                    />
+                  </div>
+
+                  <div className="field">
+                    <label htmlFor="accountant-ap-second-approver-password-input">
+                      Second Approver Password *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      id="accountant-ap-second-approver-password-input"
+                      data-help="accountant_cockpit.ap_second_approver_password_input"
+                      value={apSecondPassword}
+                      onChange={(e) => setApSecondPassword(e.target.value)}
+                      placeholder="••••••••"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {feedback}
+
+            <div className="actions accountant-dialog-actions">
               <button
                 type="button"
                 data-help="accountant_cockpit.cancel_settle_ap_btn"
                 onClick={() => setSelectedPayable(null)}
-                className="text-indigo-200 hover:text-white"
               >
-                ✕
+                Cancel (منسوخ)
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingSettle}
+                data-help="accountant_cockpit.submit_settle_ap_btn"
+                className="primary"
+              >
+                {isSubmittingSettle ? "Settling..." : "Confirm Settlement (ادائیگی تصدیق کریں)"}
               </button>
             </div>
-
-            <form onSubmit={handleSubmitSettleAp} className="p-6 space-y-4">
-              <div className="bg-indigo-50 border border-indigo-200 p-3.5 rounded-xl text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Payee / Vendor:</span>
-                  <strong className="text-slate-900">
-                    {selectedPayable.vendor_name || selectedPayable.employee_name || selectedPayable.payee_name}
-                  </strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Source:</span>
-                  <span className="font-mono text-slate-700">{selectedPayable.source_type} #{selectedPayable.source_id}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Original Total:</span>
-                  <span className="font-mono">{formatMoney(selectedPayable.amount)}</span>
-                </div>
-                <div className="flex justify-between font-bold text-slate-900 border-t border-indigo-200 pt-1">
-                  <span>Outstanding Balance:</span>
-                  <span className="font-mono text-indigo-700">{formatMoney(selectedPayable.balance)}</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Settlement Amount * (رقم)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    data-help="accountant_cockpit.ap_settle_amount_input"
-                    value={apSettleAmount}
-                    onChange={(e) => setApSettleAmount(e.target.value)}
-                    className="w-full text-xs font-mono font-bold px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-900"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Payment Method * (طریقہ کار)
-                  </label>
-                  <select
-                    data-help="accountant_cockpit.ap_settle_method_select"
-                    value={apSettleMethod}
-                    onChange={(e) => setApSettleMethod(e.target.value as any)}
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="Cash">Cash (نقد)</option>
-                    <option value="BankTransfer">Bank Transfer (بینک ٹرانسفر)</option>
-                    <option value="Cheque">Cheque (چیک)</option>
-                    <option value="SupplierCredit">Supplier Credit Note (سپلائر کریڈٹ نوٹ)</option>
-                  </select>
-                </div>
-              </div>
-
-              {apSettleMethod === "Cash" && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Cash Source * (کیش فنڈ)
-                  </label>
-                  <select
-                    data-help="accountant_cockpit.ap_cash_source_select"
-                    value={apCashSource}
-                    onChange={(e) => setApCashSource(e.target.value as any)}
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="Vault">Main Vault (مین والٹ)</option>
-                    <option value="Shift">Active Cash Shift (کاؤنٹر دراز)</option>
-                  </select>
-                </div>
-              )}
-
-              {apSettleMethod === "SupplierCredit" && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Select Confirmed Return Note * (کریڈٹ نوٹ منتخب کریں)
-                  </label>
-                  <select
-                    data-help="accountant_cockpit.ap_supplier_return_select"
-                    value={apSupplierReturnId || ""}
-                    onChange={(e) => setApSupplierReturnId(e.target.value ? Number(e.target.value) : null)}
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    <option value="">-- Select Confirmed Return --</option>
-                    {supplierReturns
-                      .filter((r) => r.status === "Credited" && (r.credit_left ?? 0) > 0)
-                      .map((r) => (
-                        <option key={r.return_id} value={r.return_id}>
-                          {r.return_number} - {r.vendor_name} ({formatMoney(r.credit_left)} credit left)
-                        </option>
-                      ))}
-                  </select>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Per rule:465292d1b4, a Credited return's credit_left pays that supplier's bills.
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Reference / Cheque # (حوالہ نمبر)
-                </label>
-                <input
-                  type="text"
-                  data-help="accountant_cockpit.ap_reference_no_input"
-                  value={apReferenceNo}
-                  onChange={(e) => setApReferenceNo(e.target.value)}
-                  placeholder="e.g. CHQ-98124 or FT-44021"
-                  className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-
-              {/* Dual Control Section per rule:8c0db74e85 */}
-              {isApDualRequired && (
-                <div className="bg-indigo-50/80 border border-indigo-300 p-4 rounded-xl space-y-3">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-indigo-900 font-bold text-xs">
-                      🔒 Dual Control Required (مشترکہ تصدیق لازمی ہے)
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-indigo-900">
-                    Rule 8c0db74e85: Total payable amount ({formatMoney(selectedPayable.amount)}) is at or above the threshold ({formatMoney(largeCashThreshold)}). A second authorized person must co-sign before initial submission.
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Second Approver Username *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        data-help="accountant_cockpit.ap_second_approver_username_input"
-                        value={apSecondUsername}
-                        onChange={(e) => setApSecondUsername(e.target.value)}
-                        placeholder="e.g. demo.owner"
-                        className="w-full text-xs border border-indigo-300 rounded-md px-2.5 py-1.5 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                        Second Approver Password *
-                      </label>
-                      <input
-                        type="password"
-                        required
-                        data-help="accountant_cockpit.ap_second_approver_password_input"
-                        value={apSecondPassword}
-                        onChange={(e) => setApSecondPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full text-xs border border-indigo-300 rounded-md px-2.5 py-1.5 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  data-help="accountant_cockpit.cancel_settle_ap_btn"
-                  onClick={() => setSelectedPayable(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
-                >
-                  Cancel (منسوخ)
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingSettle}
-                  data-help="accountant_cockpit.submit_settle_ap_btn"
-                  className="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isSubmittingSettle ? "Settling..." : "Confirm Settlement (ادائیگی تصدیق کریں)"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Confirm Supplier Credit (POST /finance/supplier-returns/{id}/credit) */}
       {/* ========================================================= */}
       {returnForCredit && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base">Confirm Supplier Credit Note</h3>
-                <p className="text-xs text-emerald-200">سپلائر کے کریڈٹ نوٹ کی تصدیق</p>
+        <DialogFrame className="accountant-dialog" titleId="accountant-credit-title" onClose={() => setReturnForCredit(null)} closable={!isSubmittingCredit}>
+          <div className="dialog-head">
+            <div>
+              <h2 id="accountant-credit-title">Confirm Supplier Credit Note</h2>
+              <p>سپلائر کے کریڈٹ نوٹ کی تصدیق</p>
+            </div>
+            <button aria-label={symbolLabel("Close", "بند کریں")}
+              type="button"
+              data-help="accountant_cockpit.cancel_confirm_credit_btn"
+              onClick={() => setReturnForCredit(null)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmitConfirmCredit} className="accountant-stack">
+            <div className="accountant-summary" data-tone="success">
+              <div className="accountant-summary-row">
+                <span>Return Note #:</span>
+                <strong>{returnForCredit.return_number}</strong>
               </div>
+              <div className="accountant-summary-row">
+                <span>Supplier:</span>
+                <strong>{returnForCredit.vendor_name}</strong>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Item:</span>
+                <span>{returnForCredit.drug_name} (Qty: {returnForCredit.qty})</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Value at Cost:</span>
+                <span>{formatMoney(returnForCredit.value_at_cost)}</span>
+              </div>
+            </div>
+
+            <div className="accountant-field-grid">
+              <div className="field">
+                <label htmlFor="accountant-credit-note-no-input">
+                  Credit Note # * (کریڈٹ نوٹ نمبر)
+                </label>
+                <input
+                  type="text"
+                  required
+                  id="accountant-credit-note-no-input"
+                  data-help="accountant_cockpit.credit_note_no_input"
+                  value={creditNoteNo}
+                  onChange={(e) => setCreditNoteNo(e.target.value)}
+                  placeholder="e.g. CN-2026-0042"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="accountant-credit-note-date-input">
+                  Credit Note Date * (تاریخ)
+                </label>
+                <input
+                  type="date"
+                  required
+                  id="accountant-credit-note-date-input"
+                  data-help="accountant_cockpit.credit_note_date_input"
+                  value={creditNoteDate}
+                  onChange={(e) => setCreditNoteDate(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="accountant-credit-amount-input">
+                Credited Amount (PKR) * (منظور شدہ رقم)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                required
+                id="accountant-credit-amount-input"
+                data-help="accountant_cockpit.credit_amount_input"
+                value={creditAmount}
+                onChange={(e) => setCreditAmount(e.target.value)}
+                placeholder="0.00"
+              />
+              <p className="accountant-muted">
+                Any difference from cost value is automatically posted as write-off or gain on write-off account.
+              </p>
+            </div>
+
+            <div className="field">
+              <label htmlFor="accountant-credit-note-input">
+                Audit Note / Remarks (تفصیل)
+              </label>
+              <input
+                type="text"
+                id="accountant-credit-note-input"
+                data-help="accountant_cockpit.credit_note_input"
+                value={creditNoteText}
+                onChange={(e) => setCreditNoteText(e.target.value)}
+                placeholder="e.g. Confirmed with supplier statement"
+              />
+            </div>
+
+            {feedback}
+
+            <div className="actions accountant-dialog-actions">
               <button
                 type="button"
                 data-help="accountant_cockpit.cancel_confirm_credit_btn"
                 onClick={() => setReturnForCredit(null)}
-                className="text-emerald-200 hover:text-white"
               >
-                ✕
+                Cancel (منسوخ)
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingCredit}
+                data-help="accountant_cockpit.submit_confirm_credit_btn"
+                className="primary"
+              >
+                {isSubmittingCredit ? "Confirming..." : "Confirm Credit Note (کریڈٹ نوٹ منظور کریں)"}
               </button>
             </div>
-
-            <form onSubmit={handleSubmitConfirmCredit} className="p-6 space-y-4">
-              <div className="bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Return Note #:</span>
-                  <strong className="text-slate-900">{returnForCredit.return_number}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Supplier:</span>
-                  <strong className="text-slate-800">{returnForCredit.vendor_name}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Item:</span>
-                  <span className="text-slate-800">{returnForCredit.drug_name} (Qty: {returnForCredit.qty})</span>
-                </div>
-                <div className="flex justify-between font-bold text-slate-900 border-t border-emerald-200 pt-1">
-                  <span>Value at Cost:</span>
-                  <span className="font-mono text-emerald-800">{formatMoney(returnForCredit.value_at_cost)}</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Credit Note # * (کریڈٹ نوٹ نمبر)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    data-help="accountant_cockpit.credit_note_no_input"
-                    value={creditNoteNo}
-                    onChange={(e) => setCreditNoteNo(e.target.value)}
-                    placeholder="e.g. CN-2026-0042"
-                    className="w-full text-xs font-mono border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Credit Note Date * (تاریخ)
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    data-help="accountant_cockpit.credit_note_date_input"
-                    value={creditNoteDate}
-                    onChange={(e) => setCreditNoteDate(e.target.value)}
-                    className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Credited Amount * (منظور شدہ رقم)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">PKR</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    data-help="accountant_cockpit.credit_amount_input"
-                    value={creditAmount}
-                    onChange={(e) => setCreditAmount(e.target.value)}
-                    placeholder="0.00"
-                    className="w-full text-xs font-mono font-bold pl-12 pr-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500 text-slate-900"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Any difference from cost value is automatically posted as write-off or gain on write-off account.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Audit Note / Remarks (تفصیل)
-                </label>
-                <input
-                  type="text"
-                  data-help="accountant_cockpit.credit_note_input"
-                  value={creditNoteText}
-                  onChange={(e) => setCreditNoteText(e.target.value)}
-                  placeholder="e.g. Confirmed with supplier statement"
-                  className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  data-help="accountant_cockpit.cancel_confirm_credit_btn"
-                  onClick={() => setReturnForCredit(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
-                >
-                  Cancel (منسوخ)
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingCredit}
-                  data-help="accountant_cockpit.submit_confirm_credit_btn"
-                  className="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isSubmittingCredit ? "Confirming..." : "Confirm Credit Note (کریڈٹ نوٹ منظور کریں)"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Refuse Supplier Credit (POST /finance/supplier-returns/{id}/refuse) */}
       {/* ========================================================= */}
       {returnForRefusal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-rose-700 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base">Record Supplier Credit Refusal</h3>
-                <p className="text-xs text-rose-200">سپلائر کی جانب سے کریڈٹ انکار اور رائٹ آف کا اندراج</p>
+        <DialogFrame className="accountant-dialog" titleId="accountant-refusal-title" onClose={() => setReturnForRefusal(null)} closable={!isSubmittingRefusal}>
+          <div className="dialog-head">
+            <div>
+              <h2 id="accountant-refusal-title">Record Supplier Credit Refusal</h2>
+              <p>سپلائر کی جانب سے کریڈٹ انکار اور رائٹ آف کا اندراج</p>
+            </div>
+            <button aria-label={symbolLabel("Close", "بند کریں")}
+              type="button"
+              data-help="accountant_cockpit.cancel_refusal_btn"
+              onClick={() => setReturnForRefusal(null)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmitRefuseCredit} className="accountant-stack">
+            <div className="accountant-summary" data-tone="danger">
+              <div className="accountant-summary-row">
+                <span>Return Note #:</span>
+                <strong>{returnForRefusal.return_number}</strong>
               </div>
+              <div className="accountant-summary-row">
+                <span>Supplier:</span>
+                <strong>{returnForRefusal.vendor_name}</strong>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Item:</span>
+                <span>{returnForRefusal.drug_name}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Claim to Write Off:</span>
+                <span>{formatMoney(returnForRefusal.value_at_cost)}</span>
+              </div>
+            </div>
+
+            <div className="field">
+              <label htmlFor="accountant-refusal-note-input">
+                Refusal Reason / Justification * (انکار کی وجہ)
+              </label>
+              <textarea
+                rows={3}
+                required
+                id="accountant-refusal-note-input"
+                data-help="accountant_cockpit.refusal_note_input"
+                value={refusalNoteText}
+                onChange={(e) => setRefusalNoteText(e.target.value)}
+                placeholder="Explain why the supplier refused credit (e.g. Return rejected due to damaged packaging; claimed written off per hospital policy)."
+              />
+            </div>
+
+            {feedback}
+
+            <div className="actions accountant-dialog-actions">
               <button
                 type="button"
                 data-help="accountant_cockpit.cancel_refusal_btn"
                 onClick={() => setReturnForRefusal(null)}
-                className="text-rose-200 hover:text-white"
               >
-                ✕
+                Cancel (منسوخ)
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmittingRefusal}
+                data-help="accountant_cockpit.submit_refusal_btn"
+                className="btn-outline-danger"
+              >
+                {isSubmittingRefusal ? "Recording..." : "Record Refusal & Write Off (انکار کا اندراج کریں)"}
               </button>
             </div>
-
-            <form onSubmit={handleSubmitRefuseCredit} className="p-6 space-y-4">
-              <div className="bg-rose-50 border border-rose-200 p-3.5 rounded-xl text-xs space-y-1">
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Return Note #:</span>
-                  <strong className="text-slate-900">{returnForRefusal.return_number}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Supplier:</span>
-                  <strong className="text-slate-800">{returnForRefusal.vendor_name}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-600">Item:</span>
-                  <span className="text-slate-800">{returnForRefusal.drug_name}</span>
-                </div>
-                <div className="flex justify-between font-bold text-slate-900 border-t border-rose-200 pt-1">
-                  <span>Claim to Write Off:</span>
-                  <span className="font-mono text-rose-800">{formatMoney(returnForRefusal.value_at_cost)}</span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Refusal Reason / Justification * (انکار کی وجہ)
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  data-help="accountant_cockpit.refusal_note_input"
-                  value={refusalNoteText}
-                  onChange={(e) => setRefusalNoteText(e.target.value)}
-                  placeholder="Explain why the supplier refused credit (e.g. Return rejected due to damaged packaging; claimed written off per hospital policy)."
-                  className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                />
-              </div>
-
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  data-help="accountant_cockpit.cancel_refusal_btn"
-                  onClick={() => setReturnForRefusal(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
-                >
-                  Cancel (منسوخ)
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmittingRefusal}
-                  data-help="accountant_cockpit.submit_refusal_btn"
-                  className="px-5 py-2 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
-                >
-                  {isSubmittingRefusal ? "Recording..." : "Record Refusal & Write Off (انکار کا اندراج کریں)"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          </form>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Return Note Detail & PDF (GET /pharmacy-admin/supplier-returns/{id}) */}
       {/* ========================================================= */}
       {selectedReturnDetail && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-base">Supplier Return Note #{selectedReturnDetail.return_number}</h3>
-                <p className="text-xs text-slate-400">سپلائر واپسی تفصیلات اور پی ڈی ایف واؤچر</p>
+        <DialogFrame className="accountant-dialog" titleId="accountant-return-detail-title" onClose={() => setSelectedReturnDetail(null)}>
+          <div className="dialog-head">
+            <div>
+              <h2 id="accountant-return-detail-title">Supplier Return Note #{selectedReturnDetail.return_number}</h2>
+              <p className="accountant-muted">سپلائر واپسی تفصیلات اور پی ڈی ایف واؤچر</p>
+            </div>
+            <button aria-label={symbolLabel("Close", "بند کریں")}
+              type="button"
+              data-help="accountant_cockpit.close_return_detail_btn"
+              onClick={() => setSelectedReturnDetail(null)}
+            >
+              <UiIcon name="close" />
+            </button>
+          </div>
+          {feedback}
+
+
+          <div className="accountant-stack">
+            {pdfDownloadedNotice && (
+              <div className="notice">
+                {pdfDownloadedNotice}
               </div>
+            )}
+
+            <div className="accountant-summary" data-tone="neutral">
+              <div className="accountant-summary-row">
+                <span className="accountant-muted">Supplier / Vendor:</span>
+                <strong>{selectedReturnDetail.vendor_name}</strong>
+              </div>
+              <div className="accountant-summary-row">
+                <span className="accountant-muted">Drug Name:</span>
+                <span>{selectedReturnDetail.drug_name}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span className="accountant-muted">Batch # / Expiry:</span>
+                <span>
+                  {selectedReturnDetail.batch_no} (Exp: {selectedReturnDetail.expiry_date})
+                </span>
+              </div>
+              <div className="accountant-summary-row">
+                <span className="accountant-muted">Quantity & Unit Cost:</span>
+                <span>
+                  {selectedReturnDetail.qty} @ {formatMoney(selectedReturnDetail.unit_cost)}
+                </span>
+              </div>
+              <div className="accountant-summary-row">
+                <span>Value at Cost:</span>
+                <span>{formatMoney(selectedReturnDetail.value_at_cost)}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span className="accountant-muted">Return Reason:</span>
+                <span>{selectedReturnDetail.reason}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span className="accountant-muted">Returned By:</span>
+                <span>{selectedReturnDetail.returned_by_name}</span>
+              </div>
+              <div className="accountant-summary-row">
+                <span className="accountant-muted">Status:</span>
+                <span>{selectedReturnDetail.status}</span>
+              </div>
+              {selectedReturnDetail.credit_note_no && (
+                <div className="accountant-summary-row">
+                  <span className="accountant-muted">Credit Note No:</span>
+                  <span>{selectedReturnDetail.credit_note_no}</span>
+                </div>
+              )}
+              {selectedReturnDetail.credit_left !== null && (
+                <div className="accountant-summary-row">
+                  <span className="accountant-muted">Credit Left:</span>
+                  <span>{formatMoney(selectedReturnDetail.credit_left)}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="actions accountant-dialog-actions">
+              <button
+                type="button"
+                data-help="accountant_cockpit.download_return_pdf_btn"
+                onClick={() => handleDownloadReturnPdf(selectedReturnDetail.return_id)}
+                disabled={isDownloadingPdf}
+                className="primary"
+              >
+                <span>View / Print Return Note PDF</span>
+                <span>(پی ڈی ایف)</span>
+              </button>
+
               <button
                 type="button"
                 data-help="accountant_cockpit.close_return_detail_btn"
                 onClick={() => setSelectedReturnDetail(null)}
-                className="text-slate-400 hover:text-white"
               >
-                ✕
+                Close
               </button>
             </div>
-
-            <div className="p-6 space-y-4">
-              {pdfDownloadedNotice && (
-                <div className="p-2.5 rounded bg-emerald-50 text-emerald-800 text-xs border border-emerald-200">
-                  {pdfDownloadedNotice}
-                </div>
-              )}
-
-              <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl text-xs space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Supplier / Vendor:</span>
-                  <strong className="text-slate-800">{selectedReturnDetail.vendor_name}</strong>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Drug Name:</span>
-                  <span className="text-slate-800 font-medium">{selectedReturnDetail.drug_name}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Batch # / Expiry:</span>
-                  <span className="font-mono text-slate-700">
-                    {selectedReturnDetail.batch_no} (Exp: {selectedReturnDetail.expiry_date})
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Quantity & Unit Cost:</span>
-                  <span className="font-mono text-slate-700">
-                    {selectedReturnDetail.qty} @ {formatMoney(selectedReturnDetail.unit_cost)}
-                  </span>
-                </div>
-                <div className="flex justify-between font-bold text-slate-900 border-t border-slate-200 pt-1.5">
-                  <span>Value at Cost:</span>
-                  <span className="font-mono text-indigo-700">{formatMoney(selectedReturnDetail.value_at_cost)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Return Reason:</span>
-                  <span className="text-slate-800">{selectedReturnDetail.reason}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Returned By:</span>
-                  <span className="text-slate-800">{selectedReturnDetail.returned_by_name}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Status:</span>
-                  <span className="font-bold text-indigo-800 uppercase text-[10px]">{selectedReturnDetail.status}</span>
-                </div>
-                {selectedReturnDetail.credit_note_no && (
-                  <div className="flex justify-between border-t border-slate-200 pt-1.5">
-                    <span className="text-slate-500">Credit Note No:</span>
-                    <span className="font-mono font-bold text-emerald-700">{selectedReturnDetail.credit_note_no}</span>
-                  </div>
-                )}
-                {selectedReturnDetail.credit_left !== null && (
-                  <div className="flex justify-between">
-                    <span className="text-slate-500">Credit Left:</span>
-                    <span className="font-mono font-bold text-emerald-700">{formatMoney(selectedReturnDetail.credit_left)}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  data-help="accountant_cockpit.download_return_pdf_btn"
-                  onClick={() => handleDownloadReturnPdf(selectedReturnDetail.return_id)}
-                  disabled={isDownloadingPdf}
-                  className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm flex items-center space-x-1.5 transition-colors disabled:opacity-50"
-                >
-                  <span>🖶 View / Print Return Note PDF</span>
-                  <span className="text-[10px] text-indigo-200 font-normal">(پی ڈی ایف)</span>
-                </button>
-
-                <button
-                  type="button"
-                  data-help="accountant_cockpit.close_return_detail_btn"
-                  onClick={() => setSelectedReturnDetail(null)}
-                  className="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

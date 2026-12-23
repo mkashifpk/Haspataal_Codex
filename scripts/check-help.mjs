@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { parse } from "@babel/parser";
 import {
@@ -11,9 +12,18 @@ import { foundationErrors } from "../src/foundation-errors.ts";
 
 export function checkHelp({
   media = true,
+  requireCompleteMedia = false,
   read = (file) => fs.readFileSync(file, "utf8"),
 } = {}) {
   const catalogue = JSON.parse(read("src/foundation-catalogue.json"));
+  const { pending, sharedExamples } = JSON.parse(fs.readFileSync("src/handbook-media.json", "utf8"));
+  const pendingScreens = Object.keys(pending);
+  const observedExamples = new Map();
+  for (const id of pendingScreens) {
+    assert(deliveredHelpScreens.includes(id) && pending[id].trim(), `Invalid pending screenshot entry ${id}`);
+  }
+  if (requireCompleteMedia) assert.equal(pendingScreens.length, 0,
+    `Verified handbook captures still pending for ${pendingScreens.join(", ")}`);
   const taskMap = JSON.parse(read("src/foundation-task-map.json"));
   const pages = parse(read("src/help.ts"), {
     sourceType: "module",
@@ -94,8 +104,20 @@ export function checkHelp({
     if (media)
       for (const lang of ["en", "ur"]) {
         const filename = `public/handbook/${id}-${lang}.png`;
+        if (Object.hasOwn(pending, id)) {
+          assert(!fs.existsSync(filename), `${id}: replace both screenshots and clear the pending entry together`);
+          continue;
+        }
         assert(fs.existsSync(filename), `${id}: missing ${lang} screenshot`);
         const png = fs.readFileSync(filename);
+        const hash = `${lang}:${createHash("sha256").update(png).digest("hex")}`;
+        const previous = observedExamples.get(hash);
+        if (previous) {
+          assert(sharedExamples.some((group) => group.includes(previous) && group.includes(id)),
+            `${id}: ${lang} screenshot duplicates ${previous} outside a shared workflow`);
+        } else {
+          observedExamples.set(hash, id);
+        }
         assert.equal(
           png.subarray(0, 8).toString("hex"),
           "89504e470d0a1a0a",
@@ -426,13 +448,15 @@ export function checkHelp({
     controlGroups: used.size,
     faqSeeds: catalogue.faq.length,
     workspaceGuides: catalogue.roles.length,
+    pendingScreens,
     inventory,
   };
 }
 if (process.argv[1]?.replaceAll("\\", "/").endsWith("scripts/check-help.mjs")) {
-  const r = checkHelp();
+  const r = checkHelp({ requireCompleteMedia: process.argv.includes("--require-complete-media") });
   console.log(
     `Handbook coverage passed: ${r.screens} screens, ${r.controls} controls, ${r.controlGroups} groups, ${r.faqSeeds} FAQ seeds, ${r.workspaceGuides} workspace guides.`,
   );
+  if (r.pendingScreens.length) console.log(`Verified handbook captures pending: ${r.pendingScreens.join(", ")}.`);
 }
 

@@ -4,6 +4,7 @@ const {
   WebContentsView,
   ipcMain,
   safeStorage,
+  screen,
   dialog,
   session,
   protocol,
@@ -20,6 +21,8 @@ const { X509Certificate } = require("node:crypto");
 const { pathToFileURL } = require("node:url");
 const { assetUrl } = require("./local-assets.cjs");
 const { migrateRecovery } = require("./recovery-migration.cjs");
+const { openPdfPreview } = require("./pdf-preview.cjs");
+const { minimumWindowSize, readWindowState, restoreWindowBounds, trackWindowState } = require("./window-state.cjs");
 let recoveryMigrationError;
 let hasAppWindow = false;
 const terminalUrl = "app://terminal/index.html";
@@ -66,6 +69,7 @@ let connected = false,
   prefs = { theme: "Light", language: "en", ui_scale_pct: 100 };
 const windows = new Map(),
   streams = new Map();
+const openingWorkspaceWindows = new Map();
 const facilityTargets = new WeakMap();
 const clinicalViewers = new Set();
 
@@ -686,14 +690,19 @@ function connectStream(id) {
 }
 function createWindow(workspace = null, facilityTarget) {
   hasAppWindow = true;
+  const stateFile = workspace === null
+    ? path.join(app.getPath("userData"), "launcher-window.json")
+    : null;
+  const saved = stateFile && readWindowState(stateFile, screen);
+  const show = !BUILD_IS_DEV || !process.env.HASPATAAL_TEST;
   const win = new BrowserWindow({
     width: 1366,
     height: 900,
-    minWidth: 640,
-    minHeight: 480,
+    ...saved?.bounds,
+    ...minimumWindowSize,
     title: "Haspataal",
     backgroundColor: "#f6f7f8",
-    show: !process.env.HASPATAAL_TEST,
+    show: show && !saved,
     webPreferences: {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
@@ -701,6 +710,14 @@ function createWindow(workspace = null, facilityTarget) {
       sandbox: true,
     },
   });
+  if (stateFile) {
+    if (saved) {
+      restoreWindowBounds(win, saved.bounds);
+      if (saved.maximized) win.maximize();
+      else if (show) win.show();
+    }
+    trackWindowState(win, stateFile);
+  }
   windows.set(win.id, workspace);
   if (facilityTarget) facilityTargets.set(win, facilityTarget);
   win.setMenu(null);
@@ -710,8 +727,9 @@ function createWindow(workspace = null, facilityTarget) {
   });
   win.webContents.on("before-input-event", (event, input) => {
     if (
-      (input.control || input.meta) &&
-      ["+", "=", "-", "0"].includes(input.key)
+      (Boolean(input.control) !== Boolean(input.meta)) && !input.alt &&
+      ["+", "=", "-", "0"].includes(input.key) &&
+      (!input.shift || input.key === "+" || input.key === "=")
     ) {
       event.preventDefault();
       if (input.type === "keyDown")
@@ -749,7 +767,7 @@ function createWindow(workspace = null, facilityTarget) {
 async function loadProvisioning() {
   const selected = await selectConfiguration({
     savedPath: locationFile(),
-    developmentFile: !app.isPackaged
+    developmentFile: BUILD_IS_DEV && !app.isPackaged
       ? process.env.HASPATAAL_DEV_CONFIG
       : undefined,
   });
@@ -939,7 +957,11 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
         if(!target.canceled)fs.writeFileSync(target.filePath,r.bytes);
         return {ok:true,data:{saved:!target.canceled,type:scan.type}};
       }
-      const viewer=new BrowserWindow({width:1050,height:850,parent:win,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,plugins:scan.type==='application/pdf'}});
+      if (scan.type === 'application/pdf') {
+        try { return { ok: true, data: { opened: await openPdfPreview(win, r.bytes, clinicalViewers), type: scan.type } }; }
+        catch { throw new Error('The scan preview could not open. Save the same scan instead.'); }
+      }
+      const viewer=new BrowserWindow({width:1050,height:850,parent:win,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
       clinicalViewers.add(viewer);viewer.once('closed',()=>clinicalViewers.delete(viewer));
       viewer.webContents.setWindowOpenHandler(()=>({action:'deny'}));
       viewer.webContents.on('will-navigate',e=>e.preventDefault());
@@ -1271,20 +1293,12 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
       if(r.status!==200){try{r.body=JSON.parse(r.bytes.toString("utf8"))}catch{}return errorResult(r)}
       if(String(r.headers["content-type"]).split(";")[0]!=="application/pdf" || !r.bytes.subarray(0,5).equals(Buffer.from("%PDF-")))throw new Error("The server did not return a PDF");
       if(args.preview){
-        const viewer=new BrowserWindow({width:1050,height:850,parent:win,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,plugins:true}});
-        clinicalViewers.add(viewer);viewer.once("closed",()=>clinicalViewers.delete(viewer));
-        viewer.webContents.setWindowOpenHandler(()=>({action:"deny"}));
-        viewer.webContents.on("will-navigate",e=>e.preventDefault());
         try {
-          await viewer.loadURL("data:application/pdf;base64,"+r.bytes.toString("base64"));
-        } catch {
-          if(viewer.isDestroyed())return{ok:true,data:{opened:false,cancelled:true}};
-          viewer.destroy();
-          throw new Error("The PDF preview could not open. Save the document and open it in your PDF reader.");
-        }
-        return{ok:true,data:{opened:true}};
+          const opened = await openPdfPreview(win, r.bytes, clinicalViewers);
+          return { ok: true, data: opened ? { opened } : { opened, cancelled: true } };
+        } catch { throw new Error("The PDF preview could not open. Save the document and open it in your PDF reader."); }
       }
-      const selected=await dialog.showSaveDialog(win,{defaultPath:args.path.startsWith('/facility/drills/') ? 'Haspataal-drill-'+args.path.split('/')[3]+'.pdf' : args.path === '/diagnostics/services/pdf' ? 'Haspataal-diagnostic-services.pdf' : args.path === '/diagnostics/imaging-policy/pdf' ? 'Haspataal-imaging-policy.pdf' : `Clinical-document-${args.path.split("/")[args.path.startsWith("/imaging/orders/") ? 3 : 2]}.pdf`,filters:[{name:"PDF",extensions:["pdf"]}]});
+      const selected=await dialog.showSaveDialog(win,{defaultPath:args.path.startsWith('/facility/drills/') ? 'Haspataal-drill-'+args.path.split('/')[3]+'.pdf' : args.path === '/diagnostics/services/pdf' ? 'Haspataal-diagnostic-services.pdf' : args.path === '/diagnostics/imaging-policy/pdf' ? 'Haspataal-imaging-policy.pdf' : args.path === '/medication-safety/high-alert-list/pdf' ? 'Haspataal-high-alert-list.pdf' : args.path === '/medication-safety/policy/pdf' ? 'Haspataal-medication-policy.pdf' : args.path.startsWith('/pharmacy/storage-checks/register/pdf') ? 'Haspataal-storage-register.pdf' : `Clinical-document-${args.path.split("/")[args.path.startsWith("/imaging/orders/") ? 3 : 2]}.pdf`,filters:[{name:"PDF",extensions:["pdf"]}]});
       if(requestSession!==auth || !permissionAllows(op,auth?.user))throw new Error("The session or permission changed before saving the PDF");
       if(!selected.canceled)fs.writeFileSync(selected.filePath,r.bytes);
       return {ok:true,data:{saved:!selected.canceled}};
@@ -1308,7 +1322,7 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
       });
       if (printed.bytes) {
         const selected =
-          process.env.HASPATAAL_TEST === "1"
+          BUILD_IS_DEV && process.env.HASPATAAL_TEST === "1"
             ? {
                 canceled: false,
                 filePath: path.join(root, "artifacts/opd-slip.pdf"),
@@ -1469,31 +1483,56 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
         !auth?.user.workspaces.some((w) => w.code === args.code)
       )
         throw new Error("Workspace is not permitted");
-      const est = await api("GET", "/establishment");
-      if (!est.ok) return est;
-      if (
-        est.data.views.workspaces.some(
-          (v) => v.workspace === args.code && v.view === "hidden",
-        )
-      )
-        throw new Error("This workspace is hidden by the facility services");
-      if (args.facilityTarget !== undefined) {
-        const actor = auth?.user.user_id;
-        if (!args.newWindow || typeof args.code !== "string" ||
-            typeof args.facilityTarget !== "string" ||
-            !auth?.user.permissions.includes("establishment.manage"))
-          throw new Error("This Facility destination is not permitted");
-        if (est.data.views.screens.some(view => view.screen_id === args.facilityTarget && view.view === "hidden"))
-          throw new Error("This screen is hidden by the facility services");
-        const outline = await api("GET", "/meta/handbook?workspace=" + encodeURIComponent(args.code), undefined, args.code);
-        if (!outline.ok) return outline;
-        if (auth?.user.user_id !== actor || !outline.data.workspaces.some(window =>
-          window.code === args.code && window.screens.some(screen => screen.id === args.facilityTarget)))
-          throw new Error("This Facility destination is not available in that workspace");
-        createWindow(args.code, args.facilityTarget);
-      } else if (args.newWindow) createWindow(args.code);
-      else windows.set(win.id, args.code);
-      return { ok: true };
+      const destination = args.facilityTarget === undefined ? [] : [args.facilityTarget];
+      const openingKey = args.newWindow ? JSON.stringify([win.id, auth?.user.user_id, args.code, destination]) : null;
+      const opening = openingWorkspaceWindows.get(openingKey);
+      if (opening) return await opening;
+
+      let newWindow;
+      const select = async () => {
+        const est = await api("GET", "/establishment");
+        if (!est.ok) return est;
+        if (est.data.views.workspaces.some(v => v.workspace === args.code && v.view === "hidden"))
+          throw new Error("This workspace is hidden by the facility services");
+        if (args.facilityTarget !== undefined) {
+          const actor = auth?.user.user_id;
+          if (!args.newWindow || typeof args.code !== "string" ||
+              typeof args.facilityTarget !== "string" ||
+              !auth?.user.permissions.includes("establishment.manage"))
+            throw new Error("This Facility destination is not permitted");
+          if (est.data.views.screens.some(view => view.screen_id === args.facilityTarget && view.view === "hidden"))
+            throw new Error("This screen is hidden by the facility services");
+          const outline = await api("GET", "/meta/handbook?workspace=" + encodeURIComponent(args.code), undefined, args.code);
+          if (!outline.ok) return outline;
+          if (auth?.user.user_id !== actor || !outline.data.workspaces.some(window =>
+            window.code === args.code && window.screens.some(screen => screen.id === args.facilityTarget)))
+            throw new Error("This Facility destination is not available in that workspace");
+        }
+        if (args.newWindow) newWindow = createWindow(args.code, args.facilityTarget);
+        else windows.set(win.id, args.code);
+        return { ok: true };
+      };
+      if (!openingKey) return await select();
+
+      // Keep rapid repeats together across both authorization and renderer load.
+      const pending = select();
+      openingWorkspaceWindows.set(openingKey, pending);
+      try {
+        return await pending;
+      } finally {
+        const contents = newWindow && !newWindow.isDestroyed() ? newWindow.webContents : null;
+        if (contents?.isLoading()) {
+          const release = () => {
+            openingWorkspaceWindows.delete(openingKey);
+            newWindow.off("closed", release);
+            if (!contents.isDestroyed()) contents.off("did-stop-loading", release);
+          };
+          newWindow.once("closed", release);
+          contents.once("did-stop-loading", release);
+        } else {
+          openingWorkspaceWindows.delete(openingKey);
+        }
+      }
     }
     if (action === "stream") {
       connectStream(win.id);
@@ -1647,7 +1686,7 @@ ipcMain.handle("terminal", async (event, action, args = {}) => {
   }
 });
 app.whenReady().then(async () => {
-  if (process.env.HASPATAAL_TEST_DATA)
+  if (BUILD_IS_DEV && process.env.HASPATAAL_TEST_DATA)
     app.setPath("userData", process.env.HASPATAAL_TEST_DATA);
   fs.mkdirSync(app.getPath("userData"), { recursive: true });
   protocol.handle("app", (request) => {

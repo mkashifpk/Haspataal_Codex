@@ -16,7 +16,7 @@ const rate=(n:number|null,target:number)=><strong className={n!==null&&n<target?
 const value=(x:string|number|null|undefined)=>x??"—";
 function block(title:string,columns:string[],rows:ReactNode[][]){
  return <article className="card"><h2>{title}</h2>
-  <QualityTable columns={columns} rows={rows.map((cells,key)=>({key,cells}))} empty={t("No entries for this selection.","اس انتخاب میں کوئی اندراج نہیں۔")}/>
+  <QualityTable label={title} columns={columns} rows={rows.map((cells,key)=>({key,cells}))} empty={t("No entries for this selection.","اس انتخاب میں کوئی اندراج نہیں۔")}/>
  </article>;
 }
 export function DiagnosticsQuality({screenId,user,view,connected,combined,timeZone,revision,onOpenHelp}:{
@@ -74,7 +74,7 @@ export function DiagnosticsQuality({screenId,user,view,connected,combined,timeZo
   {view==="open_work"&&<p className="notice" role="status">{t("No new work for the retiring service. Review the existing records here.","بند ہوتی سروس کے لیے نیا کام نہیں۔ موجودہ ریکارڈ یہاں دیکھیں۔")}</p>}
   {view==="records"&&<p className="notice" role="status">{t("Diagnostic records and history.","تشخیصی ریکارڈ اور تاریخ۔")}</p>}
   {!visible?<Empty>{t("Diagnostic quality is unavailable in this service view.","اس سروس منظر میں تشخیصی معیار دستیاب نہیں۔")}</Empty>:<>
-   <QualityPeriod range={range} apply={setRange}>
+   <QualityPeriod range={range} apply={setRange} controlClassName="field-action-row">
     <Field label={t("Diagnostic service","تشخیصی خدمت")}><select data-help="dq.service" value={service} onChange={e=>setService(e.target.value as Service)}><option value="Lab">{t("Laboratory","لیبارٹری")}</option><option value="Imaging">{t("Imaging","امیجنگ")}</option></select></Field>
     <button type="button" data-help="dq.service" onClick={()=>setRefreshCount(n=>n+1)}>{t("Refresh diagnostics","تشخیص تازہ کریں")}</button>
    </QualityPeriod>

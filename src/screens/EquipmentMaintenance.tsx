@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import {canReadDirectory} from "../DirectoryPicker";
 import {DirectoryPicker} from "../DirectoryPicker";
 import { equipmentText, equipmentValue } from "../equipment-maintenance-copy";
@@ -1320,7 +1322,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                 gap: "6px",
               }}
             >
-              <span>📄</span>
+              <span><UiIcon name="document" /></span>
               <span>
                 {pdfBusy
                   ? equipmentText("Exporting PDF...", lang)
@@ -1366,7 +1368,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                 gap: "6px",
               }}
             >
-              <span>➕</span>
+              <span><UiIcon name="add" /></span>
               <span> {equipmentText("Onboard New Equipment", lang)} </span>
             </button>
 
@@ -1514,7 +1516,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
               gap: "8px",
             }}
           >
-            <span> {equipmentText("📅 Maintenance Schedule", lang)} </span>
+            <span> <UiIcon name="calendar" />{" "}{equipmentText("Maintenance Schedule", lang)} </span>
             {overdueCount > 0 && (
               <span
                 style={{
@@ -1551,7 +1553,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
             }}
           >
             {" "}
-            {equipmentText("🏥 Equipment Inventory", lang)}{" "}
+            <UiIcon name="hospital" />{" "}{equipmentText("Equipment Inventory", lang)}{" "}
           </button>
 
           <button
@@ -1574,7 +1576,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
             }}
           >
             {" "}
-            {equipmentText("📝 Maintenance Log", lang)}{" "}
+            <UiIcon name="edit" />{" "}{equipmentText("Maintenance Log", lang)}{" "}
           </button>
 
           <button
@@ -1597,7 +1599,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
             }}
           >
             {" "}
-            {equipmentText("📊 MSDS FMS 122-125 KPIs", lang)}{" "}
+            <UiIcon name="chart" />{" "}{equipmentText("MSDS FMS 122-125 KPIs", lang)}{" "}
           </button>
 
           <button
@@ -1621,7 +1623,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
             }}
           >
             {" "}
-            {equipmentText("⚙️ Asset Onboarding Wizard", lang)}{" "}
+            <UiIcon name="settings" />{" "}{equipmentText("Asset Onboarding Wizard", lang)}{" "}
           </button>
         </nav>
 
@@ -1650,7 +1652,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                     color: "#b91c1c",
                   }}
                 >
-                  <span style={{ fontSize: "1.3rem" }}>⚠️</span>
+                  <span style={{ fontSize: "1.3rem" }}><UiIcon name="alert" /></span>
                   <div>
                     <strong>
                       {" "}
@@ -1832,7 +1834,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                 }}
               >
                 {" "}
-                {equipmentText("🔄 Refresh", lang)}{" "}
+                <UiIcon name="refresh" />{" "}{equipmentText("Refresh", lang)}{" "}
               </button>
             </div>
 
@@ -2410,7 +2412,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                         }}
                       >
                         {" "}
-                        {equipmentText("✏️ Edit Specs", lang)}{" "}
+                        <UiIcon name="edit" />{" "}{equipmentText("Edit Specs", lang)}{" "}
                       </button>
                       <button
                         type="button"
@@ -2438,7 +2440,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                         }}
                       >
                         {" "}
-                        {equipmentText("➕ Record Visit", lang)}{" "}
+                        <UiIcon name="add" />{" "}{equipmentText("Record Visit", lang)}{" "}
                       </button>
                     </div>
                   </div>
@@ -2590,7 +2592,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                         }}
                       >
                         {" "}
-                        {equipmentText("➕ Add Plan", lang)}{" "}
+                        <UiIcon name="add" />{" "}{equipmentText("Add Plan", lang)}{" "}
                       </button>
                     </div>
 
@@ -2832,7 +2834,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                                 <td
                                   style={{
                                     padding: "8px",
-                                    fontFamily: "monospace",
+                                    fontFamily: "var(--font-mono)",
                                   }}
                                 >
                                   {r.certificate_no || "—"}
@@ -3214,7 +3216,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                           <td
                             style={{
                               padding: "10px 14px",
-                              fontFamily: "monospace",
+                              fontFamily: "var(--font-mono)",
                             }}
                           >
                             {rec.certificate_no || "—"}
@@ -4946,8 +4948,8 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                     }}
                   >
                     {" "}
-                    {equipmentText(
-                      "Complete Onboarding & Commission Item ✔",
+                    <UiIcon name="check" />{" "}{equipmentText(
+                      "Complete Onboarding & Commission Item",
                       lang,
                     )}{" "}
                   </button>
@@ -5008,7 +5010,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                     lang,
                   )}{" "}
                 </h3>
-                <button
+                <button aria-label={symbolLabel("Close", "بند کریں")}
                   type="button"
                   data-help="em-visit-modal-close"
                   onClick={() => setIsRecordVisitModalOpen(false)}
@@ -5019,7 +5021,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                     cursor: "pointer",
                   }}
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
 
@@ -5535,7 +5537,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                       fontSize: "0.85rem",
                     }}
                   >
-                    ⚠️ <strong> {equipmentText("Warning:", lang)} </strong>{" "}
+                    <UiIcon name="alert" /> <strong> {equipmentText("Warning:", lang)} </strong>{" "}
                     {equipmentText(
                       "Recording a Fail result will take this medical equipment",
                       lang,
@@ -5638,7 +5640,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                     ? "Add Maintenance Plan (OEM Protocol)"
                     : equipmentText("Edit Maintenance Plan", lang)}
                 </h3>
-                <button
+                <button aria-label={symbolLabel("Close", "بند کریں")}
                   type="button"
                   data-help="em-plan-modal-close"
                   onClick={() => setIsPlanModalOpen(false)}
@@ -5649,7 +5651,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                     cursor: "pointer",
                   }}
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
 
@@ -6070,7 +6072,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                 >
                   {t("Edit equipment details", "آلات کی تفصیل میں ترمیم")}
                 </h3>
-                <button
+                <button aria-label={symbolLabel("Close", "بند کریں")}
                   type="button"
                   data-help="em-edit-equip-modal-close"
                   onClick={() => setIsEditEquipmentModalOpen(false)}
@@ -6081,7 +6083,7 @@ export const EquipmentMaintenance: React.FC<Props> = ({
                     cursor: "pointer",
                   }}
                 >
-                  ✕
+                  <UiIcon name="close" />
                 </button>
               </div>
 

@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -307,7 +310,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
   }
 
   return (
-    <div className="ot-consumables-nurse-container p-4 max-w-7xl mx-auto space-y-6">
+    <div className="ot-consumables-nurse-container clinical-form-screen">
       {/* Capability / View Mode Banners (Rule 77e2100829) */}
       {viewMode === "open_work" && (
         <div className="bg-amber-50 border-l-4 border-amber-500 p-4 text-amber-800 flex justify-between items-center rounded shadow-sm">
@@ -350,7 +353,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-gray-200 gap-4">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-gray-900">OT Consumables & Implants Scan</h1>
+            <h1 className="text-2xl font-bold text-gray-900">{translate("OT Consumables & Implants Scan", "تھیٹر میں استعمال کی اشیا اور امپلانٹ اسکین کریں")}</h1>
             <span className="text-sm bg-teal-100 text-teal-800 px-2.5 py-0.5 rounded-full font-medium">
               او ٹی نرسنگ - سامان اور امپلانٹ
             </span>
@@ -396,7 +399,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
               onClick={() => setErrorBanner(null)}
               className="text-red-700 hover:text-red-900 text-sm"
             >
-              ✕ Dismiss
+              <UiIcon name="close" /> Dismiss
             </button>
           </div>
           <p className="text-sm mt-1">{errorBanner.detail}</p>
@@ -413,13 +416,13 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
             onClick={() => setSuccessBanner(null)}
             className="text-emerald-700 hover:text-emerald-900 text-sm"
           >
-            ✕ Dismiss
+            <UiIcon name="close" /> Dismiss
           </button>
         </div>
       )}
 
       {/* Main Grid: Left Column (Bookings Worklist) & Right Column (Detail & Scanning) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="theatre-split">
         {/* Left Column: Surgical Bookings Queue (4 cols) */}
         <div className="lg:col-span-4 bg-white rounded-lg border border-gray-200 shadow-sm p-4 space-y-4">
           <div className="flex items-center justify-between border-b pb-2">
@@ -468,7 +471,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
               <input
                 type="text"
                 data-help="ot_consumables.search_input"
-                placeholder="Search patient, MRN, procedure..."
+                placeholder={translate("Search patient, MRN, procedure...", "مریض، ایم آر این یا عمل تلاش کریں…")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full text-xs border-gray-300 rounded-md shadow-sm focus:ring-teal-500 focus:border-teal-500"
@@ -538,7 +541,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
         <div className="lg:col-span-8 space-y-6">
           {!selectedBookingId ? (
             <div className="bg-white rounded-lg border border-gray-200 shadow-sm p-12 text-center text-gray-500">
-              <h3 className="text-lg font-medium text-gray-800 mb-2">No Surgical Case Selected</h3>
+              <h3 className="text-lg font-medium text-gray-800 mb-2">{translate("No Surgical Case Selected", "کوئی جراحی کیس منتخب نہیں")}</h3>
               <p className="text-sm">Please select an operative booking from the queue to scan consumables or manage implants.</p>
             </div>
           ) : loadingDetail ? (
@@ -573,7 +576,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
                   </div>
 
                   <div className="text-right sm:border-l sm:pl-4 border-teal-100">
-                    <div className="text-xs text-gray-500">Primary Surgeon</div>
+                    <div className="text-xs text-gray-500">{translate("Primary Surgeon", "مرکزی سرجن")}</div>
                     <div className="text-sm font-semibold text-gray-900">{bookingDetail.surgeon_name}</div>
                     <div className="text-xs text-teal-700 font-medium mt-1 truncate max-w-xs">
                       {bookingDetail.procedure_name}
@@ -650,7 +653,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
 
                   <form onSubmit={handleScanSubmit} className="space-y-4">
                     {scanMode === "barcode" ? (
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+                      <div className="theatre-scan-fields">
                         <div className="sm:col-span-3">
                           <label htmlFor="barcode_input" className="block text-xs font-medium text-gray-700 mb-1">
                             Scan Item Barcode (FEFO / Pharmacy Lot):
@@ -775,9 +778,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
                             setQtyInput("1");
                           }}
                           className="px-3 py-1.5 text-xs text-gray-600 hover:text-gray-900 border border-gray-200 rounded hover:bg-gray-50"
-                        >
-                          Clear
-                        </button>
+                        >{translate("Clear", "صاف کریں")}</button>
 
                         <button
                           type="submit"
@@ -804,7 +805,7 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
                   </span>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="table-wrap ward-data-table" role="region" aria-label={translate("Recorded theatre consumables", "تھیٹر میں درج استعمال کی اشیا")} tabIndex={0}>
                   <table className="min-w-full divide-y divide-gray-200 text-left text-xs">
                     <thead className="bg-gray-50 text-gray-600 font-semibold uppercase tracking-wider">
                       <tr>
@@ -814,8 +815,8 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
                         <th className="px-3 py-3 text-right">Cost (PKR)</th>
                         <th className="px-3 py-3 text-right">Revenue (PKR)</th>
                         <th className="px-4 py-3">Scanned By</th>
-                        <th className="px-3 py-3 text-center">Status</th>
-                        <th className="px-4 py-3 text-center">Action</th>
+                        <th className="px-3 py-3 text-center">{translate("Status", "حالت")}</th>
+                        <th className="px-4 py-3 text-center">{translate("Action", "عمل")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -929,13 +930,13 @@ export const OTConsumablesNurse: React.FC<OTConsumablesNurseProps> = ({
               <h3 className="text-lg font-bold text-gray-900">
                 Reverse Mistaken Consumable Scan
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="ot_consumables.reverse_cancel_btn"
                 onClick={handleCloseReversal}
                 className="text-gray-400 hover:text-gray-600 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

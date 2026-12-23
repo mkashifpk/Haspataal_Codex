@@ -610,11 +610,11 @@ function Diagnostics({
               "شناخت اور موجودہ تصدیق چیک کریں۔ انتہائی اہم نتائج میں وصولی درج کریں؛ یہاں پڑھنا یا پرنٹ تصدیق نہیں۔",
             )}
           </p>
-          {availableScreens.includes("critical_results") && (
+          {availableScreens.includes("critical_results_doctor") && (
             <button
               data-help="diagnostics.critical"
               disabled={write.blocked}
-              onClick={() => onRoute("critical_results", ctx.ticket.ticket_id)}
+              onClick={() => onRoute("critical_results_doctor", ctx.ticket.ticket_id)}
             >
               {t("Open critical results", "انتہائی اہم نتائج کھولیں")}
             </button>
@@ -682,6 +682,7 @@ function Diagnostics({
               />
             </Field>
             <LoadState {...tests} retry={tests.reload} />
+            <div className="doctor-catalogue">
             {!tests.loading &&
               !tests.error &&
               tests.data
@@ -691,7 +692,7 @@ function Diagnostics({
                     .includes(testQ.toLowerCase()),
                 )
                 .map((test) => (
-                  <label className="card" key={test.test_id}>
+                  <label className="card doctor-list-item" key={test.test_id}>
                     <input
                       data-help="diagnostics.tests"
                       type="checkbox"
@@ -706,11 +707,12 @@ function Diagnostics({
                         setDirty(true);
                       }}
                     />
+                    <span>
                     <strong>
                       {test.code} · {test.name}
                     </strong>{" "}
                     · {test.sample_type} · {test.section}
-                    <p>
+                    <span className="doctor-list-detail">
                       {tr(test.availability)}{" "}
                       {test.send_out_partner_name &&
                         ` · ${test.send_out_partner_name}`}{" "}
@@ -722,25 +724,27 @@ function Diagnostics({
                       )}
                       : {test.turnaround_minutes ?? "—"} /{" "}
                       {test.emergency_turnaround_minutes ?? "—"}
-                    </p>
+                    </span>
                     {!applicable(test) && (
-                      <p>
+                      <span className="doctor-list-detail">
                         {t(
                           "Not available for new orders: the test or its service is inactive.",
                           "نئے آرڈر کے لیے دستیاب نہیں: ٹیسٹ یا اس کی خدمت فعال نہیں۔",
                         )}
-                      </p>
+                      </span>
                     )}
                     {test.availability === "SendOut" && (
-                      <p>
+                      <span className="doctor-list-detail">
                         {t(
                           "Tell the patient this test goes to the named partner laboratory.",
                           "مریض کو بتائیں یہ ٹیسٹ بتائی ہوئی شراکت دار لیب جاتا ہے۔",
                         )}
-                      </p>
+                      </span>
                     )}
+                    </span>
                   </label>
                 ))}
+            </div>
             {!tests.loading &&
               !tests.error &&
               !tests.data?.some((v) =>
@@ -965,7 +969,9 @@ function Diagnostics({
               {requisition.doctor_name} · {format(requisition.ordered_at)}
             </p>
             <p>
-              {requisition.clinical_notes} · {requisition.cancel_reason}
+              {[requisition.clinical_notes, requisition.cancel_reason]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
             {requisition.items.map((i) => (
               <article key={i.lab_requisition_item_id}>
@@ -1015,11 +1021,47 @@ function Diagnostics({
                       )
                     : t("Published result", "جاری شدہ نتیجہ")}
                 </strong>
-                  {Object.entries(r.metrics_jsonb).map(([key,value])=>{
-                    const testId=requisition.items.find(i=>i.lab_requisition_item_id===r.lab_requisition_item_id)?.test_id;
-                    const label=tests.data?.find(v=>v.test_id===testId)?.metric_schema.find(m=>m.key===key)?.label||key;
-                    return <p key={key}>{label}: <bdi>{typeof value==='object'?JSON.stringify(value):String(value)}</bdi> · {r.flags_jsonb[key]} · {testId?ranges(testId,key):''}</p>
-                  })}
+                <div className="table-wrap" role="region" aria-label={t("Test measurements", "ٹیسٹ کی پیمائشیں")} tabIndex={0}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>{t("Analyte", "پیمائش")}</th>
+                        <th>{t("Value", "قدر")}</th>
+                        <th>{t("Flag", "نشان")}</th>
+                        <th>{t("Reference range", "حوالہ حد")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(r.metrics_jsonb).map(([key, value]) => {
+                        const testId = requisition.items.find((i) => i.lab_requisition_item_id === r.lab_requisition_item_id)?.test_id;
+                        const schema = tests.data?.find((v) => v.test_id === testId)?.metric_schema.find((m) => m.key === key);
+                        const flag = r.flags_jsonb[key] || "";
+                        const isCrit = ["CH", "CL", "C"].includes(flag);
+                        const isAbn = ["H", "L"].includes(flag);
+                        const refList = schema?.ref?.[ctx.patient.gender || "default"] || schema?.ref?.default || [];
+                        return (
+                          <tr key={key} className={isCrit ? "critical-row" : undefined}>
+                            <td>{schema?.label || key}</td>
+                            <td>
+                              <bdi>{typeof value === "object" ? JSON.stringify(value) : String(value)}</bdi>
+                              {schema?.unit ? ` ${schema.unit}` : ""}
+                            </td>
+                            <td>
+                              {flag ? (
+                                <span className={`badge ${isCrit ? "badge-critical" : isAbn ? "badge-warning" : ""}`}>
+                                  {flag}
+                                </span>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td>{refList.length ? refList.join(" – ") : "—"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
                 <p>{r.interpretation}</p>
                 <p>{r.performed_stamp.text}</p>
                 <p>{r.verified_stamp?.text}</p>
@@ -1063,6 +1105,7 @@ function Diagnostics({
                     "صرف جاری شدہ ٹیسٹ پرنٹ ہیں۔ رپورٹ جزوی ہو سکتی ہے؛ عارضی نتائج شامل نہیں۔",
                   )}
                 </p>
+                <div className="toolbar">
                 <button
                   data-help="diagnostics.print"
                   onClick={() =>
@@ -1087,6 +1130,7 @@ function Diagnostics({
                 >
                   {t("Download official lab PDF", "اصل لیب پی ڈی ایف لیں")}
                 </button>
+                </div>
               </>
             )}
           </article>
@@ -1131,19 +1175,48 @@ function Diagnostics({
                 </strong>
               )}
               <p>
-                {format(r.published_at)} · {r.interpretation}
+                {[format(r.published_at), r.interpretation].filter(Boolean).join(" · ")}
               </p>
-              {Object.entries(r.metrics).map(([key, value]) => (
-                <p key={key}>
-                  {key}:{" "}
-                  <bdi>
-                    {typeof value === "object"
-                      ? JSON.stringify(value)
-                      : String(value)}
-                  </bdi>{" "}
-                  · {r.flags[key]} · {ranges(r.test_id, key)}
-                </p>
-              ))}
+              <div className="table-wrap" role="region" aria-label={t("Published test measurements", "جاری شدہ پیمائشیں")} tabIndex={0}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t("Analyte", "پیمائش")}</th>
+                      <th>{t("Value", "قدر")}</th>
+                      <th>{t("Flag", "نشان")}</th>
+                      <th>{t("Reference range", "حوالہ حد")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(r.metrics).map(([key, value]) => {
+                      const schema = tests.data?.find((v) => v.test_id === r.test_id)?.metric_schema.find((m) => m.key === key);
+                      const flag = r.flags[key] || "";
+                      const isCrit = ["CH", "CL", "C"].includes(flag);
+                      const isAbn = ["H", "L"].includes(flag);
+                      const refList = schema?.ref?.[ctx.patient.gender || "default"] || schema?.ref?.default || [];
+                      return (
+                        <tr key={key} className={isCrit ? "critical-row" : undefined}>
+                          <td>{schema?.label || key}</td>
+                          <td>
+                            <bdi>{typeof value === "object" ? JSON.stringify(value) : String(value)}</bdi>
+                            {schema?.unit ? ` ${schema.unit}` : ""}
+                          </td>
+                          <td>
+                            {flag ? (
+                              <span className={`badge ${isCrit ? "badge-critical" : isAbn ? "badge-warning" : ""}`}>
+                                {flag}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td>{refList.length ? refList.join(" – ") : "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
               <p>{r.verified_stamp?.text}</p>
             </article>
           ))}
@@ -1173,6 +1246,7 @@ function Diagnostics({
             </Field>
             {metric && trendRows.length >= 2 && (
               <svg
+                className="lab-trend-svg"
                 role="img"
                 aria-label={t(
                   "Published numeric values in chronological order; exact values and dates follow",
@@ -1280,6 +1354,7 @@ function Diagnostics({
               <>
                 <p>{study.report_text}</p>
                 <p>{study.reported_stamp?.text}</p>
+                <div className="toolbar">
                 <button
                   data-help="diagnostics.print"
                   onClick={() =>
@@ -1307,6 +1382,7 @@ function Diagnostics({
                 >
                   {t("Download official imaging PDF", "اصل عکس پی ڈی ایف لیں")}
                 </button>
+                </div>
               </>
             )}
             {study.viewer_url ? (
@@ -1357,12 +1433,14 @@ function Diagnostics({
                   }}
                 />
               </Field>
-              <button data-help="diagnostics.cancel" onClick={cancelOrder}>
+              <div className="modal-actions">
+              <button className="btn-danger" data-help="diagnostics.cancel" onClick={cancelOrder}>
                 {t("Confirm laboratory cancellation", "لیب منسوخی کی تصدیق")}
               </button>
               <button data-help="diagnostics.cancel" onClick={closeCancel}>
                 {t("Cancel", "منسوخ")}
               </button>
+              </div>
             </fieldset>
             <ErrorBox error={error} verbatim />
             <ClinicalWriteFeedback write={write} />

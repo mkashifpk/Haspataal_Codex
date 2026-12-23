@@ -170,16 +170,20 @@ export function ClinicalWriteFeedback({
   write,
   onReviewed,
   selectResult,
+  showOutcome = true,
 }: {
   write: ReturnType<typeof useClinicalWrite>;
   onReviewed?: () => void;
   selectResult?: (value: unknown) => unknown;
+  showOutcome?: boolean;
 }) {
   return (
     <>
-      <ErrorBox error={write.error} verbatim />
-      {write.notice && <p role="status">{write.notice}</p>}
-      {write.attempt && !write.busy && (
+      <ErrorBox error={showOutcome ? write.error : undefined} verbatim />
+      <p role="status" className="write-status">{write.busy
+        ? t("Working with the hospital server…", "ہسپتال کے سرور سے کارروائی جاری ہے…")
+        : showOutcome ? write.notice : ""}</p>
+      {showOutcome && write.attempt && !write.busy && (
         <section className="notice" role="alert">
           <p>
             {t(

@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -479,12 +481,12 @@ export const CSSDSetup: React.FC<CSSDSetupProps> = ({
               {errorMessage.ur}
             </p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="cssd_setup.dismiss_alert_button"
             onClick={() => setErrorMessage(null)}
             className="text-red-500 hover:text-red-700 text-sm font-bold ml-2"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -492,12 +494,12 @@ export const CSSDSetup: React.FC<CSSDSetupProps> = ({
       {successMessage && (
         <div className="bg-green-50 border border-green-200 text-green-800 p-3 rounded flex items-center justify-between">
           <p className="text-sm font-medium">{successMessage}</p>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="cssd_setup.dismiss_alert_button"
             onClick={() => setSuccessMessage(null)}
             className="text-green-600 hover:text-green-800 text-sm font-bold ml-2"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -1354,12 +1356,12 @@ export const CSSDSetup: React.FC<CSSDSetupProps> = ({
                   {new Date(selectedCycleDetail.started_at).toLocaleString()}
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="cssd_setup.close_cycle_modal_button"
                 onClick={() => setSelectedCycleDetail(null)}
                 className="text-gray-400 hover:text-gray-600 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1528,7 +1530,7 @@ export const CSSDSetup: React.FC<CSSDSetupProps> = ({
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="text-red-600 text-2xl font-bold">⚠️</div>
+              <div className="text-red-600 text-2xl font-bold"><UiIcon name="alert" /></div>
               <div>
                 <h3 className="text-base font-bold text-red-900">
                   Recall Released Load: {recallingCycle.cycle_number}

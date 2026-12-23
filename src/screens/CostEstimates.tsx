@@ -624,17 +624,7 @@ export function CostEstimates({
           {t("Existing work / records only", "صرف موجودہ کام / ریکارڈ")}
         </p>
       )}
-      <div className="actions">
-        <button
-          data-help={explanationOnly ? "explanation.read" : "estimates.read"}
-          disabled={locked}
-          onClick={() => {
-            setRevision((n) => n + 1);
-            if (record) void reread(record.estimate_id);
-          }}
-        >
-          {t("Refresh cost estimates", "اخراجات تازہ کریں")}
-        </button>
+      <div className="field-action-row estimate-filters">
         <Field label={t("Find estimate or patient", "تخمینہ یا مریض تلاش")}>
           <input
             data-help={explanationOnly ? "explanation.read" : "estimates.read"}
@@ -656,6 +646,16 @@ export function CostEstimates({
             ))}
           </select>
         </Field>
+        <button
+          data-help={explanationOnly ? "explanation.read" : "estimates.read"}
+          disabled={locked}
+          onClick={() => {
+            setRevision((n) => n + 1);
+            if (record) void reread(record.estimate_id);
+          }}
+        >
+          {t("Refresh cost estimates", "اخراجات تازہ کریں")}
+        </button>
       </div>
       {explanationOnly && (
         <section className="notice" data-help="explanation.context">
@@ -922,32 +922,34 @@ export function CostEstimates({
                 {record.ward_name} · {record.expected_days} {t("days", "دن")} ·{" "}
                 {record.reason}
               </p>
-              <table className="estimate-lines">
-                <thead>
-                  <tr>
-                    <th>{t("Description", "تفصیل")}</th>
-                    <th>{t("Quantity", "مقدار")}</th>
-                    <th>{t("Unit price", "فی اکائی")}</th>
-                    <th>{t("Amount", "رقم")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {record.lines.map((l) => (
-                    <tr key={l.line_id}>
-                      <td>{l.description}</td>
-                      <td>
-                        <bdi>{l.quantity}</bdi>
-                      </td>
-                      <td>
-                        <bdi>{l.unit_price}</bdi>
-                      </td>
-                      <td>
-                        <bdi>{l.amount}</bdi>
-                      </td>
+              <div className="table-wrap" role="region" aria-label={t("Estimate line items", "تخمینے کی مدات")} tabIndex={0}>
+                <table className="estimate-lines">
+                  <thead>
+                    <tr>
+                      <th>{t("Description", "تفصیل")}</th>
+                      <th>{t("Quantity", "مقدار")}</th>
+                      <th>{t("Unit price", "فی اکائی")}</th>
+                      <th>{t("Amount", "رقم")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {record.lines.map((l) => (
+                      <tr key={l.line_id}>
+                        <td>{l.description}</td>
+                        <td>
+                          <bdi>{l.quantity}</bdi>
+                        </td>
+                        <td>
+                          <bdi>{l.unit_price}</bdi>
+                        </td>
+                        <td>
+                          <bdi>{l.amount}</bdi>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               {explanationOnly && record.admission_id && (
                 <button
                   data-help="explanation.context"
@@ -1886,24 +1888,34 @@ export function CostEstimates({
             {preview.fields.estimate.total} / {preview.fields.estimate.deposit}{" "}
             / {preview.fields.estimate.billed_so_far}
           </p>
-          <table className="estimate-lines">
-            <tbody>
-              {preview.fields.estimate.lines.map((l) => (
-                <tr key={l.line_id}>
-                  <td>{l.description}</td>
-                  <td>
-                    <bdi>{l.quantity}</bdi>
-                  </td>
-                  <td>
-                    <bdi>{l.unit_price}</bdi>
-                  </td>
-                  <td>
-                    <bdi>{l.amount}</bdi>
-                  </td>
+          <div className="table-wrap" role="region" aria-label={t("Estimate line items", "تخمینہ کی تفصیلات")} tabIndex={0}>
+            <table className="estimate-lines">
+              <thead>
+                <tr>
+                  <th>{t("Description", "تفصیل")}</th>
+                  <th>{t("Quantity", "مقدار")}</th>
+                  <th>{t("Unit price", "فی اکائی قیمت")}</th>
+                  <th>{t("Amount", "رقم")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {preview.fields.estimate.lines.map((l) => (
+                  <tr key={l.line_id}>
+                    <td>{l.description}</td>
+                    <td>
+                      <bdi>{l.quantity}</bdi>
+                    </td>
+                    <td>
+                      <bdi>{l.unit_price}</bdi>
+                    </td>
+                    <td>
+                      <bdi>{l.amount}</bdi>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {preview.fields.english.map((p, i) => (
             <p key={"en" + i} dir="ltr">
               {p}

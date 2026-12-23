@@ -69,9 +69,11 @@ export function IcdCodeLists({user,connected,readOnly,revision,onOpenHelp,openSe
   {data&&<>
    <p>{t("Classification in use","زیر استعمال درجہ بندی")} · <bdi>{data.coding_system}</bdi></p>
    <p>{t("Super Admin changes the coding classification in System settings. The chosen classification needs an active release.","سپر ایڈمن نظام کی ترتیبات میں کوڈ درجہ بندی بدلتا ہے۔ منتخب درجہ بندی کے لیے فعال اجرا لازم ہے۔")}</p>
-   {openSettings&&<button data-help="icdr.list" onClick={openSettings}>{t("Open system settings","نظام کی ترتیبات کھولیں")}</button>}
-   <button data-help="icdr.list" onClick={list.reload} disabled={blocked}>{t("Refresh releases","اجرا تازہ کریں")}</button>
-   {canManage&&<button data-help="icdr.import" disabled={blocked} onClick={()=>open("import")}>{t("Load code list","کوڈ فہرست لوڈ کریں")}</button>}
+   <div className="toolbar">
+    {openSettings&&<button data-help="icdr.list" onClick={openSettings}>{t("Open system settings","نظام کی ترتیبات کھولیں")}</button>}
+    <button data-help="icdr.list" onClick={list.reload} disabled={blocked}>{t("Refresh releases","اجرا تازہ کریں")}</button>
+    {canManage&&<button data-help="icdr.import" disabled={blocked} onClick={()=>open("import")}>{t("Load code list","کوڈ فہرست لوڈ کریں")}</button>}
+   </div>
    <QualityTable columns={[t("Classification / release","درجہ بندی / اجرا"),t("Source and language","ماخذ اور زبان"),t("Codes","کوڈ"),t("Licence","لائسنس"),t("Status","حالت")]}
     rows={data.releases.map(x=>({key:x.release_id,cells:[<bdi>{x.code_system} · {x.release_label}</bdi>,<>{x.source} · {x.language}<br/>{x.source_file}</>,x.code_count,x.licence_note,
      <>{x.is_active?t("Active","فعال"):t("Inactive","غیر فعال")} {canManage&&!x.is_active&&<button data-help="icdr.activate" disabled={blocked} onClick={()=>open(x)}>{t("Activate release","اجرا فعال کریں")}</button>}</>]}))}

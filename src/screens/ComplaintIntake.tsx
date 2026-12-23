@@ -8,7 +8,7 @@ import {
 import * as complaints from "../generated/complaint_intake";
 import { getPatient } from "../generated/patient_search";
 import { DirectoryPicker, canReadDirectory } from "../DirectoryPicker";
-import { ErrorBox, Field, useLoad } from "../components";
+import { Empty, ErrorBox, Field, useLoad } from "../components";
 import { call, ApiError } from "../bridge";
 import { useClinicalWrite, ClinicalWriteFeedback } from "../clinical-write";
 import type { ClinicalUser } from "../clinical-context";
@@ -415,7 +415,7 @@ export function ComplaintIntake({
             )}
           </p>
         </div>
-        <div className="toolbar">
+        <div className="card-actions">
           <button
             data-help="ci.refresh"
             disabled={write.busy || printBusy}
@@ -424,7 +424,7 @@ export function ComplaintIntake({
             {t("Refresh complaints", "شکایات تازہ پڑھیں")}
           </button>
           <button data-help="ci.help" onClick={onOpenHelp}>
-            {t("Help / F1", "مدد / ایف ون")}
+            {t("Complaint guide", "شکایات رہنمائی")}
           </button>
         </div>
       </div>}
@@ -432,6 +432,7 @@ export function ComplaintIntake({
         {!intakeOnly && user.permissions.includes("complaint.register") && (
           <button
             data-help="ci.new"
+            className="primary"
             disabled={!writable || noNewWork}
             onClick={startNew}
           >
@@ -686,7 +687,7 @@ export function ComplaintIntake({
               />
             </Field>
           </fieldset>
-          <label>
+          <label className="check">
             <input
               data-help="ci.confirm"
               type="checkbox"
@@ -727,7 +728,8 @@ export function ComplaintIntake({
       )}
       {!intakeOnly && !loading && !error && (
         <>
-          <Field
+          <section className="card">
+            <Field
             label={t(
               "Find in my complaints by tracking number or name",
               "میری شکایات میں نمبر یا نام سے تلاش",
@@ -739,21 +741,21 @@ export function ComplaintIntake({
               onChange={(e) => setFind(e.target.value)}
             />
           </Field>
-          <p>
+          <p className="muted">
             {t(
               "Only complaints this account may read are listed. If another desk received it, ask the complaints officer to open the authorised record.",
               "صرف اس اکاؤنٹ کے مجاز ریکارڈ ہیں۔ دوسرے میز نے درج کی تو شکایات افسر سے مجاز ریکارڈ کھلوائیں۔",
             )}
           </p>
           {!shown.length ? (
-            <p role="status">
+            <Empty>
               {t(
                 "No matching complaints. Record a new complaint, or check its tracking number with the complaints officer.",
                 "متعلقہ شکایت نہیں۔ نئی درج کریں یا شکایات افسر سے نمبر چیک کریں۔",
               )}
-            </p>
+            </Empty>
           ) : (
-            <div className="table-scroll">
+            <div className="table-wrap reception-table-panel" role="region" aria-label={t("Complaint results", "شکایت کے نتائج")} tabIndex={0}>
               <table>
                 <thead>
                   <tr>
@@ -764,7 +766,7 @@ export function ComplaintIntake({
                       t("Received", "موصول"),
                       t("Open", "کھولیں"),
                     ].map((x) => (
-                      <th key={x}>{x}</th>
+                      <th scope="col" key={x}>{x}</th>
                     ))}
                   </tr>
                 </thead>
@@ -792,14 +794,15 @@ export function ComplaintIntake({
               </table>
             </div>
           )}
-          {rows.length === 1000 && (
-            <p>
-              {t(
-                "Up to1000 records are shown. Ask the complaints officer if an older record is missing.",
-                "زیادہ سے زیادہ1000ریکارڈ ہیں۔ پرانا غائب ہو تو شکایات افسر سے پوچھیں۔",
-              )}
-            </p>
-          )}
+            {rows.length === 1000 && (
+              <p className="muted">
+                {t(
+                  "Up to 1000 records are shown. Ask the complaints officer if an older record is missing.",
+                  "زیادہ سے زیادہ1000ریکارڈ ہیں۔ پرانا غائب ہو تو شکایات افسر سے پوچھیں۔",
+                )}
+              </p>
+            )}
+          </section>
           {detail && (
             <article className="card">
               <h2>

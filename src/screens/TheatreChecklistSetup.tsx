@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { bilingual as t } from "../i18n";
 import type { EstablishmentOut } from "../generated/facility_profile";
@@ -334,7 +336,7 @@ export function TheatreChecklistSetup({
             aria-label="Dismiss success notice"
             data-help="theatre_checklist_setup.dismiss_success"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -381,7 +383,7 @@ export function TheatreChecklistSetup({
               onClick={handleViewPolicy}
               data-help="theatre_checklist_setup.theatre_policy_button"
             >
-              📄 {t("Theatre Policy (PDF)", "تھیٹر پالیسی (پی ڈی ایف)")}
+              <UiIcon name="document" /> {t("Theatre Policy (PDF)", "تھیٹر پالیسی (پی ڈی ایف)")}
             </button>
           )}
 
@@ -392,7 +394,7 @@ export function TheatreChecklistSetup({
             disabled={loading}
             data-help="theatre_checklist_setup.refresh_button"
           >
-            🔄 {t("Refresh", "تازہ کریں")}
+            <UiIcon name="refresh" /> {t("Refresh", "تازہ کریں")}
           </button>
 
           {userCanConfigure && viewInfo.canConfigure && (
@@ -402,7 +404,7 @@ export function TheatreChecklistSetup({
               onClick={handleOpenAddModal}
               data-help="theatre_checklist_setup.add_item_button"
             >
-              ➕ {t("Add Checklist Item", "نیا آئٹم شامل کریں")}
+              <UiIcon name="add" /> {t("Add Checklist Item", "نیا آئٹم شامل کریں")}
             </button>
           )}
         </div>
@@ -452,7 +454,7 @@ export function TheatreChecklistSetup({
           onClick={() => setActiveTab("Recovery")}
           data-help="theatre_checklist_setup.tab_recovery"
         >
-          ⚙️ {t("Recovery Criteria Settings", "ریکوری معیارات و سیٹنگز")}
+          <UiIcon name="settings" /> {t("Recovery Criteria Settings", "ریکوری معیارات و سیٹنگز")}
         </button>
       </div>
 
@@ -545,7 +547,7 @@ export function TheatreChecklistSetup({
           {activeTab !== "All" && (
             <div className={`phase-info-banner ${PHASE_CONFIG[activeTab as ChecklistPhase].badgeClass}`}>
               <div className="phase-timing">
-                ⏱️ {PHASE_CONFIG[activeTab as ChecklistPhase].timingEn} (
+                <UiIcon name="timer" /> {PHASE_CONFIG[activeTab as ChecklistPhase].timingEn} (
                 {PHASE_CONFIG[activeTab as ChecklistPhase].timingUr})
               </div>
               <div className="phase-desc">
@@ -612,7 +614,7 @@ export function TheatreChecklistSetup({
                     onClick={handleOpenAddModal}
                     data-help="theatre_checklist_setup.add_item_button"
                   >
-                    ➕ {t("Add New Item", "نیا آئٹم شامل کریں")}
+                    <UiIcon name="add" /> {t("Add New Item", "نیا آئٹم شامل کریں")}
                   </button>
                 )}
               </div>
@@ -687,7 +689,7 @@ export function TheatreChecklistSetup({
                                 data-help="theatre_checklist_setup.edit_item_button"
                                 title={t("Edit checklist prompt, ordering, or condition", "ترتیب یا سوال میں ترمیم کریں")}
                               >
-                                ✏️ {t("Edit", "ترمیم")}
+                                <UiIcon name="edit" /> {t("Edit", "ترمیم")}
                               </button>
 
                               <button
@@ -718,17 +720,17 @@ export function TheatreChecklistSetup({
 
       {/* Add Item Modal */}
       {showAddModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" titleId="TheatreChecklistSetup-dialog-title-1" onClose={() => setShowAddModal(false)} closable={!(addSubmitting)}>
           <div className="modal-card modal-lg">
             <div className="modal-header">
-              <h2>{t("Add Surgical Safety Checklist Item", "نیا سرجیکل سیفٹی چیک لسٹ آئٹم شامل کریں")}</h2>
-              <button
+              <h2 id="TheatreChecklistSetup-dialog-title-1">{t("Add Surgical Safety Checklist Item", "نیا سرجیکل سیفٹی چیک لسٹ آئٹم شامل کریں")}</h2>
+              <button disabled={addSubmitting} aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setShowAddModal(false)}
                 data-help="theatre_checklist_setup.add_cancel_button"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -886,25 +888,25 @@ export function TheatreChecklistSetup({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Edit Item Modal */}
       {showEditModal && editingItem && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" titleId="TheatreChecklistSetup-dialog-title-2" onClose={() => setShowEditModal(false)} closable={!(editSubmitting)}>
           <div className="modal-card modal-lg">
             <div className="modal-header">
-              <h2>
+              <h2 id="TheatreChecklistSetup-dialog-title-2">
                 {t("Edit Safety Checklist Item", "چیک لسٹ آئٹم میں ترمیم")}: #{editingItem.item_id} (
                 {PHASE_CONFIG[editingItem.phase].en})
               </h2>
-              <button
+              <button disabled={editSubmitting} aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setShowEditModal(false)}
                 data-help="theatre_checklist_setup.edit_cancel_button"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1049,22 +1051,22 @@ export function TheatreChecklistSetup({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Theatre Policy PDF Modal (Rule: db51912b86) */}
       {showPolicyModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" titleId="TheatreChecklistSetup-dialog-title-3" onClose={() => setShowPolicyModal(false)}>
           <div className="modal-card modal-lg">
             <div className="modal-header">
-              <h2>{t("Hospital Operating Theatre Policy (PDF)", "ہسپتال آپریشن تھیٹر پالیسی (پی ڈی ایف)")}</h2>
-              <button
+              <h2 id="TheatreChecklistSetup-dialog-title-3">{t("Hospital Operating Theatre Policy (PDF)", "ہسپتال آپریشن تھیٹر پالیسی (پی ڈی ایف)")}</h2>
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setShowPolicyModal(false)}
                 data-help="theatre_checklist_setup.pdf_modal_close"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1093,7 +1095,7 @@ export function TheatreChecklistSetup({
                       className="btn btn-primary"
                       data-help="theatre_checklist_setup.pdf_download_link"
                     >
-                      📥 {t("Open / Download Theatre Policy PDF", "تھیٹر پالیسی پی ڈی ایف کھولیں / ڈاؤن لوڈ کریں")}
+                      <UiIcon name="download" /> {t("Open / Download Theatre Policy PDF", "تھیٹر پالیسی پی ڈی ایف کھولیں / ڈاؤن لوڈ کریں")}
                     </a>
                   </div>
                 </div>
@@ -1111,7 +1113,7 @@ export function TheatreChecklistSetup({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

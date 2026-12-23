@@ -765,7 +765,7 @@ export function LabSendOuts({
                   key={r.sample_id}
                   data-testid="sendout-pending-row"
                 >
-                  <label>
+                  <label className="check">
                     <input
                       data-help="sendout.select"
                       type="checkbox"
@@ -780,10 +780,9 @@ export function LabSendOuts({
                           setPartnerId(String(r.partner_id));
                       }}
                     />
-                    {t("Select sample", "نمونہ چنیں")}{" "}
-                    <bdi>
-                      {r.barcode} · {r.test_name}
-                    </bdi>
+                    <span>
+                      {t("Select sample", "نمونہ چنیں")} <bdi>{r.barcode} · {r.test_name}</bdi>
+                    </span>
                   </label>
                   <p>
                     <bdi>
@@ -1032,7 +1031,7 @@ export function LabSendOuts({
               )}
           </section>
           <section className="card">
-            <div className="form-grid">
+            <div className="field-action-row">
               <Field
                 label={t("Known manifest ID", "روانگی فہرست کا معلوم نمبر")}
               >

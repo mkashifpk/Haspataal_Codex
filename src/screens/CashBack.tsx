@@ -85,10 +85,12 @@ export function CashBack({
           {dashboard.data?.cash_back_prompts.map((p) => {
             const row = formatCashBackRow(p, currency);
             return (
-            <p key={`${p.kind}:${p.id}`}>
+            <article className="reception-record-row" key={`${p.kind}:${p.id}`}>
+              <p>
               <bdi>{row.ticketNumber}</bdi> · {row.patientName} ·{" "}
               <bdi>{row.mrn}</bdi> · <bdi>{row.amountText}</bdi> ·{" "}
-              {tr(row.kind)}{" "}
+              {tr(row.kind)}
+              </p>
               <button
                 data-help="cashback.open"
                 disabled={locked}
@@ -96,7 +98,7 @@ export function CashBack({
               >
                 {tr("Open slip")}
               </button>
-            </p>
+            </article>
             );
           })}
         </section>

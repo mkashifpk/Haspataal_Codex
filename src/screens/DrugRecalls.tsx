@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
 /**
  * Screen 137: drug_recalls
@@ -21,7 +23,8 @@ import {DirectoryPicker} from "../DirectoryPicker";
  *                    profile's category.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useId } from "react";
+import { DialogFrame, Field } from "../components";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import {
   listRecalls,
@@ -81,6 +84,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
   timeZone = "Asia/Karachi",
   onNavigateScreen,
 }) => {
+  const fid = useId();
   const capabilityView: DrugRecallsCapabilityView = useMemo(
     () => getDrugRecallsCapabilityView(establishment),
     [establishment]
@@ -204,23 +208,26 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
 
   // Realtime subscription
   useEffect(() => {
-    const term = (window as any).terminal;
-    if (!term || typeof term.subscribe !== "function") return;
-
-    const unsubscribe = term.subscribe(
-      "pharmacy.recall.updated",
-      (event: { recall_id?: number }) => {
-        fetchRecalls();
-        if (selectedRecallId && event.recall_id === selectedRecallId) {
-          fetchRecallDetail(selectedRecallId);
-        }
+    if (!canView || capabilityView === "hidden") return;
+    const inspectedDrugId = drugStockDetail?.drug_id;
+    let active = true;
+    const stop = window.terminal?.subscribe((event) => {
+      const resync = event.type === "stream" && event.status === "Live" && event.resync;
+      if (!resync && !(event.type === "event" && event.event_type === "pharmacy.recall.updated")) return;
+      void fetchRecalls();
+      if (selectedRecallId && (resync || event.payload?.recall_id === selectedRecallId)) {
+        void getRecall(selectedRecallId).then((detail) => {
+          if (active) setSelectedRecall((current) => current?.recall_id === detail.recall_id ? detail : current);
+        }).catch((error) => { if (active) setErrorMessage(translateApiError(error)); });
       }
-    );
-
-    return () => {
-      if (typeof unsubscribe === "function") unsubscribe();
-    };
-  }, [fetchRecalls, fetchRecallDetail, selectedRecallId]);
+      if (inspectedDrugId && (resync || event.payload?.drug_id === inspectedDrugId)) {
+        void stockStatus(inspectedDrugId).then((detail) => {
+          if (active) setDrugStockDetail((current) => current?.drug_id === detail.drug_id ? detail : current);
+        }).catch((error) => { if (active) setErrorMessage(translateApiError(error)); });
+      }
+    });
+    return () => { active = false; stop?.(); };
+  }, [canView, capabilityView, fetchRecalls, selectedRecallId, drugStockDetail?.drug_id, translateApiError]);
 
   // Drug stock inspection for opening a recall
   const handleLookupDrugStock = async () => {
@@ -489,7 +496,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
             <button
               type="button"
               onClick={() => setIsOpeningRecall(true)}
-              className="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded-md shadow-sm transition flex items-center gap-2"
+              className="btn-danger flex items-center gap-2"
               data-help="drug_recalls.open_recall_btn"
             >
               <span>+ Open Recall Campaign</span>
@@ -515,13 +522,13 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
           className="bg-red-500/10 border border-red-500 text-red-700 dark:text-red-300 p-4 rounded-md text-sm flex items-center justify-between"
         >
           <span>{errorMessage}</span>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             onClick={() => setErrorMessage(null)}
             className="font-bold ml-4"
             data-help="drug_recalls.dismiss_error_btn"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -531,13 +538,13 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
           className="bg-emerald-500/10 border border-emerald-500 text-emerald-700 dark:text-emerald-300 p-4 rounded-md text-sm flex items-center justify-between"
         >
           <span>{successMessage}</span>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             onClick={() => setSuccessMessage(null)}
             className="font-bold ml-4"
             data-help="drug_recalls.dismiss_success_btn"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -583,48 +590,36 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
             <div className="flex gap-2">
               <button
                 type="button"
+                aria-pressed={statusFilter === "All"}
                 onClick={() => setStatusFilter("All")}
-                className={`px-3 py-1 text-xs rounded-full border transition ${
-                  statusFilter === "All"
-                    ? "bg-red-600 text-white border-red-600"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-100"
-                }`}
+                className={statusFilter === "All" ? "primary btn-sm" : "btn-sm"}
                 data-help="drug_recalls.filter_all_btn"
               >
                 All
               </button>
               <button
                 type="button"
+                aria-pressed={statusFilter === "Open"}
                 onClick={() => setStatusFilter("Open")}
-                className={`px-3 py-1 text-xs rounded-full border transition ${
-                  statusFilter === "Open"
-                    ? "bg-red-600 text-white border-red-600"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-100"
-                }`}
+                className={statusFilter === "Open" ? "primary btn-sm" : "btn-sm"}
                 data-help="drug_recalls.filter_open_btn"
               >
                 Open
               </button>
               <button
                 type="button"
+                aria-pressed={statusFilter === "Closed"}
                 onClick={() => setStatusFilter("Closed")}
-                className={`px-3 py-1 text-xs rounded-full border transition ${
-                  statusFilter === "Closed"
-                    ? "bg-red-600 text-white border-red-600"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-100"
-                }`}
+                className={statusFilter === "Closed" ? "primary btn-sm" : "btn-sm"}
                 data-help="drug_recalls.filter_closed_btn"
               >
                 Closed
               </button>
               <button
                 type="button"
+                aria-pressed={statusFilter === "Cancelled"}
                 onClick={() => setStatusFilter("Cancelled")}
-                className={`px-3 py-1 text-xs rounded-full border transition ${
-                  statusFilter === "Cancelled"
-                    ? "bg-red-600 text-white border-red-600"
-                    : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-100"
-                }`}
+                className={statusFilter === "Cancelled" ? "primary btn-sm" : "btn-sm"}
                 data-help="drug_recalls.filter_cancelled_btn"
               >
                 Cancelled
@@ -878,7 +873,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               <div className="border border-gray-200 dark:border-gray-700 rounded p-3 bg-gray-50 dark:bg-gray-800/40">
                 <div className="text-xs text-gray-500">Ready To Close?</div>
                 <div className={`text-sm font-bold ${selectedRecall.can_close ? "text-emerald-600" : "text-gray-500"}`}>
-                  {selectedRecall.can_close ? "✓ Yes (Ready)" : "No (Stock/Contacts Left)"}
+                  {selectedRecall.can_close ? <><UiIcon name="check" /> {"Yes (Ready)"}</> : "No (Stock/Contacts Left)"}
                 </div>
               </div>
             </div>
@@ -1062,55 +1057,60 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
 
       {/* MODAL: OPEN RECALL CAMPAIGN */}
       {isOpeningRecall && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto"
+        <DialogFrame
+          label="Open Batch Recall Campaign"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => {
+            setIsOpeningRecall(false);
+            setDrugStockDetail(null);
+          }}
         >
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl max-w-2xl w-full p-6 space-y-4 my-8">
-            <div className="flex justify-between items-center border-b pb-3">
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white">
                   Open Batch Recall Campaign
                 </h3>
                 <p className="text-xs text-gray-500">
-                  دوا کی فوری تنسیخ، قرنطینہ مہم اور وارڈز کو ہنگامی الرٹ (Rule rule:fe2af7a43c)
+                  دوا کی فوری تنسیخ، قرنطینہ مہم اور وارڈز کو ہنگامی الرٹ
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => {
                   setIsOpeningRecall(false);
                   setDrugStockDetail(null);
                 }}
-                className="text-gray-400 hover:text-gray-600 text-lg"
+                className="btn-sm"
                 data-help="drug_recalls.close_open_modal_btn"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
             <form onSubmit={handleOpenRecallSubmit} className="space-y-4">
               {/* Step 1: Drug ID lookup */}
               <div className="space-y-2">
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
-                  Drug ID (Formulary Medicine) *
-                </label>
-                <div className="flex gap-2">
-                  <DirectoryPicker
-                    value={drugLookupId}
-                    onChange={(e) => setDrugLookupId(e.target.value)}
-                    className="flex-1 border border-gray-300 dark:border-gray-700 rounded-md px-3 py-1.5 text-sm dark:bg-gray-800"
-                    data-help="drug_recalls.lookup_drug_id_input"
-                   path="/drugs/search" idField="drug_id" search />
-                  <button
-                    type="button"
-                    onClick={handleLookupDrugStock}
-                    disabled={lookupLoading}
-                    className="bg-gray-700 hover:bg-gray-800 text-white text-xs px-3 py-1.5 rounded transition"
-                    data-help="drug_recalls.inspect_stock_btn"
-                  >
-                    {lookupLoading ? "Inspecting..." : "Inspect Stock"}
-                  </button>
-                </div>
+                <Field label="Drug ID (Formulary Medicine) *">
+                  <div className="field-action-row">
+                    <DirectoryPicker
+                      value={drugLookupId}
+                      onChange={(e) => setDrugLookupId(e.target.value)}
+                      className="flex-1 border border-gray-300 dark:border-gray-700 rounded-md px-3 py-1.5 text-sm dark:bg-gray-800"
+                      data-help="drug_recalls.lookup_drug_id_input"
+                     path="/drugs/search" idField="drug_id" search />
+                    <button
+                      type="button"
+                      onClick={handleLookupDrugStock}
+                      disabled={lookupLoading}
+                      className="btn-sm"
+                      data-help="drug_recalls.inspect_stock_btn"
+                    >
+                      {lookupLoading ? "Inspecting..." : "Inspect Stock"}
+                    </button>
+                  </div>
+                </Field>
 
                 {drugStockDetail && (
                   <div className="bg-gray-50 dark:bg-gray-800/60 p-3 rounded border text-xs space-y-1">
@@ -1129,10 +1129,10 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               {drugStockDetail && (
                 <div className="space-y-2 border-t pt-3">
                   <div className="flex justify-between items-center">
-                    <label className="text-xs font-semibold text-gray-700 dark:text-gray-300">
+                    <span className="text-xs font-semibold text-gray-700 dark:text-gray-300">
                       Recalled Batches *
-                    </label>
-                    <label className="flex items-center gap-2 text-xs font-medium text-red-600 cursor-pointer">
+                    </span>
+                    <label className="check text-xs font-medium text-red-600">
                       <input
                         type="checkbox"
                         checked={openRecallForm.all_batches || false}
@@ -1145,7 +1145,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                         }
                         data-help="drug_recalls.all_batches_checkbox"
                       />
-                      Recall All Batches (تمام بیجز)
+                      <span>Recall All Batches (تمام بیجز)</span>
                     </label>
                   </div>
 
@@ -1157,7 +1157,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                         drugStockDetail.batches.map((b) => (
                           <label
                             key={b.batch_id}
-                            className="flex items-center justify-between p-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 rounded text-xs cursor-pointer"
+                            className="check justify-between p-1.5 hover:bg-gray-50 dark:hover:bg-gray-800 rounded text-xs"
                           >
                             <div className="flex items-center gap-2">
                               <input
@@ -1183,10 +1183,11 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               {/* Step 3: Source & Class */}
               <div className="grid grid-cols-2 gap-3 border-t pt-3">
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  <label htmlFor={`${fid}-recall-source`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                     Alert Source *
                   </label>
                   <select
+                    id={`${fid}-recall-source`}
                     value={openRecallForm.source || "DRAP"}
                     onChange={(e) =>
                       setOpenRecallForm((prev) => ({ ...prev, source: e.target.value as RecallSource }))
@@ -1203,10 +1204,11 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                  <label htmlFor={`${fid}-recall-class`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                     Statutory Recall Class *
                   </label>
                   <select
+                    id={`${fid}-recall-class`}
                     value={openRecallForm.recall_class || "ClassI"}
                     onChange={(e) =>
                       setOpenRecallForm((prev) => ({ ...prev, recall_class: e.target.value as RecallClass }))
@@ -1225,10 +1227,11 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
 
               {/* Reference */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label htmlFor={`${fid}-recall-reference`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                   Alert Reference / Letter No
                 </label>
                 <input
+                  id={`${fid}-recall-reference`}
                   type="text"
                   placeholder="e.g. DRAP-AL-2026-887 or Manufacturer Ref"
                   value={openRecallForm.reference || ""}
@@ -1240,10 +1243,11 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
 
               {/* Reason */}
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label htmlFor={`${fid}-recall-reason`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                   Defect Description & Recall Reason *
                 </label>
                 <textarea
+                  id={`${fid}-recall-reason`}
                   rows={2}
                   placeholder="Explain why this batch is being quarantined and recalled..."
                   value={openRecallForm.reason || ""}
@@ -1255,7 +1259,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
 
               {/* Contact Patients Checkbox */}
               <div>
-                <label className="flex items-center gap-2 text-xs font-medium text-gray-800 dark:text-gray-200 cursor-pointer">
+                <label className="check text-xs font-medium text-gray-800 dark:text-gray-200">
                   <input
                     type="checkbox"
                     checked={openRecallForm.contact_patients ?? true}
@@ -1270,11 +1274,10 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 </label>
               </div>
 
-              <div className="flex justify-end gap-2 border-t pt-3">
+              <div className="modal-footer">
                 <button
                   type="button"
                   onClick={() => setIsOpeningRecall(false)}
-                  className="px-3 py-1.5 text-xs text-gray-600 border rounded"
                   data-help="drug_recalls.cancel_open_modal_btn"
                 >
                   Cancel
@@ -1282,7 +1285,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 <button
                   type="submit"
                   disabled={loading || !openRecallForm.drug_id}
-                  className="px-4 py-1.5 text-xs bg-red-600 hover:bg-red-700 text-white font-medium rounded shadow transition"
+                  className="btn-danger"
                   data-help="drug_recalls.submit_open_modal_btn"
                 >
                   {loading ? "Opening..." : "Confirm & Open Recall"}
@@ -1290,28 +1293,36 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: REMOVE STOCK */}
       {isRemovingStock && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        <DialogFrame
+          label="Remove Quarantined Stock"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setIsRemovingStock(false)}
         >
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-              Remove Quarantined Stock (اسٹاک تلف یا واپس کریں)
-            </h3>
-            <p className="text-xs text-gray-500">
-              Rule rule:6e16f97bd1: Writes off every remaining unit across pharmacy and hospital wards.
-            </p>
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Remove Quarantined Stock (اسٹاک تلف یا واپس کریں)
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Writes off every remaining unit across pharmacy and hospital wards.
+                </p>
+              </div>
+            </div>
 
             <form onSubmit={handleRemoveStockSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label htmlFor={`${fid}-remove-stock-note`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                   Disposal / Return Note *
                 </label>
                 <textarea
+                  id={`${fid}-remove-stock-note`}
                   rows={3}
                   placeholder="e.g. Returned to supplier for credit, or incinerated as per hospital hazardous waste protocol..."
                   value={removeStockNote}
@@ -1321,11 +1332,10 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t pt-3">
+              <div className="modal-footer">
                 <button
                   type="button"
                   onClick={() => setIsRemovingStock(false)}
-                  className="px-3 py-1.5 text-xs text-gray-600 border rounded"
                   data-help="drug_recalls.dismiss_remove_stock_modal_btn"
                 >
                   Cancel
@@ -1333,7 +1343,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-1.5 text-xs bg-amber-600 hover:bg-amber-700 text-white font-medium rounded shadow transition"
+                  className="btn-danger"
                   data-help="drug_recalls.submit_remove_stock_btn"
                 >
                   {loading ? "Processing..." : "Write Off & Remove"}
@@ -1341,28 +1351,36 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: RECORD PATIENT CONTACT */}
       {selectedPatientContact && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        <DialogFrame
+          label="Record Patient Contact Audit"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setSelectedPatientContact(null)}
         >
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-              Record Patient Contact Audit
-            </h3>
-            <div className="text-xs text-gray-600 dark:text-gray-300">
-              Recipient: <span className="font-bold">{selectedPatientContact.patient_name || selectedPatientContact.walkin_name}</span> | Phone: {selectedPatientContact.mobile || selectedPatientContact.walkin_mobile || "N/A"}
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Record Patient Contact Audit
+                </h3>
+                <div className="text-xs text-gray-600 dark:text-gray-300">
+                  Recipient: <span className="font-bold">{selectedPatientContact.patient_name || selectedPatientContact.walkin_name}</span> | Phone: {selectedPatientContact.mobile || selectedPatientContact.walkin_mobile || "N/A"}
+                </div>
+              </div>
             </div>
 
             <form onSubmit={handleRecordContactSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label htmlFor={`${fid}-contact-outcome`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                   Outcome *
                 </label>
                 <select
+                  id={`${fid}-contact-outcome`}
                   value={patientContactOutcome}
                   onChange={(e) => setPatientContactOutcome(e.target.value as "Contacted" | "Unreachable" | "NotNeeded")}
                   className="w-full border border-gray-300 dark:border-gray-700 rounded-md px-2.5 py-1.5 text-xs dark:bg-gray-800"
@@ -1377,10 +1395,11 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label htmlFor={`${fid}-contact-note`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                   Discussion / Clinical Note *
                 </label>
                 <textarea
+                  id={`${fid}-contact-note`}
                   rows={3}
                   placeholder="Details of conversation with patient or reason unreachable..."
                   value={patientContactNote}
@@ -1390,11 +1409,10 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t pt-3">
+              <div className="modal-footer">
                 <button
                   type="button"
                   onClick={() => setSelectedPatientContact(null)}
-                  className="px-3 py-1.5 text-xs text-gray-600 border rounded"
                   data-help="drug_recalls.dismiss_contact_modal_btn"
                 >
                   Cancel
@@ -1402,7 +1420,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white font-medium rounded shadow transition"
+                  className="primary"
                   data-help="drug_recalls.submit_contact_btn"
                 >
                   {loading ? "Saving..." : "Save Outcome"}
@@ -1410,24 +1428,31 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: CLOSE RECALL */}
       {isClosingRecall && selectedRecall && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        <DialogFrame
+          label="Close Drug Recall Campaign"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setIsClosingRecall(false)}
         >
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-              Close Drug Recall Campaign
-            </h3>
-            <p className="text-xs text-gray-500">
-              Rule rule:2b020bd53b: Confirms that all recalled batches were quarantined/removed and contacts completed.
-            </p>
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Close Drug Recall Campaign
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Confirms that all recalled batches were quarantined or removed and contacts completed.
+                </p>
+              </div>
+            </div>
 
             {!selectedRecall.can_close && (
-              <div className="bg-amber-50 border border-amber-300 text-amber-800 text-xs p-3 rounded">
+              <div className="notice">
                 Notice: The server indicates some stock or patient contacts may still be pending. If submitted,
                 it may return RECALL_NOT_COMPLETE.
               </div>
@@ -1435,10 +1460,11 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
 
             <form onSubmit={handleCloseRecallSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label htmlFor={`${fid}-closing-note`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                   Closing Audit Note *
                 </label>
                 <textarea
+                  id={`${fid}-closing-note`}
                   rows={3}
                   placeholder="e.g. All stock removed and 100% of affected patients contacted or accounted for..."
                   value={closingNote}
@@ -1448,11 +1474,10 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t pt-3">
+              <div className="modal-footer">
                 <button
                   type="button"
                   onClick={() => setIsClosingRecall(false)}
-                  className="px-3 py-1.5 text-xs text-gray-600 border rounded"
                   data-help="drug_recalls.dismiss_close_modal_btn"
                 >
                   Cancel
@@ -1460,7 +1485,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded shadow transition"
+                  className="primary"
                   data-help="drug_recalls.submit_close_btn"
                 >
                   {loading ? "Closing..." : "Confirm Closure"}
@@ -1468,28 +1493,36 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* MODAL: CANCEL RECALL */}
       {isCancellingRecall && selectedRecall && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        <DialogFrame
+          label="Cancel Recall Campaign"
+          className="native-dialog"
+          closable={!loading}
+          onClose={() => setIsCancellingRecall(false)}
         >
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <h3 className="text-base font-bold text-gray-900 dark:text-white">
-              Cancel Recall Campaign (Opened by Mistake)
-            </h3>
-            <p className="text-xs text-gray-500">
-              Rule rule:2b020bd53b: Cancels the recall and releases the quarantined batches everywhere.
-            </p>
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
+              <div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Cancel Recall Campaign (Opened by Mistake)
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Cancels the recall and releases the quarantined batches everywhere.
+                </p>
+              </div>
+            </div>
 
             <form onSubmit={handleCancelRecallSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
+                <label htmlFor={`${fid}-cancel-reason`} className="block text-xs font-semibold text-gray-700 dark:text-gray-300">
                   Cancellation Reason *
                 </label>
                 <textarea
+                  id={`${fid}-cancel-reason`}
                   rows={3}
                   placeholder="Explain why this recall was opened by mistake..."
                   value={cancelReason}
@@ -1499,11 +1532,10 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 />
               </div>
 
-              <div className="flex justify-end gap-2 border-t pt-3">
+              <div className="modal-footer">
                 <button
                   type="button"
                   onClick={() => setIsCancellingRecall(false)}
-                  className="px-3 py-1.5 text-xs text-gray-600 border rounded"
                   data-help="drug_recalls.dismiss_cancel_modal_btn"
                 >
                   Back
@@ -1511,7 +1543,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-4 py-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white font-medium rounded shadow transition"
+                  className="btn-danger"
                   data-help="drug_recalls.submit_cancel_btn"
                 >
                   {loading ? "Cancelling..." : "Confirm Cancellation"}
@@ -1519,7 +1551,7 @@ export const DrugRecalls: React.FC<DrugRecallsProps> = ({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

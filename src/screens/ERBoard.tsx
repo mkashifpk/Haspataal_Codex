@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
 import { useEffect, useState, useMemo } from "react";
 import {
@@ -124,17 +126,35 @@ export function ERBoard({
   );
 
   // Write controller
-  const write = useClinicalWrite(user, screenId, () => {
+  const write = useClinicalWrite(user, screenId, (value: any, command) => {
+    if (command.path === "/er/visits") {
+      setShowArrivalModal(false);
+      setArrivalErrors({});
+      setActionNotice(t("Emergency arrival registered.", "ایمرجنسی آمد کا اندراج ہو گیا۔"));
+    } else if (command.path === "/patients/trauma" && value?.patient_id) {
+      setShowTraumaModal(false);
+      setTraumaErrors({});
+      setArrivalPatientId(String(value.patient_id));
+      setActionNotice(
+        t(
+          `Trauma Profile Created: ${value.full_name} (${value.mrn}). Pre-filling arrival registration.`,
+          `ٹراما پروفائل بن گئی: ${value.full_name} (${value.mrn})۔`
+        )
+      );
+      setShowArrivalModal(true);
+    }
     boardLoad.reload();
   });
 
   // Load On-Duty Staff & Consultants when drawer is toggled (rule:21a063e488)
+  const [dutyError, setDutyError] = useState<unknown>();
   useEffect(() => {
     if (showDutyPanel) {
+      setDutyError(undefined);
       onDuty()
         .then((data) => setDutyData(data))
         .catch((err) => {
-          setActionNotice(t(`Failed to load on-duty roster: ${err?.message}`, `ڈیوٹی روسٹر لوڈ نا کام: ${err?.message}`));
+          setDutyError(err);
         });
     }
   }, [showDutyPanel]);
@@ -186,8 +206,6 @@ export function ERBoard({
       protection: "idempotent",
       label: t("Register ER Patient Arrival", "ایمرجنسی آمد کا اندراج کریں"),
     });
-
-    setShowArrivalModal(false);
   };
 
   // Submit Trauma Profile Creation (rule:74958f2576)
@@ -206,29 +224,20 @@ export function ERBoard({
     }
     setTraumaErrors({});
 
-    try {
-      const body: TraumaCreate = {
-        temp_identifier: traumaTempId.trim() || null,
-        gender: traumaGender,
-        approx_age_years: ageNum,
-      };
+    const body: TraumaCreate = {
+      temp_identifier: traumaTempId.trim() || null,
+      gender: traumaGender,
+      approx_age_years: ageNum,
+    };
 
-      const result = await trauma(body);
-      setActionNotice(
-        t(
-          `Trauma Profile Created: ${result.full_name} (${result.mrn}). Pre-filling arrival registration.`,
-          `ٹراما پروفائل بن گئی: ${result.full_name} (${result.mrn})۔`
-        )
-      );
-
-      // Prepopulate arrival form with newly created trauma patient_id
-      setArrivalPatientId(String(result.patient_id));
-      setShowTraumaModal(false);
-      setShowArrivalModal(true);
-    } catch (err: any) {
-      const explained = explainErBoardError(err);
-      setTraumaErrors({ form: explained.message });
-    }
+    write.start({
+      path: "/patients/trauma",
+      method: "POST",
+      body,
+      permission: "ipd.admission.code_red",
+      protection: "idempotent",
+      label: t("Create Trauma Profile", "ٹراما پروفائل بنائیں"),
+    });
   };
 
   // Filtered visits
@@ -287,8 +296,8 @@ export function ERBoard({
   return (
     <div className="container-fluid py-3 px-4">
       {/* Header & Controls */}
-      <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
-        <div className="d-flex align-items-center gap-2">
+      <div className="er-board-header">
+        <div className="er-board-heading">
           {onBack && (
             <button
               type="button"
@@ -301,8 +310,8 @@ export function ERBoard({
             </button>
           )}
           <div>
-            <h3 className="h4 mb-0 fw-bold text-danger d-flex align-items-center gap-2">
-              🚨 {screenId === "er_board_doctor"
+            <h3 className="er-board-title h4 mb-0 fw-bold text-danger">
+              <UiIcon name="siren" /> {screenId === "er_board_doctor"
                 ? t("Emergency Room Board (Doctor)", "ایمرجنسی روم ٹریکنگ بورڈ (ڈاکٹر)")
                 : t("Emergency Room Tracking Board", "ایمرجنسی روم ٹریکنگ بورڈ")}
             </h3>
@@ -317,7 +326,7 @@ export function ERBoard({
         </div>
 
         {/* Action Toolbar */}
-        <div className="d-flex align-items-center gap-2">
+        <div className="er-board-actions">
           {canTrauma && (
             <button
               type="button"
@@ -357,10 +366,11 @@ export function ERBoard({
           <button
             type="button"
             className="btn btn-outline-primary btn-sm"
+            aria-expanded={showDutyPanel}
             data-help="er_board.btn_toggle_duty_panel"
             onClick={() => setShowDutyPanel(!showDutyPanel)}
           >
-            👥 {t("Staff On Duty / On Call", "ڈیوٹی و آن کال عملہ")}
+            <UiIcon name="users" /> {t("Staff On Duty / On Call", "ڈیوٹی و آن کال عملہ")}
           </button>
 
           <button
@@ -381,7 +391,7 @@ export function ERBoard({
           role="alert"
         >
           <div className="d-flex align-items-center gap-2 fw-bold fs-6">
-            <span className="fs-5">🚨</span>
+            <span className="fs-5"><UiIcon name="siren" /></span>
             <span>{codeRedAlert}</span>
           </div>
           <span className="badge bg-danger fs-6 text-uppercase">{t("Immediate Attention", "فوری توجہ")}</span>
@@ -391,7 +401,7 @@ export function ERBoard({
       {/* Retiring / Service View Banner (rule:9501947a0e) */}
       {viewEval.bannerText && (
         <div className="alert alert-warning py-2 mb-3 d-flex align-items-center" role="alert">
-          <span className="me-2">⚠️</span>
+          <span className="me-2"><UiIcon name="alert" /></span>
           <span>{viewEval.bannerText}</span>
         </div>
       )}
@@ -414,7 +424,7 @@ export function ERBoard({
       )}
 
       {/* Write Feedback */}
-      <ClinicalWriteFeedback write={write} />
+      {!(showArrivalModal || showTraumaModal) && <ClinicalWriteFeedback write={write} />}
 
       {/* Summary KPI Header Tiles (rule:618704df95) */}
       {boardData && (
@@ -429,7 +439,7 @@ export function ERBoard({
 
           {/* Level 1: Resuscitation */}
           <div className="col-6 col-md-2">
-            <div className="card shadow-sm border p-2 text-center" style={{ backgroundColor: "#dc354515", borderColor: "#dc3545" }}>
+            <div className="card border p-2 text-center er-board-count" data-tone="red">
               <span className="small text-danger fw-bold">{t("Level 1 (Red)", "درجہ 1 (سرخ)")}</span>
               <div className="fs-4 fw-bold text-danger">
                 {boardData.by_level.find((l) => l.level === 1)?.count ?? 0}
@@ -439,9 +449,9 @@ export function ERBoard({
 
           {/* Level 2: Emergency */}
           <div className="col-6 col-md-2">
-            <div className="card shadow-sm border p-2 text-center" style={{ backgroundColor: "#fd7e1415", borderColor: "#fd7e14" }}>
+            <div className="card border p-2 text-center er-board-count" data-tone="orange">
               <span className="small text-warning fw-bold">{t("Level 2 (Orange)", "درجہ 2 (نارنجی)")}</span>
-              <div className="fs-4 fw-bold" style={{ color: "#fd7e14" }}>
+              <div className="fs-4 fw-bold">
                 {boardData.by_level.find((l) => l.level === 2)?.count ?? 0}
               </div>
             </div>
@@ -449,7 +459,7 @@ export function ERBoard({
 
           {/* Level 3: Urgent */}
           <div className="col-6 col-md-2">
-            <div className="card shadow-sm border p-2 text-center" style={{ backgroundColor: "#ffc10715", borderColor: "#ffc107" }}>
+            <div className="card border p-2 text-center er-board-count" data-tone="yellow">
               <span className="small text-dark fw-bold">{t("Level 3 (Yellow)", "درجہ 3 (پیلا)")}</span>
               <div className="fs-4 fw-bold text-dark">
                 {boardData.by_level.find((l) => l.level === 3)?.count ?? 0}
@@ -459,7 +469,7 @@ export function ERBoard({
 
           {/* Level 4 & 5 */}
           <div className="col-6 col-md-2">
-            <div className="card shadow-sm border p-2 text-center" style={{ backgroundColor: "#19875415", borderColor: "#198754" }}>
+            <div className="card border p-2 text-center er-board-count" data-tone="green">
               <span className="small text-success fw-bold">{t("Level 4 / 5 (Green/Blue)", "درجہ 4 / 5")}</span>
               <div className="fs-4 fw-bold text-success">
                 {(boardData.by_level.find((l) => l.level === 4)?.count ?? 0) +
@@ -472,7 +482,7 @@ export function ERBoard({
           <div className="col-6 col-md-2">
             <div className={`card shadow-sm border p-2 text-center ${boardData.overdue > 0 ? "bg-danger text-white" : "bg-light"}`}>
               <span className={`small ${boardData.overdue > 0 ? "text-white fw-bold" : "text-muted"}`}>
-                ⏱ {t("Target Overdue", "ہدف سے زائد وقت")}
+                <UiIcon name="timer" /> {t("Target Overdue", "ہدف سے زائد وقت")}
               </span>
               <div className="fs-4 fw-bold">{boardData.overdue}</div>
             </div>
@@ -481,60 +491,52 @@ export function ERBoard({
       )}
 
       {/* Filter Toolbar */}
-      <div className="card shadow-sm border p-2 mb-3 bg-light">
-        <div className="row g-2 align-items-center">
-          <div className="col-md-4">
-            <input
-              type="text"
-              className="form-control form-control-sm"
-              placeholder={t("Search by Patient Name, MRN, or ER #...", "مریض کا نام، ایم آر این یا داخلہ نمبر تلاش کریں...")}
-              data-help="er_board.input_search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+      <div className="card er-board-filters">
+        <Field label={t("Search", "تلاش کریں")}>
+          <input
+            type="text"
+            className="form-control form-control-sm"
+            placeholder={t("Search by Patient Name, MRN, or ER #...", "مریض کا نام، ایم آر این یا داخلہ نمبر تلاش کریں...")}
+            data-help="er_board.input_search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </Field>
 
-          <div className="col-md-4">
-            <div className="input-group input-group-sm">
-              <span className="input-group-text">{t("Triage Level", "ٹرائیج درجہ")}</span>
-              <select
-                className="form-select form-select-sm"
-                data-help="er_board.select_level_filter"
-                value={levelFilter}
-                onChange={(e) => setLevelFilter(e.target.value)}
-              >
-                <option value="All">{t("All Levels", "تمام درجات")}</option>
-                <option value="Untriaged">{t("Untriaged First", "غیر درجہ بند")}</option>
-                <option value="1">Level 1 - Resuscitation (Red)</option>
-                <option value="2">Level 2 - Emergency (Orange)</option>
-                <option value="3">Level 3 - Urgent (Yellow)</option>
-                <option value="4">Level 4 - Semi-urgent (Green)</option>
-                <option value="5">Level 5 - Non-urgent (Blue)</option>
-              </select>
-            </div>
-          </div>
+        <Field label={t("Triage Level", "ٹرائیج درجہ")}>
+          <select
+            className="form-select form-select-sm"
+            data-help="er_board.select_level_filter"
+            value={levelFilter}
+            onChange={(e) => setLevelFilter(e.target.value)}
+          >
+            <option value="All">{t("All Levels (Untriaged & Level 1 First)", "تمام درجات (غیر درجہ بند اور درجہ 1 پہلے)")}</option>
+            <option value="Untriaged">{t("Untriaged Only", "صرف غیر درجہ بند")}</option>
+            <option value="1">Level 1 - Resuscitation (Red)</option>
+            <option value="2">Level 2 - Emergency (Orange)</option>
+            <option value="3">Level 3 - Urgent (Yellow)</option>
+            <option value="4">Level 4 - Semi-urgent (Green)</option>
+            <option value="5">Level 5 - Non-urgent (Blue)</option>
+          </select>
+        </Field>
 
-          <div className="col-md-4">
-            <div className="input-group input-group-sm">
-              <span className="input-group-text">{t("Stage", "مرحلہ")}</span>
-              <select
-                className="form-select form-select-sm"
-                data-help="er_board.select_stage_filter"
-                value={stageFilter}
-                onChange={(e) => setStageFilter(e.target.value)}
-              >
-                <option value="All">{t("All Stages", "تمام مراحل")}</option>
-                <option value="Arrived">{t("Arrived (Untriaged)", "پہنچے ہوئے")}</option>
-                <option value="Triaged">{t("Triaged", "ٹرائیج شدہ")}</option>
-                <option value="InTreatment">{t("In Treatment", "زیر علاج")}</option>
-                <option value="Observation">{t("Observation", "زیر مشاہدہ")}</option>
-                <option value="AwaitingAdmission">{t("Awaiting Admission", "داخلہ کے منتظر")}</option>
-                <option value="AwaitingBed">{t("Awaiting Bed", "بستر کے منتظر")}</option>
-                <option value="AwaitingReferral">{t("Awaiting Referral", "ریفرل کے منتظر")}</option>
-              </select>
-            </div>
-          </div>
-        </div>
+        <Field label={t("Stage", "مرحلہ")}>
+          <select
+            className="form-select form-select-sm"
+            data-help="er_board.select_stage_filter"
+            value={stageFilter}
+            onChange={(e) => setStageFilter(e.target.value)}
+          >
+            <option value="All">{t("All Stages", "تمام مراحل")}</option>
+            <option value="Arrived">{t("Arrived (Untriaged)", "پہنچے ہوئے")}</option>
+            <option value="Triaged">{t("Triaged", "ٹرائیج شدہ")}</option>
+            <option value="InTreatment">{t("In Treatment", "زیر علاج")}</option>
+            <option value="Observation">{t("Observation", "زیر مشاہدہ")}</option>
+            <option value="AwaitingAdmission">{t("Awaiting Admission", "داخلہ کے منتظر")}</option>
+            <option value="AwaitingBed">{t("Awaiting Bed", "بستر کے منتظر")}</option>
+            <option value="AwaitingReferral">{t("Awaiting Referral", "ریفرل کے منتظر")}</option>
+          </select>
+        </Field>
       </div>
 
       {/* Main Board Table */}
@@ -545,7 +547,7 @@ export function ERBoard({
       />
 
       {boardData && (
-        <div className="table-responsive shadow-sm border rounded bg-white">
+        <div className="table-wrap ward-data-table shadow-sm border rounded bg-white" role="region" aria-label={t("Emergency visit results", "ایمرجنسی ملاقاتوں کے نتائج")} tabIndex={0}>
           <table className="table table-hover align-middle mb-0">
             <thead className="table-light text-secondary small">
               <tr>
@@ -577,8 +579,8 @@ export function ERBoard({
                     <tr
                       key={v.er_visit_id}
                       style={{
-                        borderLeft: `5px solid ${palette.bg}`,
-                        backgroundColor: v.triage_level === 1 ? "#dc354508" : undefined,
+                        borderInlineStart: `5px solid ${palette.bg}`,
+                        backgroundColor: v.triage_level === 1 ? "var(--error)" : undefined,
                       }}
                     >
                       {/* Priority Level */}
@@ -674,7 +676,7 @@ export function ERBoard({
                           })}
                           {v.is_medico_legal && (
                             <span className="badge bg-dark text-white fw-bold" style={{ fontSize: "0.68rem" }}>
-                              ⚖️ MLC #{v.mlc_number || "Open"}
+                              <UiIcon name="clipboard" /> MLC #{v.mlc_number || "Open"}
                             </span>
                           )}
                         </div>
@@ -686,22 +688,23 @@ export function ERBoard({
                           <div className="fw-medium text-dark">{v.seen_by_name}</div>
                         ) : (
                           <span className="text-danger fw-semibold">
-                            ⏱ {t("Awaiting Doctor", "ڈاکٹر کے منتظر")}
+                            <UiIcon name="timer" /> {t("Awaiting Doctor", "ڈاکٹر کے منتظر")}
                           </span>
                         )}
                       </td>
 
                       {/* Action Buttons */}
                       <td className="text-end">
-                        <div className="d-flex justify-content-end gap-1">
+                        <div className="er-board-actions er-board-row-actions">
                           <button
                             type="button"
                             className="btn btn-outline-primary btn-sm py-0 px-2"
                             data-help="er_board.btn_view_visit"
                             onClick={() => handleOpenVisitDetail(v.er_visit_id)}
+                            aria-label={t(`Inspect visit details for ${v.patient_name}`, `${v.patient_name} کے وزٹ کی تفصیل دیکھیں`)}
                             title={t("View full visit timeline and stages", "مکمل وزٹ اور مراحل دیکھیں")}
                           >
-                            👁
+                            <UiIcon name="eye" />
                           </button>
 
                           {onNavigateScreen && (
@@ -712,7 +715,7 @@ export function ERBoard({
                               onClick={() => onNavigateScreen(screenId === "er_board_doctor" ? "er_visit_doctor" : "er_visit", v.er_visit_id)}
                               title={t("Open clinical triage and treatment chart", "طبی معائنہ اور ٹرائیج چارٹ کھولیں")}
                             >
-                              🩺 {t("Chart", "چارٹ")}
+                              <UiIcon name="stethoscope" /> {t("Chart", "چارٹ")}
                             </button>
                           )}
                         </div>
@@ -728,28 +731,27 @@ export function ERBoard({
 
       {/* Staff On Duty / On Call Side Drawer (rule:21a063e488, MSDS 17 iii) */}
       {showDutyPanel && (
-        <div
-          className="offcanvas offcanvas-end show"
-          tabIndex={-1}
-          style={{ visibility: "visible", width: "420px", backgroundColor: "#fdfdfd" }}
-        >
-          <div className="offcanvas-header bg-primary text-white py-2">
-            <h5 className="offcanvas-title h6 mb-0">
-              👥 {t("Emergency Staff On Duty & On Call (MSDS 17 iii)", "ایمرجنسی عملہ اور آن کال کنسلٹنٹس")}
-            </h5>
+        <DialogFrame className="er-duty-dialog" titleId="er-duty-heading" onClose={() => setShowDutyPanel(false)}>
+          <div className="dialog-head">
+            <h2 id="er-duty-heading">
+              <UiIcon name="users" /> {t("Emergency Staff On Duty & On Call (MSDS 17 iii)", "ایمرجنسی عملہ اور آن کال کنسلٹنٹس")}
+            </h2>
             <button
               type="button"
-              className="btn-close btn-close-white"
+              className="btn-close"
+              aria-label={t("Close", "بند کریں")}
               data-help="er_board.duty_close_btn"
               onClick={() => setShowDutyPanel(false)}
             ></button>
           </div>
           <div className="offcanvas-body p-3">
-            {dutyData ? (
+            {dutyError ? (
+              <ErrorBox error={dutyError} />
+            ) : dutyData ? (
               <div>
                 {/* On Duty Staff */}
                 <h6 className="fw-bold text-dark border-bottom pb-1 mb-2">
-                  🏥 {t("Staff On Duty Now", "موجودہ ڈیوٹی عملہ")} ({dutyData.on_duty.length})
+                  <UiIcon name="hospital" /> {t("Staff On Duty Now", "موجودہ ڈیوٹی عملہ")} ({dutyData.on_duty.length})
                 </h6>
                 {dutyData.on_duty.length === 0 ? (
                   <div className="text-muted small py-2">{t("No rostered staff recorded on duty.", "کوئی عملہ درج نہیں ہے۔")}</div>
@@ -771,7 +773,7 @@ export function ERBoard({
 
                 {/* On Call Consultants */}
                 <h6 className="fw-bold text-danger border-bottom pb-1 mb-2 mt-3">
-                  📞 {t("Consultants On Call", "آن کال کنسلٹنٹس")} ({dutyData.on_call.length})
+                  <UiIcon name="phone" /> {t("Consultants On Call", "آن کال کنسلٹنٹس")} ({dutyData.on_call.length})
                 </h6>
                 {dutyData.on_call.length === 0 ? (
                   <div className="text-muted small py-2">{t("No consultants registered on call.", "کوئی کنسلٹنٹ درج نہیں ہے۔")}</div>
@@ -781,12 +783,12 @@ export function ERBoard({
                       <li key={cl.roster_id} className="list-group-item px-2 py-2 bg-light border rounded mb-2">
                         <div className="d-flex justify-content-between align-items-center">
                           <span className="fw-bold text-dark">{cl.full_name}</span>
-                          <span className="badge bg-danger text-white">{cl.specialty || "Specialist"}</span>
+                          <span className="badge badge-critical">{cl.specialty || "Specialist"}</span>
                         </div>
                         <div className="text-muted small">{cl.designation}</div>
                         {cl.mobile && (
                           <div className="mt-1">
-                            <span className="fw-semibold text-primary">📞 {cl.mobile}</span>
+                            <span className="fw-semibold text-primary"><UiIcon name="phone" /> {cl.mobile}</span>
                           </div>
                         )}
                       </li>
@@ -798,20 +800,20 @@ export function ERBoard({
               <div className="text-center py-4 text-muted">{t("Loading on-duty roster...", "ڈیوٹی روسٹر لوڈ ہو رہا ہے...")}</div>
             )}
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Register New Arrival Modal (rule:74958f2576) */}
       {showArrivalModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERBoard-dialog-title-1" onClose={() => setShowArrivalModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog">
             <div className="modal-content">
               <form onSubmit={handleSubmitArrival}>
                 <div className="modal-header">
-                  <h5 className="modal-title">
-                    🚨 {t("Register Emergency Arrival", "ایمرجنسی مریض کی آمد کا اندراج")}
+                  <h5 id="ERBoard-dialog-title-1" className="modal-title">
+                    <UiIcon name="siren" /> {t("Register Emergency Arrival", "ایمرجنسی مریض کی آمد کا اندراج")}
                   </h5>
-                  <button
+                  <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                     type="button"
                     className="btn-close"
                     data-help="er_board.arrival_close_btn"
@@ -819,32 +821,35 @@ export function ERBoard({
                   ></button>
                 </div>
                 <div className="modal-body">
+                  <ClinicalWriteFeedback write={write} />
                   <div className="row g-3">
                     <div className="col-12">
                       <Field label={t("Patient ID", "مریض کا آئی ڈی")}>
-                        <div className="input-group">
-                          <DirectoryPicker
-                            className="form-control"
-                            data-help="er_board.arrival_patient_id_input"
-                            value={arrivalPatientId}
-                            onChange={(e) => setArrivalPatientId(e.target.value)}
-                            required
-                           path="/patients/search" idField="patient_id" search />
-                          {canTrauma && (
-                            <button
-                              type="button"
-                              className="btn btn-outline-danger"
-                              data-help="er_board.btn_open_trauma_modal"
-                              onClick={() => {
-                                setShowArrivalModal(false);
-                                setShowTraumaModal(true);
-                              }}
-                            >
-                              + {t("Unknown Trauma", "نامعلوم ٹراما")}
-                            </button>
-                          )}
-                        </div>
+                        <DirectoryPicker
+                          className="form-control"
+                          aria-label={t("Patient ID", "مریض کا آئی ڈی")}
+                          data-help="er_board.arrival_patient_id_input"
+                          value={arrivalPatientId}
+                          onChange={(e) => setArrivalPatientId(e.target.value)}
+                          required
+                          path="/patients/search" idField="patient_id" search />
                       </Field>
+                      {canTrauma && (
+                        <div className="mt-1">
+                          <button
+                            type="button"
+                            className="btn btn-outline-danger btn-sm"
+                            disabled={write.busy}
+                            data-help="er_board.btn_open_trauma_modal"
+                            onClick={() => {
+                              setShowArrivalModal(false);
+                              setShowTraumaModal(true);
+                            }}
+                          >
+                            + {t("Unknown Trauma", "نامعلوم ٹراما")}
+                          </button>
+                        </div>
+                      )}
                       {arrivalErrors.patient_id && (
                         <div className="text-danger small mt-1">{arrivalErrors.patient_id}</div>
                       )}
@@ -916,6 +921,7 @@ export function ERBoard({
                   <button
                     type="button"
                     className="btn btn-secondary"
+                    disabled={write.busy}
                     data-help="er_board.arrival_cancel_btn"
                     onClick={() => setShowArrivalModal(false)}
                   >
@@ -924,6 +930,7 @@ export function ERBoard({
                   <button
                     type="submit"
                     className="btn btn-danger"
+                    disabled={write.busy}
                     data-help="er_board.arrival_submit_btn"
                   >
                     {t("Confirm Arrival", "آمد درج کریں")}
@@ -932,27 +939,28 @@ export function ERBoard({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Quick Trauma Profile Creation Modal (rule:74958f2576) */}
       {showTraumaModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERBoard-dialog-title-2" onClose={() => setShowTraumaModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog">
             <div className="modal-content">
               <form onSubmit={handleSubmitTrauma}>
-                <div className="modal-header bg-danger text-white">
-                  <h5 className="modal-title">
-                    🚨 {t("New Unknown Trauma Profile", "نامعلوم ٹراما ایمرجنسی پروفائل")}
+                <div className="modal-header bg-danger">
+                  <h5 id="ERBoard-dialog-title-2" className="modal-title">
+                    <UiIcon name="siren" /> {t("New Unknown Trauma Profile", "نامعلوم ٹراما ایمرجنسی پروفائل")}
                   </h5>
-                  <button
+                  <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                     type="button"
-                    className="btn-close btn-close-white"
+                    className="btn-close"
                     data-help="er_board.trauma_close_btn"
                     onClick={() => setShowTraumaModal(false)}
                   ></button>
                 </div>
                 <div className="modal-body">
+                  <ClinicalWriteFeedback write={write} />
                   <p className="small text-muted mb-3">
                     {t(
                       "Creates temporary trauma record ('Unknown Male 1') for unidentified/unconscious emergency arrivals. Later merged into permanent master record (decision 61).",
@@ -1017,6 +1025,7 @@ export function ERBoard({
                   <button
                     type="button"
                     className="btn btn-secondary"
+                    disabled={write.busy}
                     data-help="er_board.trauma_cancel_btn"
                     onClick={() => setShowTraumaModal(false)}
                   >
@@ -1025,6 +1034,7 @@ export function ERBoard({
                   <button
                     type="submit"
                     className="btn btn-danger"
+                    disabled={write.busy}
                     data-help="er_board.trauma_submit_btn"
                   >
                     {t("Create Trauma Patient", "ٹراما مریض بنائیں")}
@@ -1033,19 +1043,19 @@ export function ERBoard({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Visit Detail Modal */}
       {selectedVisitId && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERBoard-dialog-title-3" onClose={() => setSelectedVisitId(null)}>
           <div className="modal-dialog modal-lg">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-title">
-                  📋 {t("ER Visit Details", "ایمرجنسی وزٹ تفصیل")} #{selectedVisitId}
+                <h5 id="ERBoard-dialog-title-3" className="modal-title">
+                  <UiIcon name="clipboard" /> {t("ER Visit Details", "ایمرجنسی وزٹ تفصیل")} #{selectedVisitId}
                 </h5>
-                <button
+                <button aria-label={t("Close", "بند کریں")}
                   type="button"
                   className="btn-close"
                   data-help="er_board.detail_close_btn"
@@ -1073,7 +1083,7 @@ export function ERBoard({
                         <div className="col-md-4">
                           <span className="text-muted small">{t("Current Stage:", "موجودہ مرحلہ:")}</span>
                           <div>
-                            <span className="badge bg-primary fs-6">{visitDetail.stage}</span>
+                            <span className="badge badge-info">{visitDetail.stage}</span>
                           </div>
                         </div>
                       </div>
@@ -1081,7 +1091,7 @@ export function ERBoard({
 
                     {/* Triage Assessments */}
                     <h6 className="fw-bold text-dark border-bottom pb-1 mb-2">
-                      🩺 {t("Triage History & Danger Signs", "ٹرائیج تاریخچہ اور خطرے کی علامات")}
+                      <UiIcon name="stethoscope" /> {t("Triage History & Danger Signs", "ٹرائیج تاریخچہ اور خطرے کی علامات")}
                     </h6>
                     {visitDetail.triages.length === 0 ? (
                       <div className="text-muted small py-2 fst-italic">
@@ -1092,7 +1102,7 @@ export function ERBoard({
                         {visitDetail.triages.map((trg) => (
                           <div key={trg.assessment_id} className="list-group-item p-2">
                             <div className="d-flex justify-content-between align-items-center mb-1">
-                              <span className="badge bg-danger fs-6">
+                              <span className="badge badge-critical">
                                 Level {trg.assigned_level}: {trg.assigned_level_name} ({trg.assigned_colour})
                               </span>
                               <small className="text-muted">
@@ -1105,15 +1115,15 @@ export function ERBoard({
                             {trg.matched.length > 0 && (
                               <div className="d-flex flex-wrap gap-1 mt-1">
                                 {trg.matched.map((m, idx) => (
-                                  <span key={idx} className="badge bg-danger-subtle text-danger border" style={{ fontSize: "0.7rem" }}>
-                                    🚨 {m.label} ({m.kind})
+                                  <span key={idx} className="badge badge-critical">
+                                    <UiIcon name="siren" /> {m.label} ({m.kind})
                                   </span>
                                 ))}
                               </div>
                             )}
                             {trg.author_stamp && (
                               <div className="text-secondary small mt-2 pt-1 border-top" style={{ fontSize: "0.75rem" }}>
-                                ✍️ {trg.author_stamp.text}
+                                <UiIcon name="edit" /> {trg.author_stamp.text}
                               </div>
                             )}
                           </div>
@@ -1123,7 +1133,7 @@ export function ERBoard({
 
                     {/* Stage Timeline Log */}
                     <h6 className="fw-bold text-dark border-bottom pb-1 mb-2">
-                      ⏱ {t("Stage Transition Log", "مراحل کا ٹائم لائن لاگ")}
+                      <UiIcon name="timer" /> {t("Stage Transition Log", "مراحل کا ٹائم لائن لاگ")}
                     </h6>
                     <div className="table-responsive">
                       <table className="table table-sm table-bordered small">
@@ -1162,7 +1172,7 @@ export function ERBoard({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

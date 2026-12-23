@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import { bilingual as t } from "../i18n";
 import type { EstablishmentOut } from "../generated/facility_profile";
@@ -384,7 +386,7 @@ export function ClinicalPrivileges({
             aria-label="Dismiss success notice"
             data-help="clinical_privileges.dismiss_success"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -431,7 +433,7 @@ export function ClinicalPrivileges({
               onClick={handleViewPolicy}
               data-help="clinical_privileges.theatre_policy_button"
             >
-              📄 {t("Theatre Policy (PDF)", "تھیٹر پالیسی (پی ڈی ایف)")}
+              <UiIcon name="document" /> {t("Theatre Policy (PDF)", "تھیٹر پالیسی (پی ڈی ایف)")}
             </button>
           )}
 
@@ -442,7 +444,7 @@ export function ClinicalPrivileges({
             disabled={loading}
             data-help="clinical_privileges.refresh_button"
           >
-            🔄 {t("Refresh", "تازہ کریں")}
+            <UiIcon name="refresh" /> {t("Refresh", "تازہ کریں")}
           </button>
 
           {userCanManage && viewInfo.canCreateNew && (
@@ -452,7 +454,7 @@ export function ClinicalPrivileges({
               onClick={handleOpenGrantModal}
               data-help="clinical_privileges.grant_button"
             >
-              ➕ {t("Grant Privilege", "نیا اختیار جاری کریں")}
+              <UiIcon name="add" /> {t("Grant Privilege", "نیا اختیار جاری کریں")}
             </button>
           )}
         </div>
@@ -578,7 +580,7 @@ export function ClinicalPrivileges({
                 onClick={handleOpenGrantModal}
                 data-help="clinical_privileges.grant_button"
               >
-                ➕ {t("Grant First Privilege", "پہلا اختیار جاری کریں")}
+                <UiIcon name="add" /> {t("Grant First Privilege", "پہلا اختیار جاری کریں")}
               </button>
             )}
           </div>
@@ -643,7 +645,7 @@ export function ClinicalPrivileges({
                         </div>
                         {isExpiring && (
                           <div className="expiring-notice">
-                            ⚠️ {t(`Expires in ${statusInfo.daysRemaining}d`, `${statusInfo.daysRemaining} دن میں ختم`)}
+                            <UiIcon name="alert" /> {t(`Expires in ${statusInfo.daysRemaining}d`, `${statusInfo.daysRemaining} دن میں ختم`)}
                           </div>
                         )}
                       </td>
@@ -665,7 +667,7 @@ export function ClinicalPrivileges({
                           data-help="clinical_privileges.details_button"
                           title={t("View full privilege details", "مکمل تفصیلات دیکھیں")}
                         >
-                          👁️
+                          <UiIcon name="eye" />
                         </button>
 
                         {userCanManage && !viewInfo.isReadOnly && !p.revoked_at && (
@@ -677,7 +679,7 @@ export function ClinicalPrivileges({
                               data-help="clinical_privileges.edit_button"
                               title={t("Edit scope or renew validity", "دائرہ کار تبدیل یا تجدید کریں")}
                             >
-                              ✏️ {t("Edit / Renew", "تجدید")}
+                              <UiIcon name="edit" /> {t("Edit / Renew", "تجدید")}
                             </button>
 
                             <button
@@ -687,7 +689,7 @@ export function ClinicalPrivileges({
                               data-help="clinical_privileges.revoke_button"
                               title={t("Revoke privilege", "اختیار منسوخ کریں")}
                             >
-                              ⛔ {t("Revoke", "منسوخ")}
+                              <UiIcon name="stop" /> {t("Revoke", "منسوخ")}
                             </button>
                           </>
                         )}
@@ -703,17 +705,17 @@ export function ClinicalPrivileges({
 
       {/* Grant Privilege Modal */}
       {showGrantModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" label={t("Grant Clinical Privilege", "نیا کلینیکل اختیار جاری کریں")} onClose={() => setShowGrantModal(false)}>
           <div className="modal-card modal-lg">
             <div className="modal-header">
               <h2>{t("Grant Clinical Privilege", "نیا کلینیکل اختیار جاری کریں")}</h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setShowGrantModal(false)}
                 data-help="clinical_privileges.grant_cancel_button"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -902,25 +904,25 @@ export function ClinicalPrivileges({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Edit / Renew Modal */}
       {showEditModal && editingPrivilege && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" label={t("Edit / Renew Clinical Privilege", "کلینیکل اختیار میں ترمیم و تجدید")} onClose={() => setShowEditModal(false)}>
           <div className="modal-card modal-lg">
             <div className="modal-header">
               <h2>
                 {t("Edit / Renew Clinical Privilege", "کلینیکل اختیار میں ترمیم و تجدید")}:{" "}
                 {editingPrivilege.full_name}
               </h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setShowEditModal(false)}
                 data-help="clinical_privileges.edit_cancel_button"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1005,22 +1007,22 @@ export function ClinicalPrivileges({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Revoke Privilege Modal */}
       {showRevokeModal && revokingPrivilege && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" label={t("Revoke Clinical Privilege", "کلینیکل اختیار کی منسوخی")} onClose={() => setShowRevokeModal(false)}>
           <div className="modal-card">
             <div className="modal-header">
               <h2>{t("Revoke Clinical Privilege", "کلینیکل اختیار کی منسوخی")}</h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setShowRevokeModal(false)}
                 data-help="clinical_privileges.revoke_cancel_button"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1083,22 +1085,22 @@ export function ClinicalPrivileges({
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Detail Drawer */}
       {selectedPrivilege && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" label={t("Privilege Grant Details", "اختیار کی مکمل تفصیلات")} onClose={() => setSelectedPrivilege(null)}>
           <div className="modal-card modal-lg">
             <div className="modal-header">
               <h2>{t("Privilege Grant Details", "اختیار کی مکمل تفصیلات")}</h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setSelectedPrivilege(null)}
                 data-help="clinical_privileges.detail_close_button"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1185,22 +1187,22 @@ export function ClinicalPrivileges({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Theatre Policy PDF Modal */}
       {showPolicyModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true">
+        <DialogFrame className="native-dialog" label={t("Theatre Policy Document (PDF)", "آپریشن تھیٹر پالیسی دستاویز")} onClose={() => setShowPolicyModal(false)}>
           <div className="modal-card modal-lg">
             <div className="modal-header">
               <h2>{t("Theatre Policy Document (PDF)", "آپریشن تھیٹر پالیسی دستاویز")}</h2>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 className="close-button"
                 onClick={() => setShowPolicyModal(false)}
                 data-help="clinical_privileges.pdf_modal_close"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1229,7 +1231,7 @@ export function ClinicalPrivileges({
                       className="btn btn-primary"
                       data-help="clinical_privileges.pdf_download_link"
                     >
-                      📥 {t("Open / Download Theatre Policy PDF", "تھیٹر پالیسی پی ڈی ایف کھولیں / ڈاؤن لوڈ کریں")}
+                      <UiIcon name="download" /> {t("Open / Download Theatre Policy PDF", "تھیٹر پالیسی پی ڈی ایف کھولیں / ڈاؤن لوڈ کریں")}
                     </a>
                   </div>
                 </div>
@@ -1247,7 +1249,7 @@ export function ClinicalPrivileges({
               </button>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

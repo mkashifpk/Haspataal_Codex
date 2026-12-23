@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import type {
@@ -37,7 +40,6 @@ export interface SafetyChecklistProps {
   establishment?: EstablishmentOut | null;
   currentUser?: ClinicalUser | null;
   connected?: boolean;
-  stream?: any;
   timeZone?: string;
   screenId?: string;
   onNavigate?: (screenId: string) => void;
@@ -48,7 +50,6 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
   establishment,
   currentUser,
   connected = true,
-  stream,
   timeZone = "Asia/Karachi",
   screenId = "safety_checklist",
   onNavigate,
@@ -186,13 +187,25 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
   }, [loadChecklistCatalog, loadPrivileges, loadIncidentTypes, loadWorklist]);
 
   useEffect(() => {
-    if (!stream?.subscribe) return;
-    const unsub = stream.subscribe("ot.clinical.updated", () => {
-      loadWorklist();
-      if (selectedBooking) loadRecord(selectedBooking.booking_id);
+    if (viewMode === "hidden") return;
+    const bookingId = selectedBooking?.booking_id;
+    let active = true;
+    const stop = window.terminal?.subscribe((event) => {
+      const resync = event.type === "stream" && event.status === "Live" && event.resync;
+      const bookingChanged = event.type === "event" &&
+        (event.event_type === "ot.clinical.updated" || event.event_type === "ot.booking.updated");
+      if (!resync && !bookingChanged) return;
+      void loadWorklist();
+      if (bookingId && (resync || event.payload?.booking_id === bookingId)) {
+        void getSurgicalRecord(bookingId).then((record) => {
+          if (active) setSurgicalRecord(record);
+        }).catch((error) => {
+          if (active) setErrorBanner(explainSafetyChecklistError(error?.code || "INTERNAL_ERROR", error?.details));
+        });
+      }
     });
-    return unsub;
-  }, [stream, selectedBooking, loadWorklist, loadRecord]);
+    return () => { active = false; stop?.(); };
+  }, [viewMode, selectedBooking?.booking_id, loadWorklist]);
 
   // Filtered items for current phase
   const currentPhaseItems = useMemo(() => {
@@ -410,14 +423,12 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
   }
 
   return (
-    <div className="space-y-4 p-4 max-w-7xl mx-auto">
+    <div className="clinical-form-screen">
       {/* Top Banner */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-              Surgical Safety Checklist
-            </h1>
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight">{translate("Surgical Safety Checklist", "جراحی حفاظتی فہرست")}</h1>
             <span className="text-xs font-urdu text-slate-500 font-medium">
               جراحی سیفٹی چیک لسٹ (سائن ان، ٹائم آؤٹ، سائن آؤٹ)
             </span>
@@ -436,9 +447,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                 loadWorklist();
               }}
               className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-100 text-xs font-semibold"
-            >
-              ← Back to OT Queue
-            </button>
+            >{translate("← Back to OT Queue", "← تھیٹر کی قطار میں واپس جائیں")}</button>
           )}
           <button
             data-help="safety_checklist.refresh_button"
@@ -446,16 +455,14 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
             disabled={loading}
             className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1"
           >
-            <span>↻ Refresh</span>
+            <span>{translate("↻ Refresh", "↻ تازہ کریں")}</span>
           </button>
         </div>
       </div>
 
       {/* Retiring Banner */}
       {viewMode === "open_work" && (
-        <div className="p-3 bg-amber-50 border border-amber-300 text-amber-800 rounded-lg text-xs font-medium">
-          ⚠️ Surgery service is retiring. Existing operations may proceed, but no new cases can be scheduled.
-        </div>
+        <div className="p-3 bg-amber-50 border border-amber-300 text-amber-800 rounded-lg text-xs font-medium"><UiIcon name="alert" />{" "}{translate("Surgery service is retiring. Existing operations may proceed, but no new cases can be scheduled.", "جراحی خدمت بند ہونے کے مرحلے میں ہے۔ پہلے سے کھلے آپریشن جاری رکھیں۔ نئی بکنگ بند ہے۔")}</div>
       )}
 
       {/* Alerts */}
@@ -465,12 +472,12 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
             <p className="font-bold">{errorBanner.en}</p>
             <p className="text-[11px] font-urdu mt-0.5">{errorBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="safety_checklist.dismiss_alert_button"
             onClick={() => setErrorBanner(null)}
             className="text-rose-500 hover:text-rose-700 font-bold px-2"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -481,12 +488,12 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
             <p className="font-bold">{successBanner.en}</p>
             <p className="text-[11px] font-urdu mt-0.5">{successBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="safety_checklist.dismiss_alert_button"
             onClick={() => setSuccessBanner(null)}
             className="text-emerald-500 hover:text-emerald-700 font-bold px-2"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -506,21 +513,21 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                   onChange={(e) => setFilterMine(e.target.checked)}
                   className="rounded text-indigo-600 focus:ring-indigo-500"
                 />
-                <span>My assigned cases only</span>
+                <span>{translate("My assigned cases only", "صرف میرے مقررہ کیس")}</span>
               </label>
 
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="text-slate-600 font-medium">Timeframe:</span>
+                <span className="text-slate-600 font-medium">{translate("Timeframe:", "مدت:")}</span>
                 <select
                   data-help="safety_checklist.filter_days_select"
                   value={filterDays}
                   onChange={(e) => setFilterDays(Number(e.target.value))}
                   className="p-1.5 border rounded-lg bg-white text-slate-800 text-xs font-semibold"
                 >
-                  <option value={1}>Today Only</option>
-                  <option value={3}>Next 3 Days</option>
-                  <option value={7}>Next 7 Days</option>
-                  <option value={14}>Next 14 Days</option>
+                  <option value={1}>{translate("Today Only", "صرف آج")}</option>
+                  <option value={3}>{translate("Next 3 Days", "اگلے 3 دن")}</option>
+                  <option value={7}>{translate("Next 7 Days", "اگلے 7 دن")}</option>
+                  <option value={14}>{translate("Next 14 Days", "اگلے 14 دن")}</option>
                 </select>
               </div>
             </div>
@@ -529,7 +536,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
               <input
                 type="text"
                 data-help="safety_checklist.search_worklist_input"
-                placeholder="Search patient, MRN, procedure..."
+                placeholder={translate("Search patient, MRN, procedure...", "مریض، ایم آر این یا عمل تلاش کریں…")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full p-2 text-xs border rounded-lg bg-white text-slate-900"
@@ -537,16 +544,16 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-wrap ward-data-table" role="region" aria-label={translate("Surgical checklist worklist", "جراحی حفاظتی فہرست کا رجسٹر")} tabIndex={0}>
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 text-slate-700 border-b uppercase text-[10px] tracking-wider font-bold">
-                  <th className="p-3">Booking</th>
-                  <th className="p-3">Patient / MRN</th>
+                  <th className="p-3">{translate("Booking", "بکنگ")}</th>
+                  <th className="p-3">{translate("Patient / MRN", "مریض / ایم آر این")}</th>
                   <th className="p-3">Procedure & Room</th>
                   <th className="p-3">Surgeon & Anaesthetist</th>
-                  <th className="p-3">Checklist Status</th>
-                  <th className="p-3 text-right">Action</th>
+                  <th className="p-3">{translate("Checklist Status", "حفاظتی فہرست کی حالت")}</th>
+                  <th className="p-3 text-right">{translate("Action", "عمل")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -576,9 +583,9 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                         </div>
                       </td>
                       <td className="p-3 text-slate-700">
-                        <div>👨‍⚕️ {item.surgeon_name}</div>
+                        <div><UiIcon name="user" />‍<UiIcon name="stethoscope" /> {item.surgeon_name}</div>
                         <div className="text-[10px] text-slate-500">
-                          {item.anaesthetist_id ? `🩺 Anaesthetist #${item.anaesthetist_id}` : "Pending Anaesthetist"}
+                          {item.anaesthetist_id ? ` Anaesthetist #${item.anaesthetist_id}` : "Pending Anaesthetist"}
                         </div>
                       </td>
                       <td className="p-3">
@@ -652,16 +659,12 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                 data-help="safety_checklist.open_incident_modal_button"
                 onClick={() => setShowIncidentModal(true)}
                 className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-lg text-xs"
-              >
-                ⚠️ Report Safety Incident
-              </button>
+              ><UiIcon name="alert" />{" "}{translate("Report Safety Incident", "حفاظتی واقعہ درج کریں")}</button>
               <button
                 data-help="safety_checklist.open_correction_modal_button"
                 onClick={() => setShowCorrectionModal(true)}
                 className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs"
-              >
-                📝 Add Correction Addendum
-              </button>
+              ><UiIcon name="edit" />{" "}{translate("Add Correction Addendum", "تصحیح کا ضمیمہ درج کریں")}</button>
             </div>
           </div>
 
@@ -683,17 +686,13 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                 <span className="font-bold text-xs">1. Sign In (سائن ان)</span>
                 {surgicalRecord.checklist?.some((c) => c.phase === "SignIn") ? (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-800">
-                    ✓ Done
+                    <UiIcon name="check" /> Done
                   </span>
                 ) : (
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${selectedPhase === "SignIn" ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600"}`}>
-                    Pending
-                  </span>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${selectedPhase === "SignIn" ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600"}`}>{translate("Pending", "منتظر")}</span>
                 )}
               </div>
-              <div className={`text-[10px] mt-0.5 ${selectedPhase === "SignIn" ? "text-indigo-100" : "text-slate-500"}`}>
-                Before Anaesthesia Induction (Rule a90b6173b4)
-              </div>
+              <div className={`text-[10px] mt-0.5 ${selectedPhase === "SignIn" ? "text-indigo-100" : "text-slate-500"}`}>{translate("Before Anaesthesia Induction (Rule a90b6173b4)", "بے ہوشی شروع کرنے سے پہلے")}</div>
             </button>
 
             {/* 2. Time Out */}
@@ -712,17 +711,13 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                 <span className="font-bold text-xs">2. Time Out (ٹائم آؤٹ)</span>
                 {surgicalRecord.checklist?.some((c) => c.phase === "TimeOut") ? (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-800">
-                    ✓ Done
+                    <UiIcon name="check" /> Done
                   </span>
                 ) : (
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${selectedPhase === "TimeOut" ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600"}`}>
-                    Pending
-                  </span>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${selectedPhase === "TimeOut" ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600"}`}>{translate("Pending", "منتظر")}</span>
                 )}
               </div>
-              <div className={`text-[10px] mt-0.5 ${selectedPhase === "TimeOut" ? "text-indigo-100" : "text-slate-500"}`}>
-                Before Skin Incision (Rule c4919df195)
-              </div>
+              <div className={`text-[10px] mt-0.5 ${selectedPhase === "TimeOut" ? "text-indigo-100" : "text-slate-500"}`}>{translate("Before Skin Incision (Rule c4919df195)", "جلد پر چیرا لگانے سے پہلے")}</div>
             </button>
 
             {/* 3. Sign Out */}
@@ -741,17 +736,13 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                 <span className="font-bold text-xs">3. Sign Out (سائن آؤٹ)</span>
                 {surgicalRecord.checklist?.some((c) => c.phase === "SignOut") ? (
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-800">
-                    ✓ Done
+                    <UiIcon name="check" /> Done
                   </span>
                 ) : (
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${selectedPhase === "SignOut" ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600"}`}>
-                    Pending
-                  </span>
+                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${selectedPhase === "SignOut" ? "bg-indigo-500 text-white" : "bg-slate-100 text-slate-600"}`}>{translate("Pending", "منتظر")}</span>
                 )}
               </div>
-              <div className={`text-[10px] mt-0.5 ${selectedPhase === "SignOut" ? "text-indigo-100" : "text-slate-500"}`}>
-                Before Leaving Operating Room (Rule 45c2bd9ac6)
-              </div>
+              <div className={`text-[10px] mt-0.5 ${selectedPhase === "SignOut" ? "text-indigo-100" : "text-slate-500"}`}>{translate("Before Leaving Operating Room (Rule 45c2bd9ac6)", "آپریشن تھیٹر سے جانے سے پہلے")}</div>
             </button>
           </div>
 
@@ -759,16 +750,14 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
           {!prereqCheck.allowed && !isCurrentPhaseCompleted && (
             <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl space-y-2 text-xs">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
-                <span>⚠️ Prerequisite Requirements Block {selectedPhase}:</span>
+                <span><UiIcon name="alert" />{" "}{translate("Prerequisite Requirements Block", "ضروری شرائط پوری نہیں")} {selectedPhase}:</span>
               </div>
               <ul className="list-disc list-inside space-y-1 text-amber-800 font-medium">
                 {prereqCheck.blockers.map((b, idx) => (
                   <li key={idx}>{b}</li>
                 ))}
               </ul>
-              <p className="text-[11px] text-amber-700 italic">
-                All clinical records and consents must be completed and signed before this pause can be executed.
-              </p>
+              <p className="text-[11px] text-amber-700 italic">{translate("All clinical records and consents must be completed and signed before this pause can be executed.", "یہ حفاظتی وقفہ شروع کرنے سے پہلے تمام متعلقہ طبی ریکارڈ اور رضامندیاں مکمل اور دستخط شدہ ہوں۔")}</p>
             </div>
           )}
 
@@ -778,7 +767,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-bold text-emerald-900 uppercase tracking-wide">
-                    ✓ Pause "{selectedPhase}" Completed and Signed (OT_RECORD_FINAL)
+                    <UiIcon name="check" /> Pause "{selectedPhase}" Completed and Signed (OT_RECORD_FINAL)
                   </h3>
                   <p className="text-[11px] text-emerald-700">
                     Recorded at {new Date(existingPause.completed_at).toLocaleString()} by {existingPause.author_stamp?.name || existingPause.author_stamp?.text || "Theatre Staff"}
@@ -805,7 +794,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                       <span className="font-semibold text-slate-800">{item?.prompt ?? ans.prompt ?? `Item #${ans.item_id}`}: </span>
                       <span className="font-bold text-emerald-700">{ans.answer}</span>
                       {ans.note && (
-                        <div className="text-[10px] text-slate-500 italic mt-0.5">Note: {ans.note}</div>
+                        <div className="text-[10px] text-slate-500 italic mt-0.5">{translate("Note:", "نوٹ:")} {ans.note}</div>
                       )}
                     </div>
                   );
@@ -819,29 +808,24 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
             <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-200 space-y-4">
               <div className="border-b pb-2">
                 <h3 className="font-bold text-xs uppercase tracking-wide text-slate-800">
-                  {selectedPhase} Interactive Checklist Verification
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Confirmations must be positively verified Yes. Note required when condition matches.
-                </p>
+                  {selectedPhase} {translate("Interactive Checklist Verification", "حفاظتی فہرست کی تصدیق")}</h3>
+                <p className="text-xs text-slate-500">{translate("Confirmations must be positively verified Yes. Note required when condition matches.", "ہر تصدیق حقیقتاً جانچ کر «ہاں» درج کریں۔ متعلقہ شرط پوری ہو تو نوٹ بھی درج کریں۔")}</p>
               </div>
 
               {/* Time Out Team Selection (Rule c4919df195) */}
               {selectedPhase === "TimeOut" && (
                 <div className="p-4 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-3 text-xs">
-                  <h4 className="font-bold text-indigo-900 uppercase tracking-wide">
-                    Operating Theatre Team Attendance (Rule c4919df195)
-                  </h4>
+                  <h4 className="font-bold text-indigo-900 uppercase tracking-wide">{translate("Operating Theatre Team Attendance (Rule c4919df195)", "آپریشن تھیٹر کی ٹیم کی حاضری")}</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-slate-700 font-semibold">Primary Surgeon (PMDC Privilege):</label>
+                      <label className="block text-slate-700 font-semibold">{translate("Primary Surgeon (PMDC Privilege):", "مرکزی سرجن (مجاز جراحی اختیار):")}</label>
                       <select
                         data-help="safety_checklist.select_surgeon"
                         value={selectedSurgeonId ?? ""}
                         onChange={(e) => setSelectedSurgeonId(Number(e.target.value) || null)}
                         className="w-full mt-1 p-2 border rounded-lg bg-white text-slate-900 font-bold"
                       >
-                        <option value="">Select Operating Surgeon...</option>
+                        <option value="">{translate("Select Operating Surgeon...", "سرجن چنیں…")}</option>
                         {surgeonPrivileges.map((p) => (
                           <option key={p.privilege_id} value={p.employee_id}>
                             {p.full_name} ({p.designation ?? "Surgeon"})
@@ -851,14 +835,14 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-slate-700 font-semibold">Primary Anaesthetist:</label>
+                      <label className="block text-slate-700 font-semibold">{translate("Primary Anaesthetist:", "مرکزی ماہرِ بے ہوشی:")}</label>
                       <select
                         data-help="safety_checklist.select_anaesthetist"
                         value={selectedAnaesthetistId ?? ""}
                         onChange={(e) => setSelectedAnaesthetistId(Number(e.target.value) || null)}
                         className="w-full mt-1 p-2 border rounded-lg bg-white text-slate-900 font-bold"
                       >
-                        <option value="">Select Anaesthetist...</option>
+                        <option value="">{translate("Select Anaesthetist...", "ماہرِ بے ہوشی چنیں…")}</option>
                         {anaesthetistPrivileges.map((p) => (
                           <option key={p.privilege_id} value={p.employee_id}>
                             {p.full_name} ({p.designation ?? "Anaesthetist"})
@@ -868,7 +852,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-slate-700 font-semibold">Scrub Nurse Name:</label>
+                      <label className="block text-slate-700 font-semibold">{translate("Scrub Nurse Name:", "اسکرب نرس کا نام:")}</label>
                       <input
                         type="text"
                         data-help="safety_checklist.input_scrub_nurse"
@@ -880,7 +864,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-slate-700 font-semibold">Circulating Nurse Name:</label>
+                      <label className="block text-slate-700 font-semibold">{translate("Circulating Nurse Name:", "گردشی نرس کا نام:")}</label>
                       <input
                         type="text"
                         data-help="safety_checklist.input_circulating_nurse"
@@ -897,7 +881,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
               {/* Checklist Items list */}
               <div className="space-y-3">
                 {currentPhaseItems.length === 0 ? (
-                  <p className="text-slate-400 text-xs italic">No items configured for this phase.</p>
+                  <p className="text-slate-400 text-xs italic">{translate("No items configured for this phase.", "اس مرحلے کے لیے کوئی آئٹم مقرر نہیں۔")}</p>
                 ) : (
                   currentPhaseItems.map((item) => {
                     const ans = answers[item.item_id] ?? { response: "Yes" };
@@ -931,7 +915,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                               }`}
                             >
                               <option value="Yes">Yes / تصدیق</option>
-                              {item.allow_na && <option value="NotApplicable">N/A (Not Applicable)</option>}
+                              {item.allow_na && <option value="NotApplicable">{translate("N/A (Not Applicable)", "لاگو نہیں")}</option>}
                               {item.kind === "Question" && <option value="No">No / نہیں</option>}
                             </select>
                           </div>
@@ -947,7 +931,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                               data-help="safety_checklist.answer_note_input"
                               value={ans.note ?? ""}
                               onChange={(e) => handleSetAnswer(item.item_id, ans.response, e.target.value)}
-                              placeholder="Clinical explanation required..."
+                              placeholder={translate("Clinical explanation required...", "طبی وضاحت درج کریں…")}
                               className="w-full p-2 text-xs border rounded-lg bg-white text-slate-900 border-rose-300"
                             />
                           </div>
@@ -968,9 +952,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                     onChange={(e) => setVerbalConfirmed(e.target.checked)}
                     className="rounded text-emerald-600 focus:ring-emerald-500"
                   />
-                  <span>
-                    ✓ Verbal Pause Executed: All checklist items were read aloud and confirmed by the operative team in the operating theatre.
-                  </span>
+                  <span><UiIcon name="check" />{" "}{translate("Verbal Pause Executed: All checklist items were read aloud and confirmed by the operative team in the operating theatre.", "زبانی حفاظتی وقفہ مکمل: تمام نکات بلند آواز سے پڑھے گئے اور آپریشن تھیٹر میں ٹیم نے تصدیق کی۔")}</span>
                 </label>
               </div>
 
@@ -982,7 +964,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                   disabled={loading || !prereqCheck.allowed}
                   className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-xl text-xs shadow-sm transition-all"
                 >
-                  ✓ Complete & Sign "{selectedPhase}" Pause
+                  <UiIcon name="check" /> Complete & Sign "{selectedPhase}" Pause
                 </button>
               </div>
             </div>
@@ -996,12 +978,12 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                   <h3 className="font-bold text-sm text-rose-800">
                     Report Theatre Safety Incident / واقعہ رپورٹ
                   </h3>
-                  <button
+                  <button aria-label={symbolLabel("Close", "بند کریں")}
                     data-help="safety_checklist.close_incident_modal_button"
                     onClick={() => setShowIncidentModal(false)}
                     className="text-slate-400 hover:text-slate-600 font-bold"
                   >
-                    ✕
+                    <UiIcon name="close" />
                   </button>
                 </div>
 
@@ -1042,9 +1024,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                     data-help="safety_checklist.close_incident_modal_button"
                     onClick={() => setShowIncidentModal(false)}
                     className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 text-xs font-medium"
-                  >
-                    Cancel
-                  </button>
+                  >{translate("Cancel", "منسوخ کریں")}</button>
                   <button
                     data-help="safety_checklist.submit_incident_button"
                     onClick={handleReportIncident}
@@ -1066,12 +1046,12 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                   <h3 className="font-bold text-sm text-slate-800">
                     Add Correction Addendum (Rule 9e9cb593cb)
                   </h3>
-                  <button
+                  <button aria-label={symbolLabel("Close", "بند کریں")}
                     data-help="safety_checklist.close_correction_modal_button"
                     onClick={() => setShowCorrectionModal(false)}
                     className="text-slate-400 hover:text-slate-600 font-bold"
                   >
-                    ✕
+                    <UiIcon name="close" />
                   </button>
                 </div>
 
@@ -1085,9 +1065,9 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                       className="w-full p-2 border rounded-lg bg-white text-slate-900 font-bold"
                     >
                       <option value="SafetyChecklist">General Safety Checklist</option>
-                      <option value="SafetyChecklist.SignIn">Sign In</option>
-                      <option value="SafetyChecklist.TimeOut">Time Out</option>
-                      <option value="SafetyChecklist.SignOut">Sign Out</option>
+                      <option value="SafetyChecklist.SignIn">{translate("Sign In", "بے ہوشی سے پہلے کی جانچ")}</option>
+                      <option value="SafetyChecklist.TimeOut">{translate("Time Out", "چیرا لگانے سے پہلے کی جانچ")}</option>
+                      <option value="SafetyChecklist.SignOut">{translate("Sign Out", "تھیٹر چھوڑنے سے پہلے کی جانچ")}</option>
                     </select>
                   </div>
 
@@ -1121,9 +1101,7 @@ export const SafetyChecklist: React.FC<SafetyChecklistProps> = ({
                     data-help="safety_checklist.close_correction_modal_button"
                     onClick={() => setShowCorrectionModal(false)}
                     className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 text-xs font-medium"
-                  >
-                    Cancel
-                  </button>
+                  >{translate("Cancel", "منسوخ کریں")}</button>
                   <button
                     data-help="safety_checklist.submit_correction_button"
                     onClick={handleAddCorrection}

@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useState } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -141,7 +142,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
             <div style={{ fontSize: "18px", fontWeight: "bold", marginTop: "2px" }}>
               {profile?.registration_number ? "Haspataal Hospital" : "Haspataal"}
             </div>
-            <div style={{ fontSize: "13px", color: "#007bff", marginTop: "2px", fontFamily: "monospace" }}>
+            <div style={{ fontSize: "var(--font-sm)", color: "var(--info-ink)", marginTop: "2px", fontFamily: "var(--font-mono)" }}>
               {t("PHC Reg No", "پی ایچ سی رجسٹریشن نمبر")}: {profile?.registration_number || t("Pending", "زیر التواء")}
             </div>
           </div>
@@ -205,7 +206,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
             gap: "8px",
           }}
         >
-          <span style={{ color: "#007bff", fontSize: "16px" }}>ℹ</span>
+          <span style={{ color: "var(--info-ink)", fontSize: "16px" }}><UiIcon name="info" /></span>
           <span>
             <strong>{t("Statutory Boundary", "قانونی حد")}: </strong>
             {t(
@@ -237,8 +238,8 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
         >
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-              <span style={{ fontSize: "28px" }}>📁</span>
-              <h3 style={{ margin: 0, fontSize: "18px", color: "#0056b3" }}>
+              <span style={{ fontSize: "28px" }}><UiIcon name="folder" /></span>
+              <h3 style={{ margin: 0, fontSize: "18px", color: "var(--info-ink)" }}>
                 {t("PHC MSDS Inspection Pack", "پی ایچ سی ایم ایس ڈی ایس معائنہ پیک")}
               </h3>
             </div>
@@ -285,7 +286,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
         >
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-              <span style={{ fontSize: "28px" }}>🛡️</span>
+              <span style={{ fontSize: "28px" }}><UiIcon name="shield" /></span>
               <h3 style={{ margin: 0, fontSize: "18px", color: "#1e7e34" }}>
                 {t("PHC Web Portal (CPSA) Documents", "پی ایچ سی ویب پورٹل دستاویزات")}
               </h3>
@@ -351,7 +352,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
             onClick={() => setShowAuthorizedRoster(!showAuthorizedRoster)}
             style={{ padding: "6px 14px", fontSize: "13px" }}
           >
-            {showAuthorizedRoster ? t("Hide Roster ▲", "فہرست چھپائیں ▲") : t("Show Roster ▼", "فہرست دیکھیں ▼")}
+            {showAuthorizedRoster ? t("Hide Roster", "فہرست چھپائیں") : t("Show Roster", "فہرست دیکھیں")} <UiIcon name={showAuthorizedRoster ? "chevronUp" : "chevronDown"} />
           </button>
         </div>
 
@@ -378,7 +379,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
                         <td style={{ padding: "8px 10px" }}>{p.designation || "—"}</td>
                         <td style={{ padding: "8px 10px" }}>
                           {p.registration ? (
-                            <span style={{ fontFamily: "monospace", color: "#007bff" }}>{p.registration}</span>
+                            <span style={{ fontFamily: "var(--font-mono)", color: "var(--info-ink)" }}>{p.registration}</span>
                           ) : (
                             <span style={{ color: "#dc3545", fontStyle: "italic" }}>{t("Missing", "غیر موجود")}</span>
                           )}
@@ -390,7 +391,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
                                 key={idx}
                                 style={{
                                   background: "#e8f4fd",
-                                  color: "#0056b3",
+                                  color: "var(--info-ink)",
                                   padding: "2px 6px",
                                   borderRadius: "4px",
                                   fontSize: "11px",
@@ -475,7 +476,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
                 ) : (
                   filteredIndicators.map((ind) => (
                     <tr key={`${ind.area}-${ind.number}`} style={{ borderBottom: "1px solid #e9ecef" }}>
-                      <td style={{ padding: "10px 12px", fontWeight: "bold", fontFamily: "monospace" }}>
+                      <td style={{ padding: "10px 12px", fontWeight: "bold", fontFamily: "var(--font-mono)" }}>
                         {ind.area} {ind.number}
                       </td>
                       <td style={{ padding: "10px 12px" }}>
@@ -528,7 +529,7 @@ export function InspectionHome({ revision, user, onOpenHelp, onNavigate }: Props
                                   border: "1px solid #e9ecef",
                                 }}
                               >
-                                <span style={{ fontFamily: "monospace", color: "#0056b3" }}>{docKey}</span>
+                                <span style={{ fontFamily: "var(--font-mono)", color: "var(--info-ink)" }}>{docKey}</span>
                               </div>
                             ))}
                           </div>

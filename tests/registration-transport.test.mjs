@@ -1,10 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import net from "node:net";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { request, LocalUploadError } = require("../electron/transport.cjs");
 const { slipHtml } = require("../electron/opd-print.cjs");
+test("terminal transport times out while a peer stalls the TLS handshake", { timeout: 2000 }, async () => {
+  const sockets = new Set();
+  const server = net.createServer(socket => {
+    sockets.add(socket);
+    socket.once("close", () => sockets.delete(socket));
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  try {
+    await assert.rejects(
+      request(`https://127.0.0.1:${server.address().port}/ca.crt`, {
+        bootstrap: true,
+        timeoutMs: 100,
+      }),
+      { message: "Server connection timed out" },
+    );
+  } finally {
+    for (const socket of sockets) socket.destroy();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
 test("patient-file transport sends multipart metadata and binary bytes without JSON encoding the file", async () => {
   const bytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0xff]);
   let received;

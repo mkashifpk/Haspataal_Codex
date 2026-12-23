@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState, useRef } from "react";
 import {
   Empty,
@@ -901,8 +902,8 @@ export function LabourRegister({
               )}
             </Empty>
           ) : (
-            <div style={{ overflowX: "auto", border: "1px solid #e5e7eb", borderRadius: "6px" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "0.9rem" }}>
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Labour register", "زچگی رجسٹر")} tabIndex={0}>
+              <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "start", fontSize: "0.9rem" }}>
                 <thead style={{ background: "#f9fafb", borderBottom: "1px solid #e5e7eb" }}>
                   <tr>
                     <th style={{ padding: "0.75rem 1rem" }}>{t("Entry No.", "اندراج نمبر")}</th>
@@ -1352,7 +1353,7 @@ export function LabourRegister({
                                       cursor: "pointer",
                                     }}
                                   >
-                                    {t("🖨️ Print Union Council Birth Notification", "🖨️ یونین کونسل پیدائش اطلاعی سلپ پرنٹ")}
+                                    <UiIcon name="printer" />{" "}{t("Print Union Council Birth Notification", "یونین کونسل پیدائش اطلاعی سلپ پرنٹ")}
                                   </button>
                                 )}
                               </div>
@@ -1580,7 +1581,7 @@ export function LabourRegister({
               <label style={{ display: "block", fontWeight: 600, fontSize: "0.85rem", marginBottom: "0.25rem" }}>
                 {t("Mother's Admission Context", "والدہ کا داخلہ")}
               </label>
-              <form onSubmit={handleSearchMotherAdmission} style={{ display: "flex", gap: "0.5rem", marginBottom: "0.5rem" }}>
+              <form onSubmit={handleSearchMotherAdmission} className="field-action-row ward-lookup">
                 <input
                   type="text"
                   data-help="labour_register.input_mother_search"
@@ -1630,7 +1631,7 @@ export function LabourRegister({
 
               {newSelectedMother ? (
                 <div style={{ padding: "0.5rem", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "4px", fontSize: "0.85rem" }}>
-                  ✓ {newSelectedMother.name} (MRN: {newSelectedMother.mrn}) — Admission #{newSelectedMother.admission_id}
+                  <UiIcon name="check" /> {newSelectedMother.name} (MRN: {newSelectedMother.mrn}) — Admission #{newSelectedMother.admission_id}
                 </div>
               ) : (
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>

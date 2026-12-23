@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -260,12 +263,12 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
   }, [scannedPack]);
 
   return (
-    <div className="sterile-packs-container p-4 space-y-4 max-w-7xl mx-auto">
+    <div className="sterile-packs-container clinical-form-screen">
       {/* Header & Capability Banner */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b pb-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-900 flex items-center gap-2">
-            <span>Sterile Packs: Scan when opened</span>
+            <span>{translate("Sterile Packs: Scan when opened", "جراثیم سے پاک پیک کھولتے وقت اسکین کریں")}</span>
             <span className="text-lg font-normal text-gray-600 font-urdu">
               (جراثیم سے پاک پیک: استعمال پر اسکین)
             </span>
@@ -280,7 +283,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
               connected ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
             }`}
           >
-            {connected ? "● Live WebSocket" : "○ Disconnected"}
+            {connected ? <><UiIcon name="statusSuccess" /> {"Live WebSocket"}</> : <><UiIcon name="circle" /> {"Disconnected"}</>}
           </span>
           <button
             type="button"
@@ -290,9 +293,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
               loadPacks();
             }}
             className="px-3 py-1.5 text-sm bg-white border border-gray-300 rounded shadow-sm hover:bg-gray-50 font-medium"
-          >
-            Refresh
-          </button>
+          >{translate("Refresh", "تازہ کریں")}</button>
         </div>
       </div>
 
@@ -317,7 +318,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
         <div className="bg-red-600 text-white p-4 rounded-md shadow flex items-start justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2 font-bold text-base">
-              <span>⚠️ CRITICAL CSSD RECALL ALERT</span>
+              <span><UiIcon name="alert" />{" "}{translate("CRITICAL CSSD RECALL ALERT", "جراثیم سے پاک سامان کی فوری واپسی کا انتباہ")}</span>
               <span className="text-xs bg-white text-red-700 px-2 py-0.5 rounded uppercase tracking-wider font-mono">
                 Cycle #{recallAlert.cycleNumber}
               </span>
@@ -336,13 +337,13 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
             >
               Filter Recalled Packs
             </button>
-            <button
+            <button aria-label={symbolLabel("Close", "بند کریں")}
               type="button"
               data-help="sterile_packs.dismiss_alert"
               onClick={() => setRecallAlert(null)}
               className="text-white hover:text-red-200 text-sm font-bold px-2"
             >
-              ✕
+              <UiIcon name="close" />
             </button>
           </div>
         </div>
@@ -363,19 +364,19 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
             <p className="font-medium">{alert.messageEn}</p>
             <p className="font-urdu text-xs opacity-90">{alert.messageUr}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="sterile_packs.dismiss_alert"
             onClick={() => setAlert(null)}
             className="text-gray-500 hover:text-gray-700 font-bold ml-4"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
 
       {/* Main Grid: Left Surgical Context & Right Scanner + Used Packs */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="theatre-split">
         {/* Left Column: Surgical Case Context (4 cols) */}
         <div className="lg:col-span-4 space-y-4">
           <div className="bg-white border rounded-lg shadow-sm p-4 space-y-3">
@@ -401,9 +402,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
 
             <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
               {filteredBookings.length === 0 ? (
-                <div className="text-xs text-gray-500 p-3 text-center bg-gray-50 rounded">
-                  No matching surgical cases.
-                </div>
+                <div className="text-xs text-gray-500 p-3 text-center bg-gray-50 rounded">{translate("No matching surgical cases.", "کوئی متعلقہ جراحی کیس نہیں۔")}</div>
               ) : (
                 filteredBookings.map((b) => {
                   const isSelected = b.booking_id === selectedBookingId;
@@ -494,8 +493,9 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
               </span>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <div className="flex-1 relative">
+            <div className="field-action-row">
+              <label className="field">
+                <span>{translate("Sterile pack barcode", "جراثیم سے پاک پیک کا بارکوڈ")}</span>
                 <input
                   type="text"
                   data-help="sterile_packs.barcode_input"
@@ -506,11 +506,10 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
                       handleLookupPack();
                     }
                   }}
-                  placeholder="Scan or enter pack barcode (e.g. PACK-2026-0001)..."
                   disabled={viewMode === "records" || !canUse}
                   className="w-full text-sm font-mono px-3 py-2 border rounded focus:ring-2 focus:ring-blue-500 uppercase"
                 />
-              </div>
+              </label>
               <button
                 type="button"
                 data-help="sterile_packs.lookup_button"
@@ -518,7 +517,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
                 disabled={!scanCode.trim() || lookingUp || viewMode === "records"}
                 className="px-4 py-2 bg-blue-600 text-white rounded text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
               >
-                {lookingUp ? "Checking..." : "Inspect Pack"}
+                {lookingUp ? translate("Checking…", "جانچ جاری ہے…") : translate("Inspect pack", "پیک کا معائنہ کریں")}
               </button>
             </div>
 
@@ -554,7 +553,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
                     >
                       {scannedPack.status}
                     </span>
-                    <button
+                    <button aria-label={symbolLabel("Close", "بند کریں")}
                       type="button"
                       data-help="sterile_packs.clear_pack"
                       onClick={() => {
@@ -563,7 +562,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
                       }}
                       className="text-gray-400 hover:text-gray-600 font-bold px-1"
                     >
-                      ✕
+                      <UiIcon name="close" />
                     </button>
                   </div>
                 </div>
@@ -604,7 +603,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
                       }`}
                     >
                       {scannedPack.expires_on}
-                      {isPackExpiringSoon(scannedPack) && " ⚠️ Soon"}
+                      {isPackExpiringSoon(scannedPack) && <><UiIcon name="alert" /> {"Soon"}</>}
                     </div>
                   </div>
                 </div>
@@ -614,12 +613,12 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
                   <div>
                     {currentPackUsability?.usable === false ? (
                       <div className="text-red-700 font-bold flex items-center gap-1.5">
-                        <span>🛑 CSSD_PACK_UNUSABLE:</span>
+                        <span><UiIcon name="stop" /> CSSD_PACK_UNUSABLE:</span>
                         <span>{currentPackUsability.reason}</span>
                       </div>
                     ) : (
                       <div className="text-green-700 font-medium">
-                        ✓ Pack is sterilized and verified for theatre use.
+                        <UiIcon name="check" /> Pack is sterilized and verified for theatre use.
                       </div>
                     )}
                   </div>
@@ -675,7 +674,7 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="table-wrap ward-data-table" role="region" aria-label={translate("Theatre sterile pack register", "تھیٹر جراثیم سے پاک پیک کا رجسٹر")} tabIndex={0}>
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-gray-50 border-b text-gray-500">
@@ -683,9 +682,9 @@ export const SterilePacksOT: React.FC<SterilePacksOTProps> = ({
                     <th className="p-2 font-medium">Set Name</th>
                     <th className="p-2 font-medium">Cycle</th>
                     <th className="p-2 font-medium">Expires</th>
-                    <th className="p-2 font-medium">Status</th>
+                    <th className="p-2 font-medium">{translate("Status", "حالت")}</th>
                     <th className="p-2 font-medium">Patient / Case</th>
-                    <th className="p-2 font-medium">Action</th>
+                    <th className="p-2 font-medium">{translate("Action", "عمل")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">

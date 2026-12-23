@@ -15,6 +15,8 @@ import type { ClinicalUser } from "../clinical-context";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import { formatHospitalTime } from "../hospital-time";
 import * as lab from "../generated/lab_verification";
+import { listTests, patientResults } from "../generated/lab_orders_results";
+import { formatPatientAgeDob } from "../clinical-safety";
 import {
   canVerifyResult,
   sortVerificationQueue,
@@ -58,8 +60,10 @@ export function LabVerification({
     [actionError, setActionError] = useState<string | null>(null),
     [criticalAlert, setCriticalAlert] = useState<string | null>(null),
     [inspectReqId, setInspectReqId] = useState<number | null>(null),
+    [reqLookupInput, setReqLookupInput] = useState(""),
     [showReqModal, setShowReqModal] = useState(false),
     [reportReqId, setReportReqId] = useState<number | null>(null),
+    [reportLookupInput, setReportLookupInput] = useState(""),
     [showReportModal, setShowReportModal] = useState(false),
     [pdfSaving, setPdfSaving] = useState(false),
     [pdfNotice, setPdfNotice] = useState<string | null>(null);
@@ -100,12 +104,31 @@ export function LabVerification({
     [revision, status.readable]
   );
 
+  const activeReqId = inspectReqId ?? selected?.requisition_id ?? null;
   const reqDetail = useLoad(
     () =>
-      recordsVisible && inspectReqId && (user.permissions.includes("lab.requisition.view") || user.permissions.includes("lab.result.view"))
-        ? lab.getRequisitionLabRequisitions(inspectReqId)
+      recordsVisible && activeReqId && (user.permissions.includes("lab.requisition.view") || user.permissions.includes("lab.result.view"))
+        ? lab.getRequisitionLabRequisitions(activeReqId)
         : Promise.resolve(null),
-    [inspectReqId, revision, recordsVisible, user.user_id]
+    [activeReqId, revision, recordsVisible, user.user_id]
+  );
+
+  const testCatalog = useLoad(
+    () =>
+      recordsVisible &&
+      selected &&
+      user.permissions.some((p) => ["lab.requisition.view", "lab.requisition.create", "lab.test.manage"].includes(p))
+        ? listTests()
+        : Promise.resolve([]),
+    [!!selected, revision, recordsVisible, user.user_id]
+  );
+
+  const priorHistory = useLoad(
+    () =>
+      recordsVisible && selected && user.permissions.includes("lab.result.view")
+        ? patientResults(selected.patient_id)
+        : Promise.resolve([]),
+    [selected?.patient_id, revision, recordsVisible, user.user_id]
   );
 
   const reportPayload = useLoad(
@@ -185,6 +208,26 @@ export function LabVerification({
 
   const boundRequisition = !reqDetail.loading && !reqDetail.error &&
     reqDetail.data?.requisition_id === inspectReqId ? reqDetail.data : null;
+  const inspectedRequisition = !reqDetail.loading && !reqDetail.error &&
+    reqDetail.data?.requisition_id === selected?.requisition_id ? reqDetail.data : null;
+  const selectedSchema = useMemo(() => {
+    if (!selected || !testCatalog.data) return [];
+    const reqItem = inspectedRequisition?.items.find((i) => i.lab_requisition_item_id === selected.lab_requisition_item_id);
+    const match = testCatalog.data.find(
+      (x) => (reqItem && x.test_id === reqItem.test_id) || x.code === selected.code
+    );
+    return match?.metric_schema ?? [];
+  }, [selected, testCatalog.data, inspectedRequisition]);
+  const priorTestResult = useMemo(() => {
+    if (!selected || !priorHistory.data) return null;
+    const reqItem = inspectedRequisition?.items.find((i) => i.lab_requisition_item_id === selected.lab_requisition_item_id);
+    const matches = priorHistory.data.filter(
+      (p) =>
+        p.result_id !== selected.result_id &&
+        ((reqItem && p.test_id === reqItem.test_id) || p.code === selected.code)
+    );
+    return matches[0] ?? null;
+  }, [selected, priorHistory.data, inspectedRequisition]);
   const signedReport = !reportPayload.loading && !reportPayload.error && reportPayload.data;
   function dueAt(item: lab.VerificationItemOut) { return item.due_at; }
   function mayDecide(item: lab.VerificationItemOut) {
@@ -347,11 +390,23 @@ export function LabVerification({
 
       {!verifyDialog && !rejectDialog && recovery()}
       {!live && <p role="status">{t("Restore the live connection before deciding a result.", "نتیجہ فیصلہ کرنے سے پہلے لائیو رابطہ بحال کریں۔")}</p>}
-      <div className="actions">
+      <div className="toolbar verification-tools">
         <button data-help="verification.requisition" disabled={write.blocked || !recordsVisible}
-          onClick={() => setShowReqModal(true)}>{t("Requisition detail", "درخواست تفصیل")}</button>
+          onClick={() => {
+            if (selected) {
+              setInspectReqId(selected.requisition_id);
+              setReqLookupInput(String(selected.requisition_id));
+            }
+            setShowReqModal(true);
+          }}>{t("Requisition detail", "درخواست تفصیل")}</button>
         <button data-help="verification.report" disabled={write.blocked || !recordsVisible}
-          onClick={() => setShowReportModal(true)}>{t("Signed report preview", "دستخط شدہ رپورٹ کا جائزہ")}</button>
+          onClick={() => {
+            if (selected) {
+              setReportReqId(selected.requisition_id);
+              setReportLookupInput(String(selected.requisition_id));
+            }
+            setShowReportModal(true);
+          }}>{t("Signed report preview", "دستخط شدہ رپورٹ کا جائزہ")}</button>
       </div>
       <fieldset disabled={write.blocked || !!verifyDialog || !!rejectDialog}>
 
@@ -373,7 +428,7 @@ export function LabVerification({
 
       {/* Filter and Search Bar */}
       <section className="card filters-card">
-        <div className="filter-controls">
+        <div className="field-action-row">
           <Field label={t("Find in queue", "قطار میں تلاش")}>
             <input
               type="search"
@@ -383,7 +438,7 @@ export function LabVerification({
               onChange={(e) => setSearch(e.target.value)}
             />
           </Field>
-          <label className="checkbox-label" data-help="verification.search">
+          <label className="check" data-help="verification.search">
             <input
               type="checkbox"
               data-help="verification.search"
@@ -410,7 +465,7 @@ export function LabVerification({
                 : t("No results are awaiting verification.", "کوئی نتیجہ تصدیق کا منتظر نہیں۔")}
             </Empty>
           ) : (
-            <div className="table-wrap">
+            <div className="table-wrap laboratory-table" role="region" aria-label={t("Pending results", "منتظر نتائج")} tabIndex={0}>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -491,6 +546,7 @@ export function LabVerification({
                             <button
                               type="button"
                               className="secondary btn-sm"
+                              aria-expanded={isSelected}
                               data-help="verification.inspect"
                               onClick={() => setSelected(isSelected ? null : item)}
                             >
@@ -540,7 +596,16 @@ export function LabVerification({
                 {t("Result Inspection", "نتیجہ کا تفصیلی جائزہ")}: {selected.test_name} ({selected.code})
               </h3>
               <p className="subtitle">
-                {selected.patient_name} · MRN: {selected.mrn} · Result #{selected.result_id} · Priority: {selected.priority}
+                {[
+                  selected.patient_name,
+                  `MRN: ${selected.mrn}`,
+                  inspectedRequisition?.gender ? tr(inspectedRequisition.gender) : "",
+                  inspectedRequisition ? formatPatientAgeDob(inspectedRequisition) : "",
+                  `Result #${selected.result_id}`,
+                  `Priority: ${selected.priority}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             </div>
             <div className="card-actions">
@@ -583,35 +648,62 @@ export function LabVerification({
             </aside>
           )}
 
-          <div className="metrics-grid-detail table-wrap">
+          <div className="metrics-grid-detail">
             <h4>{t("Entered Measurements & Metric Flags", "درج پیمائشیں اور انتباہات")}</h4>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>{t("Metric", "پیمائش")}</th>
-                  <th>{t("Measured value", "درج قدر")}</th>
-                  <th>{t("Flag", "نشان")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {Object.entries(selected.metrics_jsonb || {}).map(([key, val]) => {
-                  const flag = selected.flags_jsonb?.[key] ?? t("Not recorded", "درج نہیں");
-                  const isCrit = ["CL", "CH", "C"].includes(flag);
-                  const isAbn = ["L", "H"].includes(flag);
-                  return (
-                    <tr key={key} className={isCrit ? "critical-row" : ""}>
-                      <td><strong>{key}</strong></td>
-                      <td>{String(val)}</td>
-                      <td>
-                        <span className={`badge ${isCrit ? "badge-critical" : isAbn ? "badge-warning" : "badge-neutral"}`}>
-                          {flag}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="table-wrap laboratory-table" role="region" aria-label={t("Entered measurements", "درج پیمائشیں")} tabIndex={0}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>{t("Metric", "پیمائش")}</th>
+                    <th>{t("Measured value", "درج قدر")}</th>
+                    <th>{t("Reference range", "حوالہ حد")}</th>
+                    <th>{t("Prior / Delta", "سابقہ نتیجہ")}</th>
+                    <th>{t("Flag", "نشان")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(selected.metrics_jsonb || {}).map(([key, val]) => {
+                    const flag = selected.flags_jsonb?.[key] ?? t("Not recorded", "درج نہیں");
+                    const isCrit = ["CL", "CH", "C"].includes(flag);
+                    const isAbn = ["L", "H"].includes(flag);
+                    const schema = selectedSchema.find((m) => m.key === key);
+                    const genderKey = inspectedRequisition?.gender || "default";
+                    const refArr = schema?.ref?.[genderKey] || schema?.ref?.default || [];
+                    const priorVal = priorTestResult?.metrics?.[key];
+                    const priorFlag = priorTestResult?.flags?.[key];
+                    return (
+                      <tr key={key} className={isCrit ? "critical-row" : ""}>
+                        <td>
+                          <strong>{schema?.label || key}</strong>
+                        </td>
+                        <td>
+                          <bdi>{String(val)}</bdi>
+                          {schema?.unit ? ` ${schema.unit}` : ""}
+                        </td>
+                        <td>{refArr.length ? refArr.join(" – ") : "—"}</td>
+                        <td>
+                          {priorVal !== undefined && priorVal !== null ? (
+                            <span>
+                              <bdi>{String(priorVal)}</bdi>
+                              {schema?.unit ? ` ${schema.unit}` : ""}
+                              {priorFlag ? ` [${priorFlag}]` : ""}
+                              {priorTestResult?.published_at ? ` (${time(priorTestResult.published_at)})` : ""}
+                            </span>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
+                        </td>
+                        <td>
+                          <span className={`badge ${isCrit ? "badge-critical" : isAbn ? "badge-warning" : "badge-neutral"}`}>
+                            {flag}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {selected.interpretation && (
@@ -792,6 +884,33 @@ export function LabVerification({
           }}
         >
           <div className="dialog-body">
+            <form
+              className="field-action-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = Number(reqLookupInput.trim());
+                if (Number.isSafeInteger(parsed) && parsed > 0) setInspectReqId(parsed);
+              }}
+            >
+              <Field label={t("Requisition ID", "لیب درخواست نمبر")}>
+                <input
+                  type="number"
+                  min={1}
+                  data-help="verification.requisition"
+                  value={reqLookupInput}
+                  onChange={(e) => setReqLookupInput(e.target.value)}
+                  placeholder={t("Enter requisition ID", "درخواست نمبر درج کریں")}
+                />
+              </Field>
+              <button type="submit" data-help="verification.requisition">
+                {t("Load requisition", "درخواست کھولیں")}
+              </button>
+            </form>
+            {!inspectReqId && (
+              <Empty>
+                {t("Inspect a queue row or enter a Requisition ID above.", "قطار کی سطر منتخب کریں یا اوپر درخواست نمبر درج کریں۔")}
+              </Empty>
+            )}
             {inspectReqId && <LoadState {...reqDetail} retry={reqDetail.reload} />}
             {boundRequisition && (
               <div className="requisition-overview">
@@ -836,6 +955,33 @@ export function LabVerification({
           }}
         >
           <div className="dialog-body">
+            <form
+              className="field-action-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const parsed = Number(reportLookupInput.trim());
+                if (Number.isSafeInteger(parsed) && parsed > 0) setReportReqId(parsed);
+              }}
+            >
+              <Field label={t("Requisition ID", "لیب درخواست نمبر")}>
+                <input
+                  type="number"
+                  min={1}
+                  data-help="verification.report"
+                  value={reportLookupInput}
+                  onChange={(e) => setReportLookupInput(e.target.value)}
+                  placeholder={t("Enter requisition ID", "درخواست نمبر درج کریں")}
+                />
+              </Field>
+              <button type="submit" data-help="verification.report">
+                {t("Load report preview", "رپورٹ کا جائزہ کھولیں")}
+              </button>
+            </form>
+            {!reportReqId && (
+              <Empty>
+                {t("Inspect a queue row or enter a Requisition ID above.", "قطار کی سطر منتخب کریں یا اوپر درخواست نمبر درج کریں۔")}
+              </Empty>
+            )}
             {pdfNotice && <p role="status" className="notice info">{pdfNotice}</p>}
             {reportReqId && <LoadState {...reportPayload} retry={reportPayload.reload} />}
             {signedReport && (

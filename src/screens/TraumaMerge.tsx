@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { UiIcon } from "../UiIcon";
+import { useId, useState } from "react";
+import { useLoad } from "../components";
+import { getPatient } from "../generated/patient_search";
+import { PatientAllergyBanner } from "../clinical-safety";
 import {
   Empty,
   ErrorBox,
@@ -80,7 +84,16 @@ export function TraumaMerge({
   const [confirmed, setConfirmed] = useState(false);
 
   // Post-merge result
+  const mergeHeadingId = useId();
   const [mergedResult, setMergedResult] = useState<PatientDetailOut | null>(null);
+  const sourceDetail = useLoad(
+    () => (selectedSource ? getPatient(selectedSource.patient_id) : Promise.resolve(null)),
+    [selectedSource?.patient_id]
+  );
+  const targetDetail = useLoad(
+    () => (selectedTarget ? getPatient(selectedTarget.patient_id) : Promise.resolve(null)),
+    [selectedTarget?.patient_id]
+  );
 
   // Write controller
   const write = useClinicalWrite(user, "trauma_merge", (result: any) => {
@@ -211,32 +224,15 @@ export function TraumaMerge({
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: 16,
-        padding: 20,
-        maxWidth: 1200,
-        margin: "0 auto",
-      }}
-    >
+    <div className="trauma-merge">
       {/* Header */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          borderBottom: "2px solid #e2e8f0",
-          paddingBottom: 12,
-        }}
-      >
+      <header className="section-heading">
         <div>
           <h1
             style={{
               fontSize: 24,
               fontWeight: 700,
-              color: "#1e293b",
+              color: "var(--ink)",
               margin: 0,
             }}
           >
@@ -245,7 +241,7 @@ export function TraumaMerge({
           <p
             style={{
               fontSize: 13,
-              color: "#64748b",
+              color: "var(--muted)",
               margin: "4px 0 0 0",
             }}
           >
@@ -255,7 +251,7 @@ export function TraumaMerge({
             )}
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="reception-action-row">
           {onBack && (
             <button
               type="button"
@@ -264,8 +260,8 @@ export function TraumaMerge({
               style={{
                 padding: "8px 14px",
                 borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#f8fafc",
+                border: "1px solid var(--line-strong)",
+                background: "var(--canvas)",
                 cursor: "pointer",
                 fontWeight: 500,
               }}
@@ -280,8 +276,8 @@ export function TraumaMerge({
             style={{
               padding: "8px 14px",
               borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#ffffff",
+              border: "1px solid var(--line-strong)",
+              background: "var(--paper)",
               cursor: "pointer",
               fontWeight: 500,
             }}
@@ -289,7 +285,7 @@ export function TraumaMerge({
             {t("Reset / Clear", "ری سیٹ / نیا تلاش")}
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Banner Notice / Restrictive View State */}
       {viewEval.bannerNotice && (
@@ -297,9 +293,9 @@ export function TraumaMerge({
           style={{
             padding: "12px 16px",
             borderRadius: 6,
-            background: "#eff6ff",
-            border: "1px solid #bfdbfe",
-            color: "#1e40af",
+            background: "var(--info-surface)",
+            border: "1px solid var(--info-ink)",
+            color: "var(--info-ink)",
             fontSize: 14,
             fontWeight: 500,
           }}
@@ -313,10 +309,10 @@ export function TraumaMerge({
         style={{
           padding: "10px 14px",
           borderRadius: 6,
-          background: "#f1f5f9",
-          border: "1px solid #e2e8f0",
+          background: "var(--soft)",
+          border: "1px solid var(--line)",
           fontSize: 13,
-          color: "#334155",
+          color: "var(--ink)",
           lineHeight: 1.5,
         }}
       >
@@ -333,12 +329,12 @@ export function TraumaMerge({
           style={{
             padding: 16,
             borderRadius: 8,
-            background: "#ecfdf5",
-            border: "2px solid #10b981",
-            color: "#065f46",
+            background: "var(--success-surface)",
+            border: "2px solid var(--success-ink)",
+            color: "var(--success-ink)",
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="trauma-merge-row">
             <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700 }}>
               {t("Profile Merge Completed Successfully", "پروفائل کامیابی سے ضم ہو گیا")}
             </h3>
@@ -353,7 +349,7 @@ export function TraumaMerge({
               `عارضی پروفائل ${mergedResult.full_name} کے ماسٹر ریکارڈ میں ضم ہو چکا ہے۔ تمام طبی تاریخ اب مریض ID #${mergedResult.patient_id} کے تحت یکجا ہے۔`
             )}
           </p>
-          <div style={{ marginTop: 12, display: "flex", gap: 10 }}>
+          <div className="reception-action-row" style={{ marginTop: 12 }}>
             <button
               type="button"
               onClick={handleReset}
@@ -361,8 +357,8 @@ export function TraumaMerge({
               style={{
                 padding: "8px 16px",
                 borderRadius: 6,
-                background: "#059669",
-                color: "#ffffff",
+                background: "var(--accent)",
+                color: "var(--accent-text)",
                 border: "none",
                 fontWeight: 600,
                 cursor: "pointer",
@@ -378,9 +374,9 @@ export function TraumaMerge({
                 style={{
                   padding: "8px 16px",
                   borderRadius: 6,
-                  background: "#ffffff",
-                  color: "#065f46",
-                  border: "1px solid #059669",
+                  background: "var(--paper)",
+                  color: "var(--success-ink)",
+                  border: "1px solid var(--accent)",
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
@@ -393,31 +389,25 @@ export function TraumaMerge({
       )}
 
       {/* Profile Lookup & Selection Dual Panel */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 20,
-        }}
-      >
+      <div className="trauma-merge-columns">
         {/* Source Profile Panel (Being Absorbed) */}
         <div
           style={{
-            border: "2px solid #cbd5e1",
+            border: "2px solid var(--line-strong)",
             borderRadius: 8,
             padding: 16,
-            background: "#ffffff",
+            background: "var(--paper)",
             display: "flex",
             flexDirection: "column",
             gap: 12,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="trauma-merge-row">
             <div>
-              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#b91c1c" }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "var(--danger-ink)" }}>
                 {t("1. Source Profile (Absorbed)", "1. ماخذ پروفائل (منسلک ہونے والا)")}
               </h2>
-              <span style={{ fontSize: 12, color: "#64748b" }}>
+              <span style={{ fontSize: 12, color: "var(--muted)" }}>
                 {t("The temporary trauma profile or duplicate being merged away", "عارضی ٹراما پروفائل یا ڈپلیکیٹ جو ختم کیا جائے گا")}
               </span>
             </div>
@@ -430,13 +420,13 @@ export function TraumaMerge({
                   borderRadius: 4,
                   background:
                     selectedSource.registration_type === "TraumaTemp"
-                      ? "#fef2f2"
-                      : "#f1f5f9",
+                      ? "var(--error)"
+                      : "var(--soft)",
                   color:
                     selectedSource.registration_type === "TraumaTemp"
-                      ? "#991b1b"
-                      : "#334155",
-                  border: "1px solid #cbd5e1",
+                      ? "var(--danger-ink)"
+                      : "var(--ink)",
+                  border: "1px solid var(--line-strong)",
                 }}
               >
                 {selectedSource.registration_type}
@@ -446,22 +436,16 @@ export function TraumaMerge({
 
           {!selectedSource ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div className="reception-control-row">
                 <input
                   type="text"
+                  aria-label={t("Find source profile", "ماخذ پروفائل تلاش کریں")}
                   placeholder={t("Search by MRN, Name, Phone, Unknown Male/Female...", "ایم آر این، نام، فون، نامعلوم سے تلاش کریں...")}
                   value={sourceQuery}
                   onChange={(e) => setSourceQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearchSource()}
                   disabled={!canSearch || sourceSearching}
                   data-help="trauma_merge.source_search_query"
-                  style={{
-                    flex: 1,
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 14,
-                  }}
                 />
                 <button
                   type="button"
@@ -471,8 +455,8 @@ export function TraumaMerge({
                   style={{
                     padding: "8px 16px",
                     borderRadius: 6,
-                    background: "#0284c7",
-                    color: "#ffffff",
+                    background: "var(--accent)",
+                    color: "var(--accent-text)",
                     border: "none",
                     fontWeight: 600,
                     cursor: "pointer",
@@ -483,7 +467,7 @@ export function TraumaMerge({
               </div>
 
               {sourceSearchError && (
-                <div style={{ fontSize: 12, color: "#dc2626" }}>
+                <div style={{ fontSize: 12, color: "var(--danger-ink)" }}>
                   {sourceSearchError}
                 </div>
               )}
@@ -494,7 +478,7 @@ export function TraumaMerge({
                   style={{
                     maxHeight: 220,
                     overflowY: "auto",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid var(--line)",
                     borderRadius: 6,
                   }}
                 >
@@ -510,7 +494,7 @@ export function TraumaMerge({
                       style={{
                         width: "100%",
                         padding: "10px 12px",
-                        borderBottom: "1px solid #f1f5f9",
+                        borderBottom: "1px solid var(--soft)",
                         borderLeft: "none",
                         borderRight: "none",
                         borderTop: "none",
@@ -518,17 +502,17 @@ export function TraumaMerge({
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        background: "#ffffff",
-                        textAlign: "left",
+                        background: "var(--paper)",
+                        textAlign: "start",
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "#ffffff")}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--canvas)")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "var(--paper)")}
                     >
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: 14, color: "#0f172a" }}>
+                        <div style={{ fontWeight: 600, fontSize: 14, color: "var(--ink)" }}>
                           {patient.full_name || patient.temp_identifier || t("Unnamed Trauma Patient", "بے نام ٹراما مریض")}
                         </div>
-                        <div style={{ fontSize: 12, color: "#64748b" }}>
+                        <div style={{ fontSize: 12, color: "var(--muted)" }}>
                           MRN: {patient.mrn} • {patient.gender || "unknown"} • {patient.age_years ? `${patient.age_years}y` : patient.dob || "—"}
                           {patient.mobile ? ` • Phone: ${patient.mobile}` : ""}
                         </div>
@@ -538,8 +522,8 @@ export function TraumaMerge({
                           fontSize: 11,
                           padding: "2px 6px",
                           borderRadius: 4,
-                          background: patient.registration_type === "TraumaTemp" ? "#fee2e2" : "#f1f5f9",
-                          color: patient.registration_type === "TraumaTemp" ? "#b91c1c" : "#475569",
+                          background: patient.registration_type === "TraumaTemp" ? "var(--error)" : "var(--soft)",
+                          color: patient.registration_type === "TraumaTemp" ? "var(--danger-ink)" : "var(--muted)",
                           fontWeight: 600,
                         }}
                       >
@@ -556,15 +540,15 @@ export function TraumaMerge({
               style={{
                 padding: 12,
                 borderRadius: 6,
-                background: "#fef2f2",
-                border: "1px solid #fecaca",
+                background: "var(--error)",
+                border: "1px solid var(--danger-ink)",
                 display: "flex",
                 flexDirection: "column",
                 gap: 6,
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: "#991b1b" }}>
+              <div className="trauma-merge-row">
+                <span style={{ fontSize: 15, fontWeight: 700, color: "var(--danger-ink)" }}>
                   {selectedSource.full_name || selectedSource.temp_identifier || "—"}
                 </span>
                 <button
@@ -574,7 +558,7 @@ export function TraumaMerge({
                   style={{
                     background: "none",
                     border: "none",
-                    color: "#b91c1c",
+                    color: "var(--danger-ink)",
                     fontSize: 12,
                     cursor: "pointer",
                     textDecoration: "underline",
@@ -583,14 +567,14 @@ export function TraumaMerge({
                   {t("Change", "تبدیل کریں")}
                 </button>
               </div>
-              <div style={{ fontSize: 13, color: "#475569" }}>
+              <div style={{ fontSize: 13, color: "var(--muted)" }}>
                 <div><strong>MRN:</strong> {selectedSource.mrn} (ID: #{selectedSource.patient_id})</div>
                 <div><strong>{t("Father/Husband:", "والد / شوہر:")}</strong> {selectedSource.father_or_husband_name || "—"}</div>
                 <div><strong>{t("Gender / Age:", "جنس / عمر:")}</strong> {selectedSource.gender} • {selectedSource.age_years ? `${selectedSource.age_years} yrs` : "—"}</div>
                 <div><strong>CNIC:</strong> {selectedSource.cnic || "—"}</div>
                 <div><strong>{t("Mobile:", "موبائل:")}</strong> {selectedSource.mobile || "—"}</div>
                 {selectedSource.outstanding?.has_outstanding_ar && (
-                  <div style={{ color: "#b91c1c", fontWeight: 600 }}>
+                  <div style={{ color: "var(--danger-ink)", fontWeight: 600 }}>
                     {selectedSource.outstanding.banner_text || `Outstanding: Rs. ${selectedSource.outstanding.outstanding_ar_balance}`}
                   </div>
                 )}
@@ -602,21 +586,21 @@ export function TraumaMerge({
         {/* Target Profile Panel (Master Record that Survives) */}
         <div
           style={{
-            border: "2px solid #cbd5e1",
+            border: "2px solid var(--line-strong)",
             borderRadius: 8,
             padding: 16,
-            background: "#ffffff",
+            background: "var(--paper)",
             display: "flex",
             flexDirection: "column",
             gap: 12,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div className="trauma-merge-row">
             <div>
-              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "#047857" }}>
+              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: "var(--success-ink)" }}>
                 {t("2. Target Master Profile (Surviving)", "2. ہدف ماسٹر پروفائل (باقی رہنے والا)")}
               </h2>
-              <span style={{ fontSize: 12, color: "#64748b" }}>
+              <span style={{ fontSize: 12, color: "var(--muted)" }}>
                 {t("The permanent verified record that remains active", "مستقل تصدیق شدہ ریکارڈ جو فعال رہے گا")}
               </span>
             </div>
@@ -627,9 +611,9 @@ export function TraumaMerge({
                   fontWeight: 700,
                   padding: "3px 8px",
                   borderRadius: 4,
-                  background: "#d1fae5",
-                  color: "#065f46",
-                  border: "1px solid #a7f3d0",
+                  background: "var(--success-surface)",
+                  color: "var(--success-ink)",
+                  border: "1px solid var(--success-ink)",
                 }}
               >
                 {selectedTarget.registration_type}
@@ -639,22 +623,16 @@ export function TraumaMerge({
 
           {!selectedTarget ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <div style={{ display: "flex", gap: 8 }}>
+              <div className="reception-control-row">
                 <input
                   type="text"
+                  aria-label={t("Find surviving profile", "باقی رہنے والا پروفائل تلاش کریں")}
                   placeholder={t("Search permanent record by MRN, CNIC, Phone, Name...", "مستقل ریکارڈ ایم آر این، شناختی کارڈ، فون، نام سے تلاش کریں...")}
                   value={targetQuery}
                   onChange={(e) => setTargetQuery(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearchTarget()}
                   disabled={!canSearch || targetSearching}
                   data-help="trauma_merge.target_search_query"
-                  style={{
-                    flex: 1,
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 14,
-                  }}
                 />
                 <button
                   type="button"
@@ -664,8 +642,8 @@ export function TraumaMerge({
                   style={{
                     padding: "8px 16px",
                     borderRadius: 6,
-                    background: "#047857",
-                    color: "#ffffff",
+                    background: "var(--accent)",
+                    color: "var(--accent-text)",
                     border: "none",
                     fontWeight: 600,
                     cursor: "pointer",
@@ -676,7 +654,7 @@ export function TraumaMerge({
               </div>
 
               {targetSearchError && (
-                <div style={{ fontSize: 12, color: "#dc2626" }}>
+                <div style={{ fontSize: 12, color: "var(--danger-ink)" }}>
                   {targetSearchError}
                 </div>
               )}
@@ -687,7 +665,7 @@ export function TraumaMerge({
                   style={{
                     maxHeight: 220,
                     overflowY: "auto",
-                    border: "1px solid #e2e8f0",
+                    border: "1px solid var(--line)",
                     borderRadius: 6,
                   }}
                 >
@@ -703,7 +681,7 @@ export function TraumaMerge({
                       style={{
                         width: "100%",
                         padding: "10px 12px",
-                        borderBottom: "1px solid #f1f5f9",
+                        borderBottom: "1px solid var(--soft)",
                         borderLeft: "none",
                         borderRight: "none",
                         borderTop: "none",
@@ -711,17 +689,17 @@ export function TraumaMerge({
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        background: "#ffffff",
-                        textAlign: "left",
+                        background: "var(--paper)",
+                        textAlign: "start",
                       }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = "#f8fafc")}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = "#ffffff")}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = "var(--canvas)")}
+                      onMouseLeave={(e) => (e.currentTarget.style.background = "var(--paper)")}
                     >
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: 14, color: "#0f172a" }}>
+                        <div style={{ fontWeight: 600, fontSize: 14, color: "var(--ink)" }}>
                           {patient.full_name}
                         </div>
-                        <div style={{ fontSize: 12, color: "#64748b" }}>
+                        <div style={{ fontSize: 12, color: "var(--muted)" }}>
                           MRN: {patient.mrn} • {patient.gender || "unknown"} • CNIC: {patient.cnic || "—"}
                           {patient.mobile ? ` • Phone: ${patient.mobile}` : ""}
                         </div>
@@ -731,8 +709,8 @@ export function TraumaMerge({
                           fontSize: 11,
                           padding: "2px 6px",
                           borderRadius: 4,
-                          background: "#d1fae5",
-                          color: "#065f46",
+                          background: "var(--success-surface)",
+                          color: "var(--success-ink)",
                           fontWeight: 600,
                         }}
                       >
@@ -749,15 +727,15 @@ export function TraumaMerge({
               style={{
                 padding: 12,
                 borderRadius: 6,
-                background: "#f0fdf4",
-                border: "1px solid #bbf7d0",
+                background: "var(--success-surface)",
+                border: "1px solid var(--success-ink)",
                 display: "flex",
                 flexDirection: "column",
                 gap: 6,
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: "#065f46" }}>
+              <div className="trauma-merge-row">
+                <span style={{ fontSize: 15, fontWeight: 700, color: "var(--success-ink)" }}>
                   {selectedTarget.full_name}
                 </span>
                 <button
@@ -767,7 +745,7 @@ export function TraumaMerge({
                   style={{
                     background: "none",
                     border: "none",
-                    color: "#047857",
+                    color: "var(--success-ink)",
                     fontSize: 12,
                     cursor: "pointer",
                     textDecoration: "underline",
@@ -776,15 +754,15 @@ export function TraumaMerge({
                   {t("Change", "تبدیل کریں")}
                 </button>
               </div>
-              <div style={{ fontSize: 13, color: "#475569" }}>
+              <div style={{ fontSize: 13, color: "var(--muted)" }}>
                 <div><strong>MRN:</strong> {selectedTarget.mrn} (ID: #{selectedTarget.patient_id})</div>
                 <div><strong>{t("Father/Husband:", "والد / شوہر:")}</strong> {selectedTarget.father_or_husband_name || "—"}</div>
                 <div><strong>{t("Gender / Age:", "جنس / عمر:")}</strong> {selectedTarget.gender} • {selectedTarget.age_years ? `${selectedTarget.age_years} yrs` : "—"}</div>
                 <div><strong>CNIC:</strong> {selectedTarget.cnic || "—"}</div>
                 <div><strong>{t("Mobile:", "موبائل:")}</strong> {selectedTarget.mobile || "—"}</div>
                 {selectedTarget.photo_document_id && (
-                  <div style={{ color: "#047857", fontWeight: 600, fontSize: 12 }}>
-                    ✓ {t("Patient Photo On File", "مریض کی تصویر موجود ہے")}
+                  <div style={{ color: "var(--success-ink)", fontWeight: 600, fontSize: 12 }}>
+                    <UiIcon name="check" /> {t("Patient Photo On File", "مریض کی تصویر موجود ہے")}
                   </div>
                 )}
               </div>
@@ -803,8 +781,8 @@ export function TraumaMerge({
             style={{
               padding: "6px 14px",
               borderRadius: 6,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
+              border: "1px solid var(--line-strong)",
+              background: "var(--canvas)",
               cursor: "pointer",
               fontSize: 13,
               fontWeight: 600,
@@ -822,119 +800,122 @@ export function TraumaMerge({
       {selectedSource && selectedTarget && (
         <div
           style={{
-            border: "1px solid #e2e8f0",
+            border: "1px solid var(--line)",
             borderRadius: 8,
             overflow: "hidden",
-            background: "#ffffff",
+            background: "var(--paper)",
           }}
         >
           <div
             style={{
               padding: "12px 16px",
-              background: "#f8fafc",
-              borderBottom: "1px solid #e2e8f0",
+              background: "var(--canvas)",
+              borderBottom: "1px solid var(--line)",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
             }}
           >
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e293b" }}>
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>
               {t("Side-by-Side Verification (Mandatory Before Merge)", "پہلو بہ پہلو موازنہ (انضمام سے پہلے لازمی)")}
             </h3>
-            <span style={{ fontSize: 12, color: "#64748b" }}>
-              {t("rule:ba9b5a51e2 — Full demographic reconciliation", "قاعدہ:ba9b5a51e2 — مکمل آبادیاتی تطابق")}
+            <span style={{ fontSize: 12, color: "var(--muted)" }}>
+              {t("Full demographic reconciliation", "مکمل آبادیاتی تطابق")}
             </span>
           </div>
 
+          <div className="table-wrap" role="region" aria-label={t("Compare patient profiles", "مریض کے پروفائلز کا موازنہ")} tabIndex={0}>
           <table
             style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              fontSize: 13,
-              textAlign: "left",
+                width: "100%",
+                borderCollapse: "collapse",
+                fontSize: 13,
+                textAlign: "start",
             }}
-          >
-            <thead>
-              <tr style={{ background: "#f1f5f9", borderBottom: "1px solid #cbd5e1" }}>
-                <th style={{ padding: "10px 14px", fontWeight: 600, color: "#475569", width: "25%" }}>
-                  {t("Demographic Attribute", "آبادیاتی خصوصیت")}
-                </th>
-                <th style={{ padding: "10px 14px", fontWeight: 600, color: "#991b1b", width: "35%" }}>
-                  {t("Source Profile (Being Absorbed)", "ماخذ پروفائل (ختم ہونے والا)")}
-                </th>
-                <th style={{ padding: "10px 14px", fontWeight: 600, color: "#047857", width: "35%" }}>
-                  {t("Surviving Master Profile", "باقی رہنے والا ماسٹر پروفائل")}
-                </th>
-                <th style={{ padding: "10px 14px", fontWeight: 600, color: "#475569", width: "15%" }}>
-                  {t("Status", "حیثیت")}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {discrepancies.map((d, idx) => (
-                <tr
-                  key={d.field}
-                  style={{
-                    borderBottom: "1px solid #f1f5f9",
-                    background: d.isConflict ? "#fff1f2" : idx % 2 === 0 ? "#ffffff" : "#fcfcfd",
-                  }}
-                >
-                  <td style={{ padding: "10px 14px", fontWeight: 600, color: "#334155" }}>
-                    {d.field}
-                  </td>
-                  <td style={{ padding: "10px 14px", color: "#0f172a" }}>
-                    {d.sourceValue || "—"}
-                  </td>
-                  <td style={{ padding: "10px 14px", color: "#0f172a" }}>
-                    {d.targetValue || "—"}
-                  </td>
-                  <td style={{ padding: "10px 14px" }}>
-                    {d.isConflict ? (
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 700,
-                          padding: "2px 6px",
-                          borderRadius: 4,
-                          background: "#fee2e2",
-                          color: "#b91c1c",
-                        }}
-                      >
-                        {t("Conflict", "اختلاف")}
-                      </span>
-                    ) : (
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 600,
-                          padding: "2px 6px",
-                          borderRadius: 4,
-                          background: "#dcfce7",
-                          color: "#15803d",
-                        }}
-                      >
-                        {t("OK / Verified", "درست")}
-                      </span>
-                    )}
-                  </td>
+            >
+              <thead>
+                <tr style={{ background: "var(--soft)", borderBottom: "1px solid var(--line-strong)" }}>
+                  <th style={{ padding: "10px 14px", fontWeight: 600, color: "var(--muted)", width: "20%" }}>
+                    {t("Demographic Attribute", "آبادیاتی خصوصیت")}
+                  </th>
+                  <th style={{ padding: "10px 14px", fontWeight: 600, color: "var(--danger-ink)", width: "32%" }}>
+                    {t("Source Profile (Being Absorbed)", "ماخذ پروفائل (ختم ہونے والا)")}
+                  </th>
+                  <th style={{ padding: "10px 14px", fontWeight: 600, color: "var(--success-ink)", width: "32%" }}>
+                    {t("Surviving Master Profile", "باقی رہنے والا ماسٹر پروفائل")}
+                  </th>
+                  <th style={{ padding: "10px 14px", fontWeight: 600, color: "var(--muted)", width: "16%" }}>
+                    {t("Status", "حیثیت")}
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {discrepancies.map((d, idx) => (
+                  <tr
+                    key={d.field}
+                    style={{
+                      borderBottom: "1px solid var(--soft)",
+                      background: d.isConflict ? "var(--error)" : idx % 2 === 0 ? "var(--paper)" : "var(--canvas)",
+                    }}
+                  >
+                    <td style={{ padding: "10px 14px", fontWeight: 600, color: "var(--ink)" }}>
+                      {d.field}
+                    </td>
+                    <td style={{ padding: "10px 14px", color: "var(--ink)" }}>
+                      {d.sourceValue || "—"}
+                    </td>
+                    <td style={{ padding: "10px 14px", color: "var(--ink)" }}>
+                      {d.targetValue || "—"}
+                    </td>
+                    <td style={{ padding: "10px 14px" }}>
+                      {d.isConflict ? (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                            background: "var(--error)",
+                            color: "var(--danger-ink)",
+                          }}
+                        >
+                          {t("Conflict", "اختلاف")}
+                        </span>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                            background: "var(--success-surface)",
+                            color: "var(--success-ink)",
+                          }}
+                        >
+                          {t("OK / Verified", "درست")}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-          {/* Hard identity conflict block (rule:de91bfcdbd) */}
+          {/* Hard identity conflict block */}
           {hasIdentityConflicts && (
             <div
+              role="alert"
               style={{
                 padding: "12px 16px",
-                background: "#fef2f2",
-                borderTop: "1px solid #fecaca",
-                color: "#991b1b",
+                background: "var(--error)",
+                borderTop: "1px solid var(--danger-ink)",
+                color: "var(--danger-ink)",
                 fontSize: 13,
                 lineHeight: 1.5,
               }}
             >
-              <strong>{t("CRITICAL IDENTITY CONFLICT (rule:de91bfcdbd): ", "شدید شناختی اختلاف: ")}</strong>
+              <strong>{t("CRITICAL IDENTITY CONFLICT: ", "شدید شناختی اختلاف: ")}</strong>
               {t(
                 "A gender or CNIC contradiction indicates these profiles belong to two distinct human beings. Hospital safety policy strictly prohibits overrides. If one record has a data entry error, update it first via Patient Demographics before attempting consolidation.",
                 "جنس یا شناختی کارڈ کا تضاد ظاہر کرتا ہے کہ یہ دو مختلف افراد ہیں۔ ہسپتال پالیسی اوور رائیڈ کی سختی سے ممانعت کرتی ہے۔ اگر اندراج میں غلطی ہے تو پہلے اسے درست کریں۔"
@@ -944,21 +925,52 @@ export function TraumaMerge({
         </div>
       )}
 
-      {/* Dual Control Co-Signer Section (rule:a0a7f261f7) */}
+      {/* Clinical Safety Check before merge */}
+      {selectedSource && selectedTarget && (
+        <div className="panel stack" style={{ borderColor: "var(--line-strong)" }}>
+          <h3>{t("Clinical Safety Check (Allergies & Flags)", "طبی حفاظتی جانچ (الرجی اور انتباہات)")}</h3>
+          <div className="split">
+            <div className="stack">
+              <strong>{t("Source Profile", "ماخذ پروفائل")}: {selectedSource.full_name} ({selectedSource.mrn})</strong>
+              <PatientAllergyBanner allergies={sourceDetail.data?.allergies} compact />
+              {sourceDetail.data?.is_deceased && (
+                <div className="error" role="alert">{t("Source profile is marked DECEASED.", "ماخذ پروفائل کو متوفی نشان زد کیا گیا ہے۔")}</div>
+              )}
+            </div>
+            <div className="stack">
+              <strong>{t("Surviving Master Profile", "باقی رہنے والا ماسٹر پروفائل")}: {selectedTarget.full_name} ({selectedTarget.mrn})</strong>
+              <PatientAllergyBanner allergies={targetDetail.data?.allergies} compact />
+              {targetDetail.data?.is_deceased && (
+                <div className="error" role="alert">{t("Target master profile is marked DECEASED.", "ماسٹر پروفائل کو متوفی نشان زد کیا گیا ہے۔")}</div>
+              )}
+            </div>
+          </div>
+          {(sourceDetail.data?.allergies || targetDetail.data?.allergies) && (
+            <p className="fine muted">
+              {t(
+                "Allergy records from both profiles should be reviewed carefully; confirm Surviving Master allergies in Patient Search after merge.",
+                "دونوں پروفائلز کی الرجی کی تفصیلات کا بغور جائزہ لیں؛ انضمام کے بعد مریض کی تلاش میں ماسٹر الرجی کی تصدیق کریں۔"
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Dual Control Co-Signer Section */}
       {selectedSource && selectedTarget && (
         <div
           style={{
-            border: "1px solid #e2e8f0",
+            border: "1px solid var(--line)",
             borderRadius: 8,
             padding: 16,
-            background: "#ffffff",
+            background: "var(--paper)",
             display: "flex",
             flexDirection: "column",
             gap: 12,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e293b" }}>
+          <div className="trauma-merge-row">
+            <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>
               {t("3. Authorization & Co-Signature (rule:a0a7f261f7)", "3. اجازت اور شریک دستخط")}
             </h3>
             <span
@@ -967,8 +979,8 @@ export function TraumaMerge({
                 fontWeight: 700,
                 padding: "3px 8px",
                 borderRadius: 4,
-                background: requiresCosigner ? "#fef3c7" : "#f1f5f9",
-                color: requiresCosigner ? "#92400e" : "#475569",
+                background: requiresCosigner ? "var(--warning)" : "var(--soft)",
+                color: requiresCosigner ? "var(--warning-ink)" : "var(--muted)",
               }}
             >
               {requiresCosigner
@@ -981,11 +993,11 @@ export function TraumaMerge({
             <div
               style={{
                 fontSize: 13,
-                color: "#92400e",
-                background: "#fffbeb",
+                color: "var(--warning-ink)",
+                background: "var(--warning)",
                 padding: "8px 12px",
                 borderRadius: 6,
-                border: "1px solid #fde68a",
+                border: "1px solid var(--warning-ink)",
               }}
             >
               {t(
@@ -995,27 +1007,23 @@ export function TraumaMerge({
             </div>
           )}
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 16,
-            }}
-          >
+          <div className="trauma-merge-columns">
             <div>
               <label
+                htmlFor={`${mergeHeadingId}-cosigner-user`}
                 style={{
                   display: "block",
                   fontSize: 13,
                   fontWeight: 600,
-                  color: "#334155",
+                  color: "var(--ink)",
                   marginBottom: 6,
                 }}
               >
                 {t("Co-signer Username", "شریک تصدیق کنندہ کا یوزر نیم")}
-                {requiresCosigner && <span style={{ color: "#dc2626" }}> *</span>}
+                {requiresCosigner && <span style={{ color: "var(--danger-ink)" }}> *</span>}
               </label>
               <input
+                id={`${mergeHeadingId}-cosigner-user`}
                 type="text"
                 placeholder={t("e.g. reception_supervisor", "مثلاً reception_supervisor")}
                 value={cosignerUsername}
@@ -1025,26 +1033,27 @@ export function TraumaMerge({
                   width: "100%",
                   padding: "8px 12px",
                   borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 14,
+                  border: "1px solid var(--line-strong)",
                   boxSizing: "border-box",
                 }}
               />
             </div>
             <div>
               <label
+                htmlFor={`${mergeHeadingId}-cosigner-pass`}
                 style={{
                   display: "block",
                   fontSize: 13,
                   fontWeight: 600,
-                  color: "#334155",
+                  color: "var(--ink)",
                   marginBottom: 6,
                 }}
               >
                 {t("Co-signer Password", "شریک تصدیق کنندہ کا پاس ورڈ")}
-                {requiresCosigner && <span style={{ color: "#dc2626" }}> *</span>}
+                {requiresCosigner && <span style={{ color: "var(--danger-ink)" }}> *</span>}
               </label>
               <input
+                id={`${mergeHeadingId}-cosigner-pass`}
                 type="password"
                 placeholder="••••••••"
                 value={cosignerPassword}
@@ -1054,12 +1063,11 @@ export function TraumaMerge({
                   width: "100%",
                   padding: "8px 12px",
                   borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 14,
+                  border: "1px solid var(--line-strong)",
                   boxSizing: "border-box",
                 }}
               />
-              <span style={{ fontSize: 11, color: "#64748b" }}>
+              <span style={{ fontSize: 11, color: "var(--muted)" }}>
                 {t("Sensitive credential; never stored or logged.", "حساس معلومات؛ کبھی محفوظ نہیں کی جاتیں۔")}
               </span>
             </div>
@@ -1071,34 +1079,37 @@ export function TraumaMerge({
       {selectedSource && selectedTarget && (
         <div
           style={{
-            border: "1px solid #e2e8f0",
+            border: "1px solid var(--line)",
             borderRadius: 8,
             padding: 16,
-            background: "#ffffff",
+            background: "var(--paper)",
             display: "flex",
             flexDirection: "column",
             gap: 14,
           }}
         >
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e293b" }}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "var(--ink)" }}>
             {t("4. Clinical Reason & Confirmation", "4. طبی وجہ اور حتمی تصدیق")}
           </h3>
 
           <div>
             <label
+              htmlFor={`${mergeHeadingId}-reason`}
               style={{
                 display: "block",
                 fontSize: 13,
                 fontWeight: 600,
-                color: "#334155",
+                color: "var(--ink)",
                 marginBottom: 6,
               }}
             >
               {t("Merge Justification / Audit Reason", "انضمام کا جواز / آڈٹ وجہ")}{" "}
-              <span style={{ color: "#dc2626" }}>*</span>
+              <span style={{ color: "var(--danger-ink)" }}>*</span>
             </label>
             <textarea
+              id={`${mergeHeadingId}-reason`}
               rows={3}
+              maxLength={500}
               placeholder={t(
                 "e.g. Patient identified via family with CNIC; temporary ER trauma registration consolidated into verified master file.",
                 "مثلاً مریض کے اہل خانہ نے شناختی کارڈ سے شناخت کی؛ عارضی ٹراما پروفائل تصدیق شدہ ماسٹر فائل میں ضم کی جا رہی ہے۔"
@@ -1110,32 +1121,32 @@ export function TraumaMerge({
                 width: "100%",
                 padding: "8px 12px",
                 borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                fontSize: 14,
+                border: "1px solid var(--line-strong)",
                 boxSizing: "border-box",
               }}
             />
-            <span style={{ fontSize: 11, color: "#64748b" }}>
-              {t("Min 3 characters, max 500 characters. Recorded in indelible audit trail.", "کم از کم 3 حروف، زیادہ سے زیادہ 500 حروف۔ مستقل آڈٹ میں محفوظ ہوگا۔")}
+            <span style={{ fontSize: 11, color: "var(--muted)" }}>
+              {t("Min 5 characters, max 500 characters. Recorded in indelible audit trail.", "کم از کم 5 حروف، زیادہ سے زیادہ 500 حروف۔ مستقل آڈٹ میں محفوظ ہوگا۔")}
             </span>
           </div>
 
-          {/* Explicit Confirmation Checkbox (rule:ba9b5a51e2) */}
+          {/* Explicit Confirmation Checkbox */}
           <div
             style={{
               padding: 12,
               borderRadius: 6,
-              background: "#f8fafc",
-              border: "1px solid #cbd5e1",
+              background: "var(--canvas)",
+              border: "1px solid var(--line-strong)",
             }}
           >
             <label
+              className="check"
               style={{
                 display: "flex",
                 alignItems: "flex-start",
                 gap: 10,
                 fontSize: 13,
-                color: "#1e293b",
+                color: "var(--ink)",
                 cursor: "pointer",
                 fontWeight: 500,
               }}
@@ -1168,8 +1179,8 @@ export function TraumaMerge({
 
           {/* Validation Error Message */}
           {!isValid && validationError && (
-            <div style={{ fontSize: 13, color: "#dc2626", fontWeight: 600 }}>
-              ⚠️ {validationError}
+            <div style={{ fontSize: 13, color: "var(--danger-ink)", fontWeight: 600 }}>
+              <UiIcon name="alert" /> {validationError}
             </div>
           )}
 
@@ -1177,12 +1188,12 @@ export function TraumaMerge({
           {Boolean(write.error) && (
             <div
               style={{
-                color: "#dc2626",
+                color: "var(--danger-ink)",
                 fontSize: 13,
                 padding: "8px 12px",
-                background: "#fef2f2",
+                background: "var(--error)",
                 borderRadius: 6,
-                border: "1px solid #fecaca",
+                border: "1px solid var(--danger-ink)",
                 lineHeight: 1.5,
               }}
             >
@@ -1194,7 +1205,7 @@ export function TraumaMerge({
           <ClinicalWriteFeedback write={write} />
 
           {/* Submit Action Button */}
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+          <div className="actions">
             <button
               type="button"
               onClick={handleReset}
@@ -1203,8 +1214,8 @@ export function TraumaMerge({
               style={{
                 padding: "10px 18px",
                 borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
+                border: "1px solid var(--line-strong)",
+                background: "var(--paper)",
                 cursor: "pointer",
                 fontWeight: 600,
               }}
@@ -1213,6 +1224,7 @@ export function TraumaMerge({
             </button>
             <button
               type="button"
+              className="btn-danger"
               onClick={handleSubmitMerge}
               disabled={
                 !canMerge ||
@@ -1225,11 +1237,6 @@ export function TraumaMerge({
               style={{
                 padding: "10px 24px",
                 borderRadius: 6,
-                background:
-                  !canMerge || !isValid || !confirmed || write.blocked || hasIdentityConflicts
-                    ? "#94a3b8"
-                    : "#b91c1c",
-                color: "#ffffff",
                 border: "none",
                 fontWeight: 700,
                 fontSize: 14,

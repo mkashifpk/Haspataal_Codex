@@ -258,22 +258,24 @@ export function InfectionCases({
           </select>
         </Field>
       </QualityPeriod>
-      {canStart && writePermission && (
-        <button
-          data-help="ipc.report"
-          type="button"
-          disabled={!edit || !!draft || !!wound}
-          onClick={() => startReport()}
-        >
-          {t("Report suspected infection", "مشتبہ انفیکشن رپورٹ کریں")}
-        </button>
-      )}
-      {!manager && canStart && writePermission && canPickOperation && view !== "records" && (
-        <button type="button" data-help="ipc.wound" disabled={!edit || !!draft || !!wound}
-          onClick={() => startReport("wound")}>
-          {t("Record wound check", "زخم کی جانچ درج کریں")}
-        </button>
-      )}
+      <div className="toolbar">
+        {canStart && writePermission && (
+          <button
+            data-help="ipc.report"
+            type="button"
+            disabled={!edit || !!draft || !!wound}
+            onClick={() => startReport()}
+          >
+            {t("Report suspected infection", "مشتبہ انفیکشن رپورٹ کریں")}
+          </button>
+        )}
+        {!manager && canStart && writePermission && canPickOperation && view !== "records" && (
+          <button type="button" data-help="ipc.wound" disabled={!edit || !!draft || !!wound}
+            onClick={() => startReport("wound")}>
+            {t("Record wound check", "زخم کی جانچ درج کریں")}
+          </button>
+        )}
+      </div>
       <LoadState {...rows} retry={rows.reload} />
       {!rows.loading && !rows.error && (
         <ReportTable

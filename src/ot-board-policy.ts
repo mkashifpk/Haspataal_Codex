@@ -1,3 +1,5 @@
+import type { UiIconName } from "./UiIcon";
+
 import type { EstablishmentOut } from "./generated/facility_profile";
 import type { TheaterBoardOut } from "./generated/ot_board";
 
@@ -71,10 +73,10 @@ export function canViewOtStatus(user: ClinicalUser | null | undefined): boolean 
 
 /**
  * Visual styling and metadata for each OT state under Rule 01511e9050.
- * 🟢 Available / 🔴 In-Surgery / 🟡 Cleaning-Prep / ⚠️ Emergency hold / ⚪ Out of Service
+ * Available, In-Surgery, Cleaning-Prep, Emergency Hold, and Out of Service
  */
 export interface StateBadgeInfo {
-  icon: string;
+  icon: UiIconName;
   label: string;
   labelUr: string;
   badgeClass: string;
@@ -87,7 +89,7 @@ export function getStateBadgeInfo(
   switch (state) {
     case "Available":
       return {
-        icon: "🟢",
+        icon: "statusSuccess",
         label: "Available",
         labelUr: "دستیاب",
         badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300",
@@ -95,7 +97,7 @@ export function getStateBadgeInfo(
       };
     case "InSurgery":
       return {
-        icon: "🔴",
+        icon: "statusDanger",
         label: "In-Surgery",
         labelUr: "سرجری جاری ہے",
         badgeClass: "bg-rose-100 text-rose-800 border-rose-300 animate-pulse font-bold",
@@ -103,7 +105,7 @@ export function getStateBadgeInfo(
       };
     case "CleaningPrep":
       return {
-        icon: "🟡",
+        icon: "statusWarning",
         label: "Cleaning-Prep",
         labelUr: "صفائی / تیاری",
         badgeClass: "bg-amber-100 text-amber-800 border-amber-300 font-semibold",
@@ -111,7 +113,7 @@ export function getStateBadgeInfo(
       };
     case "EmergencyHold":
       return {
-        icon: "⚠️",
+        icon: "alert",
         label: "Emergency Hold",
         labelUr: "ہنگامی ہولڈ",
         badgeClass: "bg-orange-100 text-orange-900 border-orange-400 font-bold",
@@ -120,7 +122,7 @@ export function getStateBadgeInfo(
     case "OutOfService":
     default:
       return {
-        icon: "⚪",
+        icon: "statusNeutral",
         label: "Out of Service",
         labelUr: "غیر فعال",
         badgeClass: "bg-gray-100 text-gray-700 border-gray-300",
@@ -153,14 +155,17 @@ export function sortTheatersForBoard(theaters: TheaterBoardOut[]): TheaterBoardO
 /**
  * Formats time difference in minutes from now.
  */
-export function formatDurationMinutes(startTimeIso: string | null): string {
+export function formatDurationMinutes(startTimeIso: string | null, language = "en"): string {
   if (!startTimeIso) return "";
   const start = new Date(startTimeIso).getTime();
   const now = Date.now();
   const diffMinutes = Math.floor((now - start) / (60 * 1000));
-  if (diffMinutes < 0) return "Starting soon";
+  if (diffMinutes < 0) return language === "ur" ? "جلد شروع ہوگا" : "Starting soon";
   const hours = Math.floor(diffMinutes / 60);
   const mins = diffMinutes % 60;
+  if (language === "ur") {
+    return hours > 0 ? `${hours} گھنٹے ${mins} منٹ گزرے` : `${mins} منٹ گزرے`;
+  }
   if (hours > 0) {
     return `${hours}h ${mins}m elapsed`;
   }
@@ -181,8 +186,8 @@ export function explainOtBoardError(code: string, details?: any): { en: string; 
       ur: "سرجری سروس غیر فعال ہے۔ او ٹی بورڈ پر کوئی ریکارڈ موجود نہیں ہے۔",
     },
     NETWORK_ERROR: {
-      en: "Unable to reach the OT status service. Retrying...",
-      ur: "او ٹی سٹیٹس سروس سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کی جا رہی ہے...",
+      en: "Unable to reach the OT status service. Refresh the board to try again.",
+      ur: "او ٹی سٹیٹس سروس سے رابطہ نہیں ہو سکا۔ دوبارہ کوشش کے لیے بورڈ تازہ کریں۔",
     },
   };
 

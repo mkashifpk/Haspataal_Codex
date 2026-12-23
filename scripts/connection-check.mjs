@@ -56,7 +56,7 @@ async function fault(value) {
 try {
   await launch(env);
   await page
-    .getByRole("heading", { name: "Your hospital, connected.", exact: true })
+    .getByRole("heading", { name: "Connect to your hospital", exact: true })
     .waitFor();
   // Capture the authored page in both languages using a real unconfigured state.
   for (const language of ["en", "ur"]) {

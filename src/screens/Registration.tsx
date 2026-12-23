@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { StaffPicker } from "../StaffPicker";
 import { api, ApiError } from "../bridge";
-import { ErrorBox, Field, LoadState, useLoad } from "../components";
+import { ErrorBox, Field, FieldError, LoadState, Modal, useLoad } from "../components";
+import { formatPatientAgeDob } from "../clinical-safety";
+import { PatientSearchMatch } from "../patient-search-match";
 import * as registration from "../generated/registration";
 import * as patients from "../generated/patient_search";
 import { RegistrationDocuments } from "./RegistrationDocuments";
@@ -77,8 +79,16 @@ export function Registration({
   const searchGeneration = useRef(0);
   const [name, setName] = useState("");
   const [gender, setGender] =
-    useState<registration.PatientCreate["gender"]>("unknown");
+    useState<registration.PatientCreate["gender"] | "">("");
   const [age, setAge] = useState("");
+  const [useDob, setUseDob] = useState(false);
+  const focusAgeEntry = useRef(false);
+  useLayoutEffect(() => {
+    if (focusAgeEntry.current) {
+      focusAgeEntry.current = false;
+      document.getElementById(useDob ? "registration-dob" : "registration-age")?.focus();
+    }
+  }, [useDob]);
   const [dob, setDob] = useState("");
   const [mobile, setMobile] = useState("");
   const [cnic, setCnic] = useState("");
@@ -106,6 +116,12 @@ export function Registration({
   const pendingPatient = useRef<WriteAttempt<registration.PatientCreate> | null>(null);
   const pendingBody = useRef<WriteAttempt<registration.RegistrationIn> | null>(null);
   const registrationFlight = useRef(false);
+  const [paymentReview, setPaymentReview] = useState<{
+    body: registration.RegistrationIn;
+    patient: string;
+    service: string;
+    listedPrice: string;
+  }>();
 
   useEffect(() => {
     const generation = ++searchGeneration.current;
@@ -128,6 +144,25 @@ export function Registration({
     }, 250);
     return () => clearTimeout(timer);
   }, [mode, query, canSearch, revision]);
+
+  const [duplicateHints, setDuplicateHints] = useState<patients.PatientSearchHitOut[]>([]);
+  const duplicateGeneration = useRef(0);
+  useEffect(() => {
+    const gen = ++duplicateGeneration.current;
+    setDuplicateHints([]);
+    const mobileDigits = mobile.replace(/\D/g, "");
+    const qDup = mobileDigits.length >= 7 ? mobile.trim() : name.trim().length >= 3 ? name.trim() : "";
+    if (mode !== "new" || !qDup || !canSearch) return;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await patients.searchPatients({ q: qDup, limit: 5 });
+        if (gen === duplicateGeneration.current) setDuplicateHints(found);
+      } catch {
+        // Non-blocking duplicate check; ignore transient errors
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [mode, name, mobile, canSearch, revision]);
 
   async function selectPatient(id: number) {
     const generation = ++selectionGeneration.current;
@@ -234,8 +269,18 @@ export function Registration({
       );
       return;
     }
-    if (mode === "new" && !dob && !age) {
-      setError(new Error("Enter a date of birth or age in years."));
+    if (mode === "new" && !gender) {
+      setError(new FieldError(
+        "registration-gender",
+        t("Choose patient gender.", "مریض کی جنس منتخب کریں۔"),
+      ));
+      return;
+    }
+    if (mode === "new" && !(useDob ? dob : age)) {
+      setError(new FieldError(
+        useDob ? "registration-dob" : "registration-age",
+        t("Enter a date of birth or age in years.", "تاریخ پیدائش یا سالوں میں عمر درج کریں۔"),
+      ));
       return;
     }
     if (
@@ -250,16 +295,16 @@ export function Registration({
       return;
     }
     if (mode === "new" && billing === "Panel" && !panelId) {
-      setError(new Error("Choose a panel for panel billing."));
+      setError(new FieldError("registration-panel", t("Choose a panel for panel billing.", "پینل بلنگ کے لیے پینل منتخب کریں۔")));
       return;
     }
     if (onlyPatient && mode === "new") {
       await savePatient({
         ...extras,
         full_name: name.trim(),
-        gender,
+        gender: gender as registration.PatientCreate["gender"],
         mobile: mobile.trim(),
-        ...(dob ? { dob } : { age_years: Number(age) }),
+        ...(useDob ? { dob } : { age_years: Number(age) }),
         ...(cnic.trim() ? { cnic: cnic.trim() } : {}),
         ...(upmrn.trim() ? { upmrn: upmrn.trim() } : {}),
         billing_category: billing,
@@ -275,9 +320,9 @@ export function Registration({
             new_patient: {
               ...extras,
               full_name: name.trim(),
-              gender,
+              gender: gender as registration.PatientCreate["gender"],
               mobile: mobile.trim(),
-              ...(dob ? { dob } : { age_years: Number(age) }),
+              ...(useDob ? { dob } : { age_years: Number(age) }),
               ...(cnic.trim() ? { cnic: cnic.trim() } : {}),
               ...(upmrn.trim() ? { upmrn: upmrn.trim() } : {}),
               billing_category: billing,
@@ -304,6 +349,15 @@ export function Registration({
       ...(source === "Emergency" ? { emergency_bypass: bypass } : {}),
       ...(override.trim() ? { ar_override_reason: override.trim() } : {}),
     };
+    if (body.payment && service) {
+      setPaymentReview({
+        body,
+        patient: mode === "new" ? name.trim() : selected!.full_name,
+        service: service.name,
+        listedPrice: String(service.default_price),
+      });
+      return;
+    }
     pendingBody.current = writeAttempt(body);
     await issue(body);
   }
@@ -319,9 +373,11 @@ export function Registration({
     setPatientRecord(undefined);
     setGeneration((n) => n + 1);
     setName("");
-    setGender("unknown");
+    setGender("");
     setAge("");
     setDob("");
+    setUseDob(false);
+    setPaymentReview(undefined);
     setMobile("");
     setCnic("");
     setUpmrn("");
@@ -355,6 +411,28 @@ export function Registration({
       </div>
     );
   const activeServices = catalog.data?.filter((item) => item.is_active) || [];
+  const opdService = (
+    <Field label={tr("OPD service")}>
+      <select data-help="registration.intake"
+        aria-label={tr("OPD service")}
+        aria-invalid={[
+          "service_id",
+          "doctor_id",
+          "department_id",
+        ].includes(String(referenceField))}
+        required
+        value={serviceId}
+        onChange={(e) => {setServiceId(e.target.value);setDoctorId('');}}
+      >
+        <option value="">{tr("Choose a service")}</option>
+        {activeServices.map((item) => (
+          <option key={item.service_id} value={item.service_id}>
+            {item.name} · {item.default_price}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
   const refusal = error instanceof ApiError ? error.response.error : undefined;
   const duplicate = ["PATIENT_CNIC_EXISTS", "PATIENT_UPMRN_EXISTS"].includes(refusal?.code || "");
   const ceiling = refusal?.code === "DISCOUNT_CEILING_EXCEEDED" ? refusal.details : undefined;
@@ -403,15 +481,17 @@ export function Registration({
             }
           }}
         >
-          <Field label={tr("Open an existing OPD slip")}>
-            <input data-help="registration.intake"
-              value={resume}
-              onChange={(e) => setResume(e.target.value)}
-              placeholder="OPD-2026-000003"
-              required
-            />
-          </Field>
-          <button data-help="registration.intake">{tr("Open ticket")}</button>
+          <div className="reception-control-row">
+            <Field label={tr("Open an existing OPD slip")}>
+              <input data-help="registration.intake"
+                value={resume}
+                onChange={(e) => setResume(e.target.value)}
+                placeholder="OPD-2026-000003"
+                required
+              />
+            </Field>
+            <button type="submit" data-help="registration.intake">{tr("Open ticket")}</button>
+          </div>
         </form>
       )}
       {patientRecord && (
@@ -478,14 +558,18 @@ export function Registration({
         </section>
       ) : (
         !patientRecord && (
-          <form className="card" onSubmit={(event) => void submit(event)}>
+          <form className="card" onSubmit={(event) => void submit(event)} onInvalidCapture={(event) => {
+            const details = (event.target as HTMLElement).closest("details");
+            if (details) details.open = true;
+          }}>
             <fieldset
               disabled={busy || uncertain}
               style={{ border: 0, padding: 0, minWidth: 0 }}
             >
-              <div className="actions">
+              <div className="reception-action-row">
                 <button data-help="registration.intake"
                   type="button"
+                  aria-pressed={mode === "new"}
                   className={mode === "new" ? "primary" : ""}
                   onClick={() => {
                     setMode("new");
@@ -496,6 +580,7 @@ export function Registration({
                 </button>
                 <button data-help="registration.intake"
                   type="button"
+                  aria-pressed={mode === "returning"}
                   className={mode === "returning" ? "primary" : ""}
                   disabled={!canSearch}
                   onClick={() => {
@@ -507,6 +592,7 @@ export function Registration({
                 </button>
               </div>
               {mode === "new" ? (
+                <>
                 <div className="form-grid">
                   <Field label={tr("Full name")}>
                     <input data-field="name full_name" data-help="registration.intake"
@@ -518,51 +604,61 @@ export function Registration({
                     />
                   </Field>
                   <Field label={tr("Gender")}>
-                    <select data-field="gender" data-help="registration.intake"
+                    <select id="registration-gender" data-field="gender" data-help="registration.intake"
                       aria-label={tr("Gender")}
+                      required
                       value={gender}
                       onChange={(e) =>
                         setGender(
                           e.target
-                            .value as registration.PatientCreate["gender"],
+                            .value as registration.PatientCreate["gender"] | "",
                         )
                       }
                     >
-                      {["unknown", "male", "female", "other"].map((value) => (
+                      <option value="">{t("Choose gender", "جنس منتخب کریں")}</option>
+                      {["male", "female", "other", "unknown"].map((value) => (
                         <option key={value} value={value}>
                           {tr(value)}
                         </option>
                       ))}
                     </select>
                   </Field>
-                  <Field
-                    label={tr("Age in years")}
-                    hint={tr("Enter age or date of birth.")}
-                  >
-                    <input data-field="age_years" data-help="registration.intake"
-                      aria-label={tr("Age in years")}
-                      type="number"
-                      min="0"
-                      max="150"
-                      value={age}
-                      onChange={(e) => {
-                        setAge(e.target.value);
-                        if (e.target.value) setDob("");
-                      }}
-                    />
-                  </Field>
-                  <Field label={tr("Date of birth")}>
-                    <input data-field="dob" data-help="registration.intake"
-                      aria-label={tr("Date of birth")}
-                      type="date"
-                      max={new Date().toISOString().slice(0, 10)}
-                      value={dob}
-                      onChange={(e) => {
-                        setDob(e.target.value);
-                        if (e.target.value) setAge("");
-                      }}
-                    />
-                  </Field>
+                  <div>
+                    {useDob ? (
+                      <Field label={tr("Date of birth")}>
+                        <input id="registration-dob" data-field="dob" data-help="registration.intake"
+                          aria-label={tr("Date of birth")}
+                          type="date"
+                          max={new Date().toISOString().slice(0, 10)}
+                          value={dob}
+                          onChange={(e) => {
+                            setDob(e.target.value);
+                            if (e.target.value) setAge("");
+                          }}
+                        />
+                      </Field>
+                    ) : (
+                      <Field
+                        label={tr("Age in years")}
+                        hint={tr("Enter age or date of birth.")}
+                      >
+                        <input id="registration-age" data-field="age_years" data-help="registration.intake"
+                          aria-label={tr("Age in years")}
+                          type="number"
+                          min="0"
+                          max="150"
+                          value={age}
+                          onChange={(e) => {
+                            setAge(e.target.value);
+                            if (e.target.value) setDob("");
+                          }}
+                        />
+                      </Field>
+                    )}
+                    <button type="button" data-help="registration.intake" onClick={() => { focusAgeEntry.current = true; setUseDob(!useDob); }}>
+                      {useDob ? t("Enter age instead", "عمر درج کریں") : t("Enter date of birth instead", "تاریخ پیدائش درج کریں")}
+                    </button>
+                  </div>
                   <Field label={tr("Mobile")}>
                     <input data-field="mobile" data-help="registration.intake"
                       aria-label={tr("Mobile")}
@@ -573,18 +669,38 @@ export function Registration({
                       pattern="\+?[0-9][0-9 -]{6,19}"
                     />
                   </Field>
-                  <Field label={tr("CNIC (optional)")}>
-                    <input data-field="cnic" data-help="registration.intake"
-                      aria-label={tr("CNIC (optional)")}
-                      value={cnic}
-                      onChange={(e) => setCnic(e.target.value)}
-                      pattern="[0-9]{5}-?[0-9]{7}-?[0-9]"
-                    />
-                  </Field>
-                  <Field label={t("UPMRN (optional)", "یونیورسل مریض نمبر (اختیاری)")} hint={t("Enter only an issued Universal Patient Medical Record Number.", "صرف پہلے سے جاری کردہ یونیورسل مریض نمبر درج کریں۔")}>
-                    <input data-field="upmrn" data-help="registration.intake" aria-label={t("UPMRN (optional)", "یونیورسل مریض نمبر (اختیاری)")} dir="ltr" value={upmrn} onChange={e => setUpmrn(e.target.value)} maxLength={40} pattern={"[A-Za-z0-9][A-Za-z0-9\\/\\-]{3,39}"} />
-                  </Field>
                 </div>
+                {duplicateHints.length > 0 && (
+                  <aside className="notice" role="status">
+                    <strong>
+                      {t(
+                        "Possible existing patient match found — switch to Returning patient before creating a duplicate MRN:",
+                        "پہلے سے موجود مریض سے مشابہت ملی — نیا ایم آر این بنانے سے پہلے پرانے مریض چنیں:"
+                      )}
+                    </strong>
+                    <div className="registration-results">
+                      {duplicateHints.map((hit) => (
+                        <button
+                          key={hit.patient_id}
+                          type="button"
+                          data-help="registration.intake"
+                          onClick={() => {
+                            setMode("returning");
+                            setQuery(hit.mrn);
+                            setOnlyPatient(false);
+                            void selectPatient(hit.patient_id);
+                          }}
+                        >
+                          <strong>{hit.full_name}</strong>
+                          <span>
+                            <bdi>{hit.mrn}</bdi> · {formatPatientAgeDob(hit)} · {tr(hit.gender || "unknown")} · <bdi>{hit.mobile || "—"}</bdi>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </aside>
+                )}
+                </>
               ) : (
                 <>
                   <Field
@@ -630,8 +746,10 @@ export function Registration({
                         >
                           <strong>{hit.full_name}</strong>
                           <span>
-                            <bdi>{hit.mrn}</bdi> ·{" "}
+                            <bdi>{hit.mrn}</bdi> · {formatPatientAgeDob(hit)} · {tr(hit.gender || "unknown")} ·{" "}
+                            {hit.father_or_husband_name ? `${hit.father_or_husband_name} · ` : ""}
                             <bdi>{hit.mobile || "—"}</bdi>
+                            <PatientSearchMatch hit={hit} />
                           </span>
                         </button>
                       ))}
@@ -678,6 +796,26 @@ export function Registration({
               {mode === "new" && (
                 <>
                   <div className="form-grid">
+                    {!onlyPatient && opdService}
+                    <Field label={tr("Allergies (not recorded if blank)")}>
+                      <input data-help="registration.intake" value={String(extras.allergies || "")}
+                        maxLength={1000} onChange={(event) => setExtras(current => ({ ...current, allergies: event.target.value || null }))} />
+                    </Field>
+                  </div>
+                  <details className="registration-optional">
+                    <summary data-help="registration.intake">{t("Optional identity and contact details", "اختیاری شناخت اور رابطے کی تفصیلات")}</summary>
+                    <div className="form-grid">
+                      <Field label={tr("CNIC (optional)")}>
+                        <input data-field="cnic" data-help="registration.intake"
+                          aria-label={tr("CNIC (optional)")}
+                          value={cnic}
+                          onChange={(e) => setCnic(e.target.value)}
+                          pattern="[0-9]{5}-?[0-9]{7}-?[0-9]"
+                        />
+                      </Field>
+                      <Field label={t("UPMRN (optional)", "یونیورسل مریض نمبر (اختیاری)")} hint={t("Enter only an issued Universal Patient Medical Record Number.", "صرف پہلے سے جاری کردہ یونیورسل مریض نمبر درج کریں۔")}>
+                        <input data-field="upmrn" data-help="registration.intake" aria-label={t("UPMRN (optional)", "یونیورسل مریض نمبر (اختیاری)")} dir="ltr" value={upmrn} onChange={e => setUpmrn(e.target.value)} maxLength={40} pattern={"[A-Za-z0-9][A-Za-z0-9\\/\\-]{3,39}"} />
+                      </Field>
                     {(
                       [
                         [
@@ -695,11 +833,6 @@ export function Registration({
                           "emergency_contact_phone",
                           "Emergency contact phone",
                           30,
-                        ],
-                        [
-                          "allergies",
-                          "Allergies (not recorded if blank)",
-                          1000,
                         ],
                       ] as const
                     ).map(([field, label, max]) => (
@@ -744,6 +877,19 @@ export function Registration({
                         ))}
                       </select>
                     </Field>
+                    </div>
+                  <StaffPicker
+                    label={tr("Staff member (payroll link)")}
+                    value={extras.linked_employee_id}
+                    invalid={referenceField === "linked_employee_id"}
+                    onSelect={(id) => {
+                      setExtras((x) => ({ ...x, linked_employee_id: id }));
+                      if (referenceField === "linked_employee_id")
+                        setError(undefined);
+                    }}
+                  />
+                  </details>
+                  <div className="form-grid">
                     <Field label={tr("Billing category")}>
                       <select data-field="billing_category" data-help="registration.intake"
                         aria-label={tr("Billing category")}
@@ -769,7 +915,7 @@ export function Registration({
                             </p>
                           )}
                         <Field label={tr("Panel")}>
-                          <select data-field="panel_id" data-help="registration.intake"
+                          <select id="registration-panel" data-field="panel_id" data-help="registration.intake"
                             aria-label={tr("Panel")}
                             required
                             value={panelId}
@@ -795,17 +941,7 @@ export function Registration({
                       </>
                     )}
                   </div>
-                  <StaffPicker
-                    label={tr("Staff member (payroll link)")}
-                    value={extras.linked_employee_id}
-                    invalid={referenceField === "linked_employee_id"}
-                    onSelect={(id) => {
-                      setExtras((x) => ({ ...x, linked_employee_id: id }));
-                      if (referenceField === "linked_employee_id")
-                        setError(undefined);
-                    }}
-                  />
-                  <label>
+                  <label className="check">
                     <input data-help="registration.intake"
                       type="checkbox"
                       checked={onlyPatient}
@@ -820,26 +956,7 @@ export function Registration({
                 <>
                   <LoadState {...catalog} retry={catalog.reload} />
                   <div className="form-grid">
-                    <Field label={tr("OPD service")}>
-                      <select data-help="registration.intake"
-                        aria-label={tr("OPD service")}
-                        aria-invalid={[
-                          "service_id",
-                          "doctor_id",
-                          "department_id",
-                        ].includes(String(referenceField))}
-                        required
-                        value={serviceId}
-                        onChange={(e) => {setServiceId(e.target.value);setDoctorId('');}}
-                      >
-                        <option value="">{tr("Choose a service")}</option>
-                        {activeServices.map((item) => (
-                          <option key={item.service_id} value={item.service_id}>
-                            {item.name} · {item.default_price}
-                          </option>
-                        ))}
-                      </select>
-                    </Field>
+                    {mode === "returning" && opdService}
                     <LoadState {...doctors} retry={doctors.reload}/>
                     <Field label={t('OPD doctor (or department queue)','او پی ڈی ڈاکٹر (یا شعبے کی قطار)')}><select data-help="registration.intake" data-field="doctor_id" value={doctorId} onChange={e=>setDoctorId(e.target.value)}><option value="">{t('Department queue','شعبے کی قطار')}</option>{doctors.data?.filter(d=>!activeServices.find(s=>String(s.service_id)===serviceId)?.department_id||d.department_id===activeServices.find(s=>String(s.service_id)===serviceId)?.department_id).map(d=><option key={d.employee_id} value={d.employee_id}>{d.full_name} · {d.department_name} · {d.waiting} {t('waiting','منتظر')}</option>)}</select></Field>
                     <Field label={tr("Visit source")}>
@@ -895,7 +1012,7 @@ export function Registration({
                     </Field>
                   </div>
                   {source === "Emergency" && (
-                    <label>
+                    <label className="check">
                       <input data-field="emergency_bypass" data-help="registration.intake"
                         type="checkbox"
                         checked={bypass}
@@ -915,7 +1032,7 @@ export function Registration({
                       />
                     </Field>
                   )}
-                  <label>
+                  <label className="check">
                     <input data-help="registration.intake"
                       type="checkbox"
                       checked={payNow}
@@ -955,6 +1072,7 @@ export function Registration({
                 </>
               )}
             </fieldset>
+            <p role="status" className="write-status">{busy ? t("Submitting registration to the hospital server…", "رجسٹریشن ہسپتال کے سرور کو بھیجی جا رہی ہے…") : ""}</p>
             {duplicate ? <aside role="alert" className="error"><p>{t("This patient is already registered: search for them instead", "یہ مریض پہلے سے رجسٹرڈ ہے: دوبارہ اندراج کے بجائے اسے تلاش کریں")} <bdi>{refusal?.code}</bdi></p><button type="button" data-help="registration.intake" onClick={() => {setMode("returning");setQuery(refusal?.code === "PATIENT_UPMRN_EXISTS" ? upmrn.trim() : cnic.trim());setSelected(undefined);setError(undefined);}}>{t("Search existing patient", "پہلے سے درج مریض تلاش کریں")}</button></aside> : <ErrorBox error={error} />}
             {ceiling && (
               <aside className="notice" role="alert">
@@ -991,7 +1109,7 @@ export function Registration({
                   : onlyPatient
                     ? tr("Register patient only")
                     : payNow
-                      ? tr("Register and collect payment")
+                      ? t("Review registration and payment", "رجسٹریشن اور ادائیگی کا جائزہ")
                       : tr("Issue unpaid OPD slip")}
               </button>
               {uncertain && (pendingBody.current || pendingPatient.current) && (
@@ -1010,6 +1128,47 @@ export function Registration({
             </div>
           </form>
         )
+      )}
+      {paymentReview && (
+        <Modal title={t("Review registration and payment", "رجسٹریشن اور ادائیگی کا جائزہ")}
+          onClose={() => setPaymentReview(undefined)}>
+          <p><strong>{paymentReview.patient}</strong> · {paymentReview.service}</p>
+          <dl className="details">
+            <div>
+              <dt>{t("Listed service price", "خدمت کی درج شدہ قیمت")}</dt>
+              <dd><bdi>{paymentReview.listedPrice}</bdi></dd>
+            </div>
+            <div>
+              <dt>{t("Requested discount", "درخواست کردہ رعایت")}</dt>
+              <dd><bdi>{paymentReview.body.discount_amount}</bdi></dd>
+            </div>
+            <div>
+              <dt>{t("Estimated net to collect", "وصولی کی متوقع رقم")}</dt>
+              <dd>
+                <bdi>
+                  {Math.max(
+                    0,
+                    Number(paymentReview.listedPrice || 0) - Number(paymentReview.body.discount_amount || 0),
+                  ).toFixed(2)}
+                </bdi>
+              </dd>
+            </div>
+            <div>
+              <dt>{tr("Payment method")}</dt>
+              <dd>{tr(paymentReview.body.payment?.method || "")}
+                {paymentReview.body.payment?.reference_no && <> · <bdi>{paymentReview.body.payment.reference_no}</bdi></>}
+              </dd>
+            </div>
+          </dl>
+          <p>{t("Check patient and collection details before confirming. The server determines the final charge.", "تصدیق سے پہلے مریض اور وصولی کی تفصیل چیک کریں۔ حتمی رقم سرور طے کرتا ہے۔")}</p>
+          <button type="button" className="primary" data-help="registration.intake"
+            disabled={busy || uncertain || !user.permissions.includes("finance.payment.collect")} onClick={() => {
+            if (registrationFlight.current || uncertain || !user.permissions.includes("finance.payment.collect")) return;
+            pendingBody.current = writeAttempt(paymentReview.body);
+            setPaymentReview(undefined);
+            void issue(paymentReview.body);
+          }}>{t("Register and collect payment", "رجسٹر کریں اور ادائیگی وصول کریں")}</button>
+        </Modal>
       )}
       {result && (
         <RegistrationActions

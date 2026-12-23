@@ -13,7 +13,7 @@ import {
 test("holiday calendar capability view assigns full, records, and hidden modes", () => {
   // Full management permissions
   const full = getHolidayCalendarCapabilityView(
-    { views: { screens: ["holiday_calendar"] } },
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
     ["hr.holiday.manage"]
   );
   assert.equal(full.mode, "full");
@@ -22,16 +22,16 @@ test("holiday calendar capability view assigns full, records, and hidden modes",
 
   // View-only records mode for regular staff
   const records = getHolidayCalendarCapabilityView(
-    { views: { screens: ["holiday_calendar"] } },
+    { views: { screens: [{ screen_id: "unrelated_service", view: "hidden" }] } },
     ["opd.ticket.create"]
   );
   assert.equal(records.mode, "records");
   assert.equal(records.canView, true);
   assert.equal(records.canManage, false);
 
-  // Hidden when establishment explicitly excludes screen
+  // Hidden when establishment explicitly hides the screen
   const hidden = getHolidayCalendarCapabilityView(
-    { views: { screens: ["other_screen"] } },
+    { views: { screens: [{ screen_id: "holiday_calendar", view: "hidden" }] } },
     ["hr.holiday.manage"]
   );
   assert.equal(hidden.mode, "hidden");

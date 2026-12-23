@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type {
@@ -486,8 +488,8 @@ export const Attendance: React.FC<AttendanceProps> = ({
               onClick={() => openManualPunchModal()}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition-colors"
             >
-              <span>+</span>
-              <span>{isUrdu ? "دستی پنچ تصحیح" : "+ Manual Punch Correction"}</span>
+              <span aria-hidden="true">+</span>
+              <span>{isUrdu ? "دستی پنچ تصحیح" : "Manual Punch Correction"}</span>
             </button>
           )}
 
@@ -548,13 +550,13 @@ export const Attendance: React.FC<AttendanceProps> = ({
       {successMessage && (
         <div className="mx-6 mt-4 p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center justify-between shadow-sm">
           <p className="text-sm font-medium">{isUrdu ? successMessage.ur : successMessage.en}</p>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="attendance.banner_dismiss_success"
             onClick={() => setSuccessMessage(null)}
             className="text-emerald-600 hover:text-emerald-800 dark:text-emerald-400 text-sm font-semibold ml-4"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -562,13 +564,13 @@ export const Attendance: React.FC<AttendanceProps> = ({
       {errorMessage && (
         <div className="mx-6 mt-4 p-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 flex items-center justify-between shadow-sm">
           <p className="text-sm font-medium">{isUrdu ? errorMessage.ur : errorMessage.en}</p>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="attendance.banner_dismiss_error"
             onClick={() => setErrorMessage(null)}
             className="text-rose-600 hover:text-rose-800 dark:text-rose-400 text-sm font-semibold ml-4"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -580,12 +582,11 @@ export const Attendance: React.FC<AttendanceProps> = ({
           <div className="space-y-6">
             {/* Filter Bar & Recompute Controls */}
             <div className="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">
-                    {isUrdu ? "از تاریخ:" : "From:"}
-                  </label>
+              <div className="field-action-row attendance-filters">
+                <div className="field">
+                  <label htmlFor="attendance-from" className="text-sm">{isUrdu ? "از تاریخ" : "From"}</label>
                   <input
+                    id="attendance-from"
                     type="date"
                     data-help="attendance.filter_date_from"
                     value={dateFrom}
@@ -593,11 +594,10 @@ export const Attendance: React.FC<AttendanceProps> = ({
                     className="px-3 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-                <div className="flex items-center gap-2">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">
-                    {isUrdu ? "تا تاریخ:" : "To:"}
-                  </label>
+                <div className="field">
+                  <label htmlFor="attendance-to" className="text-sm">{isUrdu ? "تا تاریخ" : "To"}</label>
                   <input
+                    id="attendance-to"
                     type="date"
                     data-help="attendance.filter_date_to"
                     value={dateTo}
@@ -605,8 +605,10 @@ export const Attendance: React.FC<AttendanceProps> = ({
                     className="px-3 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="field">
+                  <label htmlFor="attendance-department" className="text-sm">{isUrdu ? "شعبہ" : "Department"}</label>
                   <input
+                    id="attendance-department"
                     type="text"
                     data-help="attendance.filter_department"
                     placeholder={isUrdu ? "شعبہ سے فلٹر..." : "Filter by department..."}
@@ -615,8 +617,10 @@ export const Attendance: React.FC<AttendanceProps> = ({
                     className="px-3 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 w-44 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="field">
+                  <label htmlFor="attendance-employee" className="text-sm">{isUrdu ? "ملازم" : "Employee"}</label>
                   <input
+                    id="attendance-employee"
                     type="text"
                     data-help="attendance.filter_employee"
                     placeholder={isUrdu ? "ملازم کا نام یا نمبر..." : "Search employee..."}
@@ -638,17 +642,18 @@ export const Attendance: React.FC<AttendanceProps> = ({
 
               {/* Recompute Daily Flags (POST /hr/attendance/compute?day=...) */}
               {capability.canCompute && (
-                <div className="flex items-center gap-2 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-slate-700 sm:pl-4 pt-3 sm:pt-0">
-                  <label className="text-xs font-semibold text-slate-500 uppercase">
-                    {isUrdu ? "تاریخ پروسیسنگ:" : "Compute Day:"}
-                  </label>
-                  <input
-                    type="date"
-                    data-help="attendance.compute_date"
-                    value={computeDate}
-                    onChange={(e) => setComputeDate(e.target.value)}
-                    className="px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
+                <div className="attendance-compute field-action-row">
+                  <div className="field">
+                    <label htmlFor="attendance-compute" className="text-sm">{isUrdu ? "تاریخ پروسیسنگ" : "Compute day"}</label>
+                    <input
+                      id="attendance-compute"
+                      type="date"
+                      data-help="attendance.compute_date"
+                      value={computeDate}
+                      onChange={(e) => setComputeDate(e.target.value)}
+                      className="px-2.5 py-1.5 text-sm rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                  </div>
                   <button
                     type="button"
                     data-help="attendance.btn_compute"
@@ -779,7 +784,7 @@ export const Attendance: React.FC<AttendanceProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="p-4 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 shadow-sm">
                 <div className="font-bold text-sm mb-1 flex items-center gap-1.5">
-                  <span>ℹ</span>
+                  <span><UiIcon name="info" /></span>
                   <span>{isUrdu ? "روسٹر کے مطابق عملہ (قاعدہ edc1438113)" : "Roster-Only Staff Policy (Rule edc1438113)"}</span>
                 </div>
                 <p className="text-xs text-sky-800 dark:text-sky-300 leading-relaxed">
@@ -791,7 +796,7 @@ export const Attendance: React.FC<AttendanceProps> = ({
 
               <div className="p-4 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 text-purple-900 dark:text-purple-200 shadow-sm">
                 <div className="font-bold text-sm mb-1 flex items-center gap-1.5">
-                  <span>ℹ</span>
+                  <span><UiIcon name="info" /></span>
                   <span>{isUrdu ? "بامعاوضہ آرام کے دن (قاعدہ e3a5ef53f8)" : "Paid Rest Days & Weekly Off (Rule e3a5ef53f8)"}</span>
                 </div>
                 <p className="text-xs text-purple-800 dark:text-purple-300 leading-relaxed">
@@ -1151,13 +1156,13 @@ export const Attendance: React.FC<AttendanceProps> = ({
                   {selectedDayRecord.full_name} ({selectedDayRecord.emp_number}) — {selectedDayRecord.attendance_date}
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="attendance.drawer_punches_close"
                 onClick={closePunchesDrawer}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1271,13 +1276,13 @@ export const Attendance: React.FC<AttendanceProps> = ({
               <h3 className="font-bold text-lg text-slate-900 dark:text-white">
                 {isUrdu ? "دستی پنچ تصحیح (آڈٹ شدہ)" : "Manual Punch Correction (Audited)"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="attendance.modal_punch_cancel"
                 onClick={() => setShowManualPunchModal(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1400,13 +1405,13 @@ export const Attendance: React.FC<AttendanceProps> = ({
               <h3 className="font-bold text-lg text-slate-900 dark:text-white">
                 {isUrdu ? "ڈیفالٹ شفٹ اور ہفتہ وار آرام کے دن" : "Assign Default Shift & Weekly Off Days"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="attendance.shift_modal_cancel"
                 onClick={() => setShowShiftModal(false)}
                 className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-lg font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

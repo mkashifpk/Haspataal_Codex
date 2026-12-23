@@ -1,5 +1,8 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import {DirectoryPicker} from "../DirectoryPicker";
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useId } from "react";
+import { DialogFrame, Field } from "../components";
 import {
   serviceCatalog,
   addService,
@@ -69,6 +72,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
   onNavigate,
   onNavigateScreen,
 }) => {
+    const fid = useId();
   const capabilityView = useMemo(
     () => getBillingAdminCapabilityView(establishment),
     [establishment]
@@ -333,7 +337,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
     try {
       const updated = await patchService(editingService.service_id, patchPayload);
       setSuccessBanner(
-        `Service "${updated.name}" updated successfully. New Price: ${formatMoney(updated.default_price)}. Note: Existing tickets retain their snapshotted price per rule:55973e6dbd.`
+        `Service "${updated.name}" updated successfully. New Price: ${formatMoney(updated.default_price)}. Existing tickets retain their snapshotted price.`
       );
       setEditingService(null);
       loadServices();
@@ -566,7 +570,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
       {globalError && (
         <div className="bg-rose-50 border-b border-rose-200 px-6 py-3 flex items-start justify-between text-sm text-rose-800">
           <div className="flex items-start space-x-2">
-            <span className="font-bold text-rose-600">⚠ Error {globalError.code ? `[${globalError.code}]` : ""}:</span>
+            <span className="font-bold text-rose-600"><UiIcon name="alert" /> Error {globalError.code ? `[${globalError.code}]` : ""}:</span>
             <div>
               <p>{globalError.message}</p>
               {globalError.messageUr && <p className="text-xs text-rose-700 mt-0.5">{globalError.messageUr}</p>}
@@ -578,7 +582,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
             onClick={() => setGlobalError(null)}
             className="text-xs text-rose-600 hover:text-rose-900 font-semibold ml-4"
           >
-            ✕ Dismiss
+            <UiIcon name="close" /> Dismiss
           </button>
         </div>
       )}
@@ -586,7 +590,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
       {successBanner && (
         <div className="bg-emerald-50 border-b border-emerald-200 px-6 py-2.5 flex items-center justify-between text-sm text-emerald-800">
           <div className="flex items-center space-x-2">
-            <span className="font-bold text-emerald-600">✓ Success:</span>
+            <span className="font-bold text-emerald-600"><UiIcon name="check" /> Success:</span>
             <span>{successBanner}</span>
           </div>
           <button
@@ -595,7 +599,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
             onClick={() => setSuccessBanner(null)}
             className="text-xs text-emerald-600 hover:text-emerald-900 font-semibold ml-4"
           >
-            ✕ Dismiss
+            <UiIcon name="close" /> Dismiss
           </button>
         </div>
       )}
@@ -660,7 +664,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
       </div>
 
       {/* Main Content Area */}
-      <main className="flex-1 overflow-y-auto p-6">
+            <div className="flex-1 overflow-y-auto p-6">
         {/* ========================================================= */}
         {/* TAB 1: Service Catalogue & Prices                         */}
         {/* ========================================================= */}
@@ -668,25 +672,23 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
           <div className="space-y-6">
             {/* Rule 55973e6dbd Notice Card */}
             <div className="bg-emerald-50/70 border border-emerald-200 p-3.5 rounded-xl text-xs text-emerald-900 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-emerald-800">🔒 Rule 55973e6dbd: Price Snapshot Protection:</span>
+                            <div>
+                <span className="font-bold text-emerald-800"><UiIcon name="lock" /> Price Snapshot Protection:</span>
                 <span className="ml-2">
                   Price changes update catalogue prices for future tickets and invoices. Issued records strictly retain their original snapshotted price.
                 </span>
               </div>
-              <span className="text-[10px] bg-emerald-200/80 text-emerald-800 font-mono px-2 py-0.5 rounded font-bold">
-                قاعدہ 55973e6dbd
-              </span>
             </div>
 
             {/* Filter & Action Toolbar */}
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">
+                                    <label htmlFor={`${fid}-svc-cat-filter`} className="block text-xs font-medium text-slate-500 mb-1">
                     Category (شعبہ / قسم)
                   </label>
                   <select
+                    id={`${fid}-svc-cat-filter`}
                     data-help="billing_admin.service_category_filter"
                     value={selectedCategoryFilter}
                     onChange={(e) => setSelectedCategoryFilter(e.target.value)}
@@ -702,10 +704,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-slate-500 mb-1">
+                                    <label htmlFor={`${fid}-svc-search`} className="block text-xs font-medium text-slate-500 mb-1">
                     Search Service (سروس تلاش کریں)
                   </label>
                   <input
+                    id={`${fid}-svc-search`}
                     type="text"
                     data-help="billing_admin.service_search_input"
                     value={serviceSearchTerm}
@@ -721,10 +724,10 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="button"
                   data-help="billing_admin.open_add_service_btn"
                   onClick={() => setShowAddServiceModal(true)}
-                  className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm flex items-center space-x-1.5 transition-colors"
+                                    className="primary flex items-center space-x-1.5"
                 >
                   <span>+ Add Priced Service</span>
-                  <span className="text-emerald-100 font-normal">(نئی سروس شامل کریں)</span>
+                  <span className="font-normal opacity-90">(نئی سروس شامل کریں)</span>
                 </button>
               </div>
             </div>
@@ -833,11 +836,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div className="flex items-center space-x-3">
-                <button
+                                <button
                   type="button"
                   data-help="billing_admin.open_add_panel_btn"
                   onClick={() => setShowAddPanelModal(true)}
-                  className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-colors"
+                  className="primary"
                 >
                   + Add Panel (نیا پینل)
                 </button>
@@ -851,7 +854,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                     }
                     setShowAddDiscountModal(true);
                   }}
-                  className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition-colors"
+                                    className="primary"
                 >
                   + Effective Discount Rule (رعایت کا اصول)
                 </button>
@@ -953,7 +956,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="button"
                   data-help="billing_admin.open_set_policy_btn"
                   onClick={() => setShowSetPolicyModal(true)}
-                  className="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition-colors"
+                                    className="primary"
                 >
                   + Set Discount Ceiling (حد مقرر کریں)
                 </button>
@@ -1038,30 +1041,31 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
         {activeTab === "contracts" && (
           <div className="space-y-6">
             <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center space-x-3">
-                <label className="text-xs font-semibold text-slate-600">Filter by Employee ID:</label>
-                <DirectoryPicker
-                  data-help="billing_admin.contract_employee_filter"
-                  value={contractEmployeeFilter}
-                  onChange={(e) => setContractEmployeeFilter(e.target.value)}
-                  className="text-xs border border-slate-300 rounded-md px-3 py-1.5 w-32 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                 path="/staff/lookup" idField="employee_id" search />
-                <button
-                  type="button"
-                  data-help="billing_admin.apply_contract_filter_btn"
-                  onClick={loadContracts}
-                  className="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded transition-colors"
-                >
-                  Filter
-                </button>
-              </div>
+                            <Field label="Filter by Employee ID:">
+                <div className="field-action-row">
+                  <DirectoryPicker
+                    data-help="billing_admin.contract_employee_filter"
+                    value={contractEmployeeFilter}
+                    onChange={(e) => setContractEmployeeFilter(e.target.value)}
+                    className="text-xs border border-slate-300 rounded-md px-3 py-1.5 w-32 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                   path="/staff/lookup" idField="employee_id" search />
+                  <button
+                    type="button"
+                    data-help="billing_admin.apply_contract_filter_btn"
+                    onClick={loadContracts}
+                    className="btn-sm"
+                  >
+                    Filter
+                  </button>
+                </div>
+              </Field>
 
               <div>
                 <button
                   type="button"
                   data-help="billing_admin.open_add_contract_btn"
                   onClick={() => setShowAddContractModal(true)}
-                  className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-colors"
+                  className="primary"
                 >
                   + Add Consultant Contract (نیا معاہدہ)
                 </button>
@@ -1133,37 +1137,43 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
             </div>
           </div>
-        )}
-      </main>
+                )}
+      </div>
 
       {/* ========================================================= */}
       {/* MODAL: Add Priced Service (POST /finance/service-catalog) */}
       {/* ========================================================= */}
-      {showAddServiceModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
+            {showAddServiceModal && (
+        <DialogFrame
+          label="Add Priced Service"
+          className="native-dialog"
+          closable={!isSubmittingService}
+          onClose={() => setShowAddServiceModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-base">Add Priced Service</h3>
-                <p className="text-xs text-emerald-200">ہسپتال ٹیرف میں نئی سروس درج کریں</p>
+                <p className="text-xs text-slate-500">ہسپتال ٹیرف میں نئی سروس درج کریں</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="billing_admin.close_service_modal_btn"
                 onClick={() => setShowAddServiceModal(false)}
-                className="text-emerald-200 hover:text-white"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveService} className="p-6 space-y-4">
+            <form onSubmit={handleSaveService} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor={`${fid}-svc-code`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Service Code * (سروس کوڈ)
                   </label>
                   <input
+                    id={`${fid}-svc-code`}
                     type="text"
                     required
                     data-help="billing_admin.service_code_input"
@@ -1175,10 +1185,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label htmlFor={`${fid}-svc-cat`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Category * (شعبہ)
                   </label>
                   <select
+                    id={`${fid}-svc-cat`}
                     data-help="billing_admin.service_category_select"
                     value={serviceForm.category}
                     onChange={(e) => setServiceForm({ ...serviceForm, category: e.target.value as any })}
@@ -1194,10 +1205,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-svc-name`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Service Name * (سروس کا نام)
                 </label>
                 <input
+                  id={`${fid}-svc-name`}
                   type="text"
                   required
                   data-help="billing_admin.service_name_input"
@@ -1209,12 +1221,13 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-svc-price`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Default Price (PKR) * (فیس / قیمت)
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">PKR</span>
                   <input
+                    id={`${fid}-svc-price`}
                     type="number"
                     step="0.01"
                     required
@@ -1227,12 +1240,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
+                            <div className="modal-footer">
                 <button
                   type="button"
                   data-help="billing_admin.cancel_service_modal_btn"
                   onClick={() => setShowAddServiceModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
                 >
                   Cancel (منسوخ)
                 </button>
@@ -1240,47 +1252,53 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="submit"
                   disabled={isSubmittingService}
                   data-help="billing_admin.save_service_btn"
-                  className="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                  className="primary"
                 >
                   {isSubmittingService ? "Saving..." : "Save Service (محفوظ کریں)"}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Edit Service / Change Price (PATCH /service-catalog/{id}) */}
       {/* ========================================================= */}
-      {editingService && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-indigo-700 text-white flex items-center justify-between">
+            {editingService && (
+        <DialogFrame
+          label={`Edit Price — ${editingService.code}`}
+          className="native-dialog"
+          closable={!isSubmittingPatch}
+          onClose={() => setEditingService(null)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-base">Edit Price — {editingService.code}</h3>
-                <p className="text-xs text-indigo-200">سروس فیس کی تبدیلی (قاعدہ 55973e6dbd)</p>
+                <p className="text-xs text-slate-500">سروس فیس کی تبدیلی</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="billing_admin.close_patch_service_btn"
                 onClick={() => setEditingService(null)}
-                className="text-indigo-200 hover:text-white"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitPatchService} className="p-6 space-y-4">
+            <form onSubmit={handleSubmitPatchService} className="space-y-4">
               <div className="bg-amber-50 border border-amber-200 p-3 rounded-lg text-xs text-amber-900">
-                <strong>Rule 55973e6dbd:</strong> Price changes apply to future services only. Previously issued invoices, admissions, and tickets will NOT be changed.
+                <strong>Price Snapshot Protection:</strong> Price changes apply to future services only. Previously issued invoices, admissions, and tickets will NOT be changed.
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor={`${fid}-edit-svc-name`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Service Name (سروس کا نام)
                 </label>
                 <input
+                  id={`${fid}-edit-svc-name`}
                   type="text"
                   required
                   data-help="billing_admin.edit_service_name_input"
@@ -1291,12 +1309,13 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-edit-svc-price`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Default Price (PKR) * (نئی فیس)
                 </label>
                 <div className="relative">
                   <span className="absolute left-3 top-2.5 text-xs font-bold text-slate-400">PKR</span>
                   <input
+                    id={`${fid}-edit-svc-price`}
                     type="number"
                     step="0.01"
                     required
@@ -1308,26 +1327,24 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
               </div>
 
-              <div className="flex items-center space-x-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="activeToggle"
-                  data-help="billing_admin.edit_service_active_toggle"
-                  checked={editIsActive}
-                  onChange={(e) => setEditIsActive(e.target.checked)}
-                  className="rounded text-indigo-600 focus:ring-indigo-500"
-                />
-                <label htmlFor="activeToggle" className="text-xs font-medium text-slate-700">
-                  Active in Catalogue (فعال سروس)
+                            <div className="pt-2">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    id={`${fid}-activeToggle`}
+                    data-help="billing_admin.edit_service_active_toggle"
+                    checked={editIsActive}
+                    onChange={(e) => setEditIsActive(e.target.checked)}
+                  />
+                  <span>Active in Catalogue (فعال سروس)</span>
                 </label>
               </div>
 
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
+              <div className="modal-footer">
                 <button
                   type="button"
                   data-help="billing_admin.cancel_patch_service_btn"
                   onClick={() => setEditingService(null)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
                 >
                   Cancel (منسوخ)
                 </button>
@@ -1335,44 +1352,50 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="submit"
                   disabled={isSubmittingPatch}
                   data-help="billing_admin.submit_patch_service_btn"
-                  className="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                  className="primary"
                 >
                   {isSubmittingPatch ? "Updating..." : "Update Price (تبدیلی محفوظ کریں)"}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Add Panel (POST /finance/panels)                   */}
       {/* ========================================================= */}
-      {showAddPanelModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
+            {showAddPanelModal && (
+        <DialogFrame
+          label="Add Hospital Panel"
+          className="native-dialog"
+          closable={!isSubmittingPanel}
+          onClose={() => setShowAddPanelModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-base">Add Hospital Panel</h3>
-                <p className="text-xs text-emerald-200">نیا فلاحی یا کارپوریٹ پینل رجسٹر کریں</p>
+                <p className="text-xs text-slate-500">نیا فلاحی یا کارپوریٹ پینل رجسٹر کریں</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="billing_admin.close_panel_modal_btn"
                 onClick={() => setShowAddPanelModal(false)}
-                className="text-emerald-200 hover:text-white"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
-            <form onSubmit={handleSavePanel} className="p-6 space-y-4">
+            <form onSubmit={handleSavePanel} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor={`${fid}-panel-code`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Panel Code * (پینل کوڈ)
                   </label>
                   <input
+                    id={`${fid}-panel-code`}
                     type="text"
                     required
                     data-help="billing_admin.panel_code_input"
@@ -1384,10 +1407,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label htmlFor={`${fid}-panel-type`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Panel Type * (قسم)
                   </label>
                   <select
+                    id={`${fid}-panel-type`}
                     data-help="billing_admin.panel_type_select"
                     value={panelForm.panel_type}
                     onChange={(e) => setPanelForm({ ...panelForm, panel_type: e.target.value as any })}
@@ -1403,10 +1427,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-panel-name`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Panel Name * (نام)
                 </label>
                 <input
+                  id={`${fid}-panel-name`}
                   type="text"
                   required
                   data-help="billing_admin.panel_name_input"
@@ -1418,10 +1443,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-panel-disc`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Baseline Discount Percentage (%) * (رعایت فیصد)
                 </label>
                 <input
+                  id={`${fid}-panel-disc`}
                   type="number"
                   min="0"
                   max="100"
@@ -1434,26 +1460,24 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 />
               </div>
 
-              <div className="flex items-center space-x-2 pt-2">
-                <input
-                  type="checkbox"
-                  id="creditPanelCheck"
-                  data-help="billing_admin.panel_credit_checkbox"
-                  checked={panelForm.is_credit_panel}
-                  onChange={(e) => setPanelForm({ ...panelForm, is_credit_panel: e.target.checked })}
-                  className="rounded text-emerald-600 focus:ring-emerald-500"
-                />
-                <label htmlFor="creditPanelCheck" className="text-xs font-medium text-slate-700">
-                  Allow Credit (Udhaar) billing for this panel
+                            <div className="pt-2">
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    id={`${fid}-creditPanelCheck`}
+                    data-help="billing_admin.panel_credit_checkbox"
+                    checked={panelForm.is_credit_panel}
+                    onChange={(e) => setPanelForm({ ...panelForm, is_credit_panel: e.target.checked })}
+                  />
+                  <span>Allow Credit (Udhaar) billing for this panel</span>
                 </label>
               </div>
 
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
+              <div className="modal-footer">
                 <button
                   type="button"
                   data-help="billing_admin.cancel_panel_modal_btn"
                   onClick={() => setShowAddPanelModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
                 >
                   Cancel (منسوخ)
                 </button>
@@ -1461,43 +1485,49 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="submit"
                   disabled={isSubmittingPanel}
                   data-help="billing_admin.save_panel_btn"
-                  className="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                  className="primary"
                 >
                   {isSubmittingPanel ? "Saving..." : "Save Panel (محفوظ کریں)"}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Add Panel Discount Rule (POST /finance/panel-discounts) */}
       {/* ========================================================= */}
-      {showAddDiscountModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-indigo-700 text-white flex items-center justify-between">
+            {showAddDiscountModal && (
+        <DialogFrame
+          label="Effective Panel Discount Rule"
+          className="native-dialog"
+          closable={!isSubmittingDiscount}
+          onClose={() => setShowAddDiscountModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-base">Effective Panel Discount Rule</h3>
-                <p className="text-xs text-indigo-200">تاریخ کے مطابق پینل رعایت کا تعین</p>
+                <p className="text-xs text-slate-500">تاریخ کے مطابق پینل رعایت کا تعین</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="billing_admin.close_panel_discount_modal_btn"
                 onClick={() => setShowAddDiscountModal(false)}
-                className="text-indigo-200 hover:text-white"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
-            <form onSubmit={handleSavePanelDiscount} className="p-6 space-y-4">
+            <form onSubmit={handleSavePanelDiscount} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor={`${fid}-disc-panel`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Panel * (پینل)
                 </label>
                 <select
+                  id={`${fid}-disc-panel`}
                   data-help="billing_admin.discount_panel_select"
                   value={discountForm.panel_id}
                   onChange={(e) => setDiscountForm({ ...discountForm, panel_id: Number(e.target.value) })}
@@ -1512,10 +1542,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-disc-svc`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Service (سروس — خالی رہنے پر تمام سروسز پر لاگو ہوگا)
                 </label>
                 <select
+                  id={`${fid}-disc-svc`}
                   data-help="billing_admin.discount_service_select"
                   value={discountForm.service_id ?? ""}
                   onChange={(e) =>
@@ -1536,10 +1567,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-disc-pct`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Discount Percentage (%) * (رعایت فیصد)
                 </label>
                 <input
+                  id={`${fid}-disc-pct`}
                   type="number"
                   min="0"
                   max="100"
@@ -1555,10 +1587,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label htmlFor={`${fid}-disc-from`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Effective From * (شروع تاریخ)
                   </label>
                   <input
+                    id={`${fid}-disc-from`}
                     type="date"
                     required
                     data-help="billing_admin.discount_effective_from_input"
@@ -1569,10 +1602,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label htmlFor={`${fid}-disc-to`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Effective To (اختتامی تاریخ)
                   </label>
                   <input
+                    id={`${fid}-disc-to`}
                     type="date"
                     data-help="billing_admin.discount_effective_to_input"
                     value={discountForm.effective_to || ""}
@@ -1582,12 +1616,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
+                            <div className="modal-footer">
                 <button
                   type="button"
                   data-help="billing_admin.cancel_panel_discount_modal_btn"
                   onClick={() => setShowAddDiscountModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
                 >
                   Cancel (منسوخ)
                 </button>
@@ -1595,44 +1628,50 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="submit"
                   disabled={isSubmittingDiscount}
                   data-help="billing_admin.save_panel_discount_btn"
-                  className="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                  className="primary"
                 >
                   {isSubmittingDiscount ? "Saving..." : "Save Discount Rule (محفوظ کریں)"}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Set Discount Policy (PUT /finance/discount-policies)*/}
       {/* ========================================================= */}
-      {showSetPolicyModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+            {showSetPolicyModal && (
+        <DialogFrame
+          label="Set Role / User Discount Ceiling"
+          className="native-dialog"
+          closable={!isSubmittingPolicy}
+          onClose={() => setShowSetPolicyModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-base">Set Role / User Discount Ceiling</h3>
-                <p className="text-xs text-slate-400">رعایت دینے کی زیادہ سے زیادہ حد مقرر کریں</p>
+                <p className="text-xs text-slate-500">رعایت دینے کی زیادہ سے زیادہ حد مقرر کریں</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="billing_admin.close_policy_modal_btn"
                 onClick={() => setShowSetPolicyModal(false)}
-                className="text-slate-400 hover:text-white"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
-            <form onSubmit={handleSavePolicy} className="p-6 space-y-4">
+            <form onSubmit={handleSavePolicy} className="space-y-4">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label htmlFor={`${fid}-pol-role`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Role Code (کردار)
                   </label>
                   <select
+                    id={`${fid}-pol-role`}
                     data-help="billing_admin.policy_role_code_input"
                     value={policyForm.role_code || ""}
                     onChange={(e) => setPolicyForm({ ...policyForm, role_code: e.target.value || null, user_id: null })}
@@ -1647,10 +1686,7 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    User ID (صارف شناختی نمبر)
-                  </label>
+                                <Field label="User ID (صارف شناختی نمبر)">
                   <DirectoryPicker
                     data-help="billing_admin.policy_user_id_input"
                     value={policyForm.user_id ?? ""}
@@ -1663,14 +1699,15 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                     }
                     className="w-full text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                    path="/staff/lookup" idField="user_id" search userId />
-                </div>
+                </Field>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-pol-pct`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Maximum Discount Percentage (%) * (زیادہ سے زیادہ رعایت فیصد)
                 </label>
                 <input
+                  id={`${fid}-pol-pct`}
                   type="number"
                   min="0"
                   max="100"
@@ -1684,10 +1721,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-pol-amt`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Maximum Discount Amount (PKR) (زیادہ سے زیادہ رقم کی حد)
                 </label>
                 <input
+                  id={`${fid}-pol-amt`}
                   type="number"
                   step="0.01"
                   data-help="billing_admin.policy_max_amount_input"
@@ -1703,12 +1741,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
+                            <div className="modal-footer">
                 <button
                   type="button"
                   data-help="billing_admin.cancel_policy_modal_btn"
                   onClick={() => setShowSetPolicyModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
                 >
                   Cancel (منسوخ)
                 </button>
@@ -1716,45 +1753,51 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="submit"
                   disabled={isSubmittingPolicy}
                   data-help="billing_admin.save_discount_policy_btn"
-                  className="px-5 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                  className="primary"
                 >
                   {isSubmittingPolicy ? "Saving..." : "Save Discount Ceiling (محفوظ کریں)"}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ========================================================= */}
       {/* MODAL: Add Consultant Contract (POST /finance/consultant-contracts) */}
       {/* ========================================================= */}
-      {showAddContractModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
-            <div className="px-6 py-4 bg-emerald-700 text-white flex items-center justify-between">
+            {showAddContractModal && (
+        <DialogFrame
+          label="Add Consultant Commission Contract"
+          className="native-dialog"
+          closable={!isSubmittingContract}
+          onClose={() => setShowAddContractModal(false)}
+        >
+          <div className="modal-card space-y-4">
+            <div className="modal-header">
               <div>
                 <h3 className="font-bold text-base">Add Consultant Commission Contract</h3>
-                <p className="text-xs text-emerald-200">کنسلٹنٹ کمیشن معاہدے کا اندراج</p>
+                <p className="text-xs text-slate-500">کنسلٹنٹ کمیشن معاہدے کا اندراج</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="billing_admin.close_contract_modal_btn"
                 onClick={() => setShowAddContractModal(false)}
-                className="text-emerald-200 hover:text-white"
+                className="btn-sm"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveContract} className="p-6 space-y-4">
+            <form onSubmit={handleSaveContract} className="space-y-4">
               {/* Staff Lookup */}
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor={`${fid}-ctr-staff-q`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Find Consultant / Employee * (عملہ تلاش کریں)
                 </label>
-                <div className="flex space-x-2">
+                <div className="field-action-row">
                   <input
+                    id={`${fid}-ctr-staff-q`}
                     type="text"
                     data-help="billing_admin.staff_search_input"
                     value={staffSearchQuery}
@@ -1762,12 +1805,12 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                     placeholder="Type doctor name or designation..."
                     className="flex-1 text-xs border border-slate-300 rounded-md px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
-                  <button
+                                    <button
                     type="button"
                     data-help="billing_admin.search_staff_btn"
                     onClick={handleSearchStaff}
                     disabled={isSearchingStaff}
-                    className="px-3 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white rounded-md transition-colors disabled:opacity-50"
+                    className="btn-sm"
                   >
                     {isSearchingStaff ? "Searching..." : "Search"}
                   </button>
@@ -1775,11 +1818,12 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               {staffSearchResults.length > 0 && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <div>
+                  <label htmlFor={`${fid}-ctr-staff-sel`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Select Matching Staff:
                   </label>
                   <select
+                    id={`${fid}-ctr-staff-sel`}
                     data-help="billing_admin.staff_select"
                     value={selectedStaff?.employee_id || ""}
                     onChange={(e) => {
@@ -1813,10 +1857,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               {/* Commission Rule Type */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label htmlFor={`${fid}-ctr-rule`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Commission Rule Type * (کمیشن کی قسم)
                   </label>
                   <select
+                    id={`${fid}-ctr-rule`}
                     data-help="billing_admin.contract_rule_type_select"
                     value={contractForm.rule_type}
                     onChange={(e) => setContractForm({ ...contractForm, rule_type: e.target.value as any })}
@@ -1833,10 +1878,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 <div>
                   {contractForm.rule_type === "FixedFee" ? (
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                            <label htmlFor={`${fid}-ctr-amt`} className="block text-xs font-semibold text-slate-700 mb-1">
                         Fixed Amount (PKR) * (مقررہ فیس)
                       </label>
                       <input
+                        id={`${fid}-ctr-amt`}
                         type="number"
                         step="0.01"
                         required
@@ -1849,10 +1895,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                            <label htmlFor={`${fid}-ctr-pct`} className="block text-xs font-semibold text-slate-700 mb-1">
                         Commission Percentage (%) * (فیصد)
                       </label>
                       <input
+                        id={`${fid}-ctr-pct`}
                         type="number"
                         min="0.1"
                         max="100"
@@ -1872,10 +1919,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               {/* Effective Dates */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label htmlFor={`${fid}-ctr-from`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Effective From * (شروع تاریخ)
                   </label>
                   <input
+                    id={`${fid}-ctr-from`}
                     type="date"
                     required
                     data-help="billing_admin.contract_effective_from_input"
@@ -1886,10 +1934,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                    <label htmlFor={`${fid}-ctr-to`} className="block text-xs font-semibold text-slate-700 mb-1">
                     Effective To (اختتامی تاریخ)
                   </label>
                   <input
+                    id={`${fid}-ctr-to`}
                     type="date"
                     data-help="billing_admin.contract_effective_to_input"
                     value={contractForm.effective_to}
@@ -1900,10 +1949,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                                <label htmlFor={`${fid}-ctr-notes`} className="block text-xs font-semibold text-slate-700 mb-1">
                   Contract Notes / Terms (وضاحت)
                 </label>
                 <textarea
+                  id={`${fid}-ctr-notes`}
                   rows={2}
                   data-help="billing_admin.contract_notes_input"
                   value={contractForm.notes}
@@ -1913,12 +1963,11 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end space-x-3 border-t border-slate-100">
+                            <div className="modal-footer">
                 <button
                   type="button"
                   data-help="billing_admin.cancel_contract_modal_btn"
                   onClick={() => setShowAddContractModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-slate-600 hover:text-slate-800 bg-slate-100 rounded-lg transition-colors"
                 >
                   Cancel (منسوخ)
                 </button>
@@ -1926,14 +1975,14 @@ export const BillingAdmin: React.FC<BillingAdminProps> = ({
                   type="submit"
                   disabled={isSubmittingContract}
                   data-help="billing_admin.save_contract_btn"
-                  className="px-5 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-sm transition-colors disabled:opacity-50"
+                  className="primary"
                 >
                   {isSubmittingContract ? "Saving..." : "Save Contract (محفوظ کریں)"}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

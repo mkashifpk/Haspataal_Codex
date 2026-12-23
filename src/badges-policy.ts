@@ -1,3 +1,5 @@
+import type { EstablishmentOut } from "./generated/workspace_picker";
+
 /**
  * Domain policy and statutory business rules for Security & Staff Badges (Screen 146, workspace: hr).
  *
@@ -21,11 +23,10 @@ export interface BadgesCapabilityView {
   noticeUr?: string;
 }
 
-export function getBadgesCapabilityView(establishment?: any): BadgesCapabilityView {
-  const screens: string[] = establishment?.views?.screens || [];
-  const hasBadges = screens.length === 0 || screens.includes("badges");
+export function getBadgesCapabilityView(establishment?: Pick<EstablishmentOut, "views"> | null): BadgesCapabilityView {
+  const view = establishment?.views?.screens.find(screen => screen.screen_id === "badges")?.view;
 
-  if (!hasBadges) {
+  if (view === "hidden") {
     return {
       mode: "hidden",
       canViewBadges: false,
@@ -37,11 +38,7 @@ export function getBadgesCapabilityView(establishment?: any): BadgesCapabilityVi
     };
   }
 
-  const isRecordsOnly = Boolean(establishment?.views?.records_only);
-  const isOpenWorkOnly = Boolean(establishment?.views?.open_work_only);
-  const isSetupOnly = Boolean(establishment?.views?.setup_only);
-
-  if (isRecordsOnly) {
+  if (view === "records") {
     return {
       mode: "records",
       canViewBadges: true,
@@ -53,7 +50,7 @@ export function getBadgesCapabilityView(establishment?: any): BadgesCapabilityVi
     };
   }
 
-  if (isOpenWorkOnly) {
+  if (view === "open_work") {
     return {
       mode: "open_work",
       canViewBadges: true,
@@ -65,7 +62,7 @@ export function getBadgesCapabilityView(establishment?: any): BadgesCapabilityVi
     };
   }
 
-  if (isSetupOnly) {
+  if (view === "setup") {
     return {
       mode: "setup",
       canViewBadges: true,

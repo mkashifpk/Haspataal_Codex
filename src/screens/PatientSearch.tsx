@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { tr, bilingual as t } from "../i18n";
 import { isDuplicatePatient, patientErrorCode, patientEditNeedsReconcile } from "../patient-errors";
@@ -5,6 +6,7 @@ import { resolvePatientMaster } from "../patient-profile";
 import { PatientSearchMatch } from "../patient-search-match";
 import * as pts from "../generated/patient_search";
 import { api } from "../bridge";
+import { PatientAllergyBanner, formatPatientAgeDob } from "../clinical-safety";
 import { formatHospitalTime } from "../hospital-time";
 import {
   Details,
@@ -388,8 +390,7 @@ export function PatientSearch({
 
       {/* Search Input Bar */}
       <section className="card" data-help="patients.lookup" style={{ marginTop: 0 }}>
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <div style={{ flex: 1, position: "relative" }}>
+        <div className="reception-control-row">
             <input data-help="patients.lookup"
               type="search"
               maxLength={100}
@@ -402,7 +403,6 @@ export function PatientSearch({
               aria-label={tr("Patient search query")}
               autoFocus
             />
-          </div>
           <button data-help="patients.lookup"
             type="button"
             className="primary"
@@ -491,24 +491,24 @@ export function PatientSearch({
             {results.map((hit) => {
               const isSelected = selectedId === hit.patient_id;
               return (
-                <div
+                <button
+                  type="button"
+                  data-help="patients.profile"
                   key={hit.patient_id}
                   className={`card patient-result ${isSelected ? "selected-hit" : ""}`}
                   aria-pressed={isSelected}
+                  disabled={!canView}
                   onClick={() => handleSelectPatient(hit)}
-                  role="button"
-                  aria-disabled={!canView}
-                  tabIndex={canView ? 0 : -1}
-                  onKeyDown={(e) =>
-                    ["Enter", " "].includes(e.key) && (e.preventDefault(), handleSelectPatient(hit))
-                  }
+                  style={{ width: "100%", textAlign: "start", display: "block", font: "inherit", background: "var(--paper)" }}
                 >
                   {/* Outstanding AR banner */}
                   {hit.outstanding?.has_outstanding_ar && (
-                    <div
+                    <span
                       style={{
-                        background: "#ba2525",
-                        color: "#fff",
+                        display: "block",
+                        background: "var(--error)",
+                        color: "var(--danger-ink)",
+                        border: "1px solid var(--danger-ink)",
                         padding: "4px 8px",
                         fontSize: 12,
                         fontWeight: 700,
@@ -517,15 +517,17 @@ export function PatientSearch({
                       }}
                     >
                       {hit.outstanding.banner_text || tr("OUTSTANDING DUES")}
-                    </div>
+                    </span>
                   )}
 
                   {/* MLC Banner */}
                   {hit.mlc_numbers && hit.mlc_numbers.length > 0 && (
-                    <div
+                    <span
                       style={{
-                        background: "#d9381e",
-                        color: "#fff",
+                        display: "block",
+                        background: "var(--warning)",
+                        color: "var(--warning-ink)",
+                        border: "1px solid var(--warning-ink)",
                         padding: "3px 8px",
                         fontSize: 11,
                         fontWeight: 700,
@@ -534,15 +536,16 @@ export function PatientSearch({
                       }}
                     >
                       {tr("MEDICO-LEGAL CASE")}: {hit.mlc_numbers.join(", ")}
-                    </div>
+                    </span>
                   )}
 
                   {/* Deceased Banner */}
                   {hit.is_deceased && (
-                    <div
+                    <span
                       style={{
-                        background: "#333",
-                        color: "#fff",
+                        display: "block",
+                        background: "var(--ink)",
+                        color: "var(--paper)",
                         padding: "3px 8px",
                         fontSize: 11,
                         fontWeight: 700,
@@ -552,10 +555,10 @@ export function PatientSearch({
                     >
                       {tr("DECEASED")}{" "}
                       {hit.death_at ? `(${formatDateTime(hit.death_at)})` : ""}
-                    </div>
+                    </span>
                   )}
 
-                  <div
+                  <span
                     style={{
                       display: "flex",
                       justifyContent: "space-between",
@@ -563,22 +566,22 @@ export function PatientSearch({
                       gap: 8,
                     }}
                   >
-                    <div>
-                      <h4 style={{ margin: "0 0 4px", fontSize: 16 }}>
+                    <span>
+                      <span style={{ display: "block", margin: "0 0 4px", fontSize: 16, fontWeight: 700 }}>
                         {hit.full_name}
-                      </h4>
+                      </span>
                       <span
                         className="fine"
-                        style={{ fontWeight: 600, color: "var(--accent)" }}
+                        style={{ display: "block", fontWeight: 600, color: "var(--accent)" }}
                       >
                         {hit.mrn}
                       </span>
                       <PatientSearchMatch hit={hit} />
-                    </div>
+                    </span>
                     <span className="badge">{tr(hit.registration_type)}</span>
-                  </div>
+                  </span>
 
-                  <p className="fine muted" style={{ margin: "6px 0 0" }}>
+                  <span className="fine muted" style={{ display: "block", margin: "6px 0 0" }}>
                     {hit.gender && <span>{tr(hit.gender)} · </span>}
                     {hit.age_years !== null && (
                       <span>
@@ -587,7 +590,7 @@ export function PatientSearch({
                     )}
                     {hit.mobile && <span>{hit.mobile}</span>}
                     {hit.cnic && <span> · {hit.cnic}</span>}
-                  </p>
+                  </span>
 
                   {hit.billing_category === "Panel" && (
                     <span
@@ -598,7 +601,7 @@ export function PatientSearch({
                       {hit.panel_member_no || "—"})
                     </span>
                   )}
-                </div>
+                </button>
               );
             })}
           </div>
@@ -627,13 +630,11 @@ export function PatientSearch({
 
           {!loadingDetail && patient && (
             <article className="card" style={{ margin: 0 }}>
-              {/* Outstanding Dues Banner (Red, Prominent - rule:30c67b70d7) */}
+              {/* Outstanding Dues Banner */}
               {patient.outstanding?.has_outstanding_ar && (
                 <div
-                  className="banner-alert"
+                  className="banner-alert error"
                   style={{
-                    background: "#ba2525",
-                    color: "#fff",
                     padding: "10px 14px",
                     fontWeight: 700,
                     borderRadius: 6,
@@ -654,12 +655,14 @@ export function PatientSearch({
                 </div>
               )}
 
-              {/* Medico-Legal Banner (rule:abc016fdd8 / MSDS 154) */}
+              {/* Medico-Legal Banner (MSDS 154) */}
               {patient.mlc_numbers && patient.mlc_numbers.length > 0 && (
                 <div
+                  className="notice"
                   style={{
-                    background: "#d9381e",
-                    color: "#fff",
+                    background: "var(--warning)",
+                    color: "var(--warning-ink)",
+                    borderColor: "var(--warning-ink)",
                     padding: "8px 12px",
                     fontWeight: 700,
                     borderRadius: 6,
@@ -667,26 +670,25 @@ export function PatientSearch({
                   }}
                   role="alert"
                 >
-                  ⚠ {tr("MEDICO-LEGAL RECORD")} (MSDS 154) — MLC #:{" "}
+                  <UiIcon name="alert" /> {tr("MEDICO-LEGAL RECORD")} (MSDS 154) — MLC #:{" "}
                   {patient.mlc_numbers.join(", ")}
                 </div>
               )}
 
-              {/* Deceased Banner (rule:abc016fdd8) */}
+              {/* Deceased Banner */}
               {patient.is_deceased && (
                 <div
+                  className="error"
                   style={{
-                    background: "#222",
-                    color: "#f5f5f5",
                     padding: "8px 12px",
                     fontWeight: 700,
                     borderRadius: 6,
                     marginBottom: 12,
-                    borderLeft: "6px solid #ba2525",
+                    borderInlineStart: "6px solid var(--danger-ink)",
                   }}
                   role="alert"
                 >
-                  ☠ {tr("PATIENT DECEASED")}{" "}
+                  <UiIcon name="alert" /> {tr("PATIENT DECEASED")}{" "}
                   {patient.death_at
                     ? `— ${formatDateTime(patient.death_at)}`
                     : ""}
@@ -700,7 +702,9 @@ export function PatientSearch({
                 </div>
               )}
 
-              {/* Merged Profiles Notice (rule:fd66e16ee9) */}
+              <PatientAllergyBanner allergies={patient.allergies} />
+
+              {/* Merged Profiles Notice */}
               {patient.merged_profiles &&
                 patient.merged_profiles.length > 0 && (
                   <div className="notice" style={{ marginBottom: 16 }}>
@@ -710,7 +714,7 @@ export function PatientSearch({
                         "This master record includes identities merged from:",
                       )}
                     </p>
-                    <ul style={{ margin: "4px 0", paddingLeft: 20 }}>
+                    <ul style={{ margin: "4px 0", paddingInlineStart: 20 }}>
                       {patient.merged_profiles.map((mp) => (
                         <li key={mp.patient_id} className="fine">
                           <strong>{mp.mrn}</strong> — {mp.full_name} (
@@ -766,11 +770,7 @@ export function PatientSearch({
                 <div>
                   <dt>{tr("Age / DOB")}</dt>
                   <dd>
-                    {patient.dob
-                      ? patient.dob
-                      : patient.age_years !== null
-                        ? `${patient.age_years} ${tr("years")}`
-                        : tr("Not recorded")}
+                    {formatPatientAgeDob(patient) || tr("Not recorded")}
                   </dd>
                 </div>
                 <div>
@@ -792,13 +792,7 @@ export function PatientSearch({
                 <div>
                   <dt>{tr("Allergies")}</dt>
                   <dd>
-                    {patient.allergies ? (
-                      <span style={{ color: "#ba2525", fontWeight: 600 }}>
-                        {patient.allergies}
-                      </span>
-                    ) : (
-                      <span className="muted">{tr("Not recorded")}</span>
-                    )}
+                    <PatientAllergyBanner allergies={patient.allergies} compact />
                   </dd>
                 </div>
                 <div>
@@ -850,6 +844,7 @@ export function PatientSearch({
                   <h3>{tr("Financials & Dues")}</h3>
                   <button data-help="patients.profile"
                     type="button"
+                    aria-expanded={showFinancials}
                     onClick={() => {
                       setShowFinancials(!showFinancials);
                       if (!financials && selectedId)
@@ -893,7 +888,7 @@ export function PatientSearch({
                             )}
                           </p>
                         ) : (
-                          <div style={{ overflowX: "auto" }}>
+                          <div className="table-wrap" role="region" aria-label={tr("Accounts Receivable (Dues)")} tabIndex={0}>
                             <table
                               style={{
                                 width: "100%",
@@ -988,7 +983,7 @@ export function PatientSearch({
                                         padding: "6px 8px",
                                         textAlign: "end",
                                         fontWeight: 600,
-                                        color: "#ba2525",
+                                        color: "var(--danger-ink)",
                                       }}
                                     >
                                       {formatMoney(ar.balance)}
@@ -1009,7 +1004,7 @@ export function PatientSearch({
                             {tr("No recent invoices recorded.")}
                           </p>
                         ) : (
-                          <div style={{ overflowX: "auto" }}>
+                          <div className="table-wrap" role="region" aria-label={tr("Recent Invoices")} tabIndex={0}>
                             <table
                               style={{
                                 width: "100%",
@@ -1311,8 +1306,8 @@ export function PatientSearch({
                       {formPanelId && !panels.data?.some(p => String(p.panel_id) === formPanelId) && <option value={formPanelId}>{editBase?.panel_name || formPanelId}</option>}
                       {panels.data?.filter(p=>p.is_active || String(p.panel_id)===formPanelId).map(p=><option key={p.panel_id} value={p.panel_id}>{p.name}</option>)}
                     </select>
-                    <LoadState {...panels} retry={panels.reload}/>
                   </Field>
+                  <LoadState {...panels} retry={panels.reload}/>
                   <Field label={tr("Panel Member #")}>
                     <input data-field="panel_member_no" data-help="patients.edit"
                       type="text"

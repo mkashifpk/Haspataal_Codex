@@ -7,6 +7,8 @@ import {
 } from "./clinical-context";
 import { bilingual as t, tr } from "./i18n";
 import { Details, Empty, Field, LoadState, useLoad } from "./components";
+import { UiIcon } from "./UiIcon";
+import { PatientAllergyBanner, PatientStickyBar, formatPatientAgeDob } from "./clinical-safety";
 import * as patients from "./generated/patient_search";
 import { PatientSearchMatch } from "./patient-search-match";
 export type PatientContext = {
@@ -37,12 +39,17 @@ export function ClinicalPatient({
   return (
     <section>
       <div className="toolbar">
-        <button data-help="clinical.patient" onClick={() => choose("visit")}>
+        <button
+          data-help="clinical.patient"
+          aria-pressed={mode === "visit"}
+          onClick={() => choose("visit")}
+        >
           {t("Choose by OPD slip / queue", "پرچی یا قطار سے انتخاب")}
         </button>
         {user.permissions.includes("patient.search") && (
           <button
             data-help="clinical.patient"
+            aria-pressed={mode === "patient"}
             onClick={() => choose("patient")}
           >
             {t(
@@ -156,25 +163,30 @@ function PatientLookup({
       <LoadState {...record} retry={record.reload} />
       {patient && (
         <>
+          <PatientStickyBar
+            name={patient.full_name}
+            mrn={patient.mrn}
+            ageDob={formatPatientAgeDob(patient)}
+            gender={patient.gender}
+            allergies={patient.allergies}
+            isDeceased={patient.is_deceased}
+            mlcNumbers={patient.mlc_numbers}
+          />
           <section className="card">
             <h2>
               {patient.full_name} · <bdi>{patient.mrn}</bdi>
             </h2>
             <p>
               {t("Age / date of birth", "عمر / تاریخ پیدائش")}:{" "}
-              <bdi>
-                {(patient.dob || patient.age_years) ?? t("Not recorded", "درج نہیں")}
-              </bdi>{" "}
+              <bdi>{formatPatientAgeDob(patient)}</bdi>{" "}
               · {tr(patient.gender || "unknown")} ·{" "}
               {t("Blood group", "خون کا گروپ")}:{" "}
               {patient.blood_group || t("Not recorded", "درج نہیں")}
             </p>
-            <p>
-              {t("Allergies", "الرجی")}:{" "}
-              {patient.allergies || t("Not recorded", "درج نہیں")}
-            </p>
+            <PatientAllergyBanner allergies={patient.allergies} />
             {patient.is_deceased && (
               <p className="error" role="alert">
+                <UiIcon name="alert" />{" "}
                 {t(
                   "Deceased patient: no new orders.",
                   "مریض وفات پا چکا ہے؛ نئے احکامات نہیں۔",
@@ -182,7 +194,8 @@ function PatientLookup({
               </p>
             )}
             {patient.mlc_numbers.length > 0 && (
-              <p>
+              <p className="notice" role="alert">
+                <UiIcon name="shield" />{" "}
                 {t("MEDICO-LEGAL", "میڈیکو لیگل")}:{" "}
                 {patient.mlc_numbers.join(", ")}
               </p>

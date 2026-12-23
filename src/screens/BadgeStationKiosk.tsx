@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { Modal } from "../components";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   StationProfileOut,
@@ -30,12 +33,14 @@ import { call, setStationKey } from "../bridge";
 
 interface BadgeStationKioskProps {
   onOpenHelp?: () => void;
+  connected: boolean;
+  entryButton?: React.RefObject<HTMLButtonElement | null>;
 }
 
 const STORAGE_KEY_CONFIG = "haspataal_station_config";
 const STORAGE_KEY_OFFLINE_QUEUE = "haspataal_station_offline_queue";
 
-export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp }) => {
+export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp, connected, entryButton }) => {
   // Locale & Setup State
   const [lang, setLang] = useState<"en" | "ur">("en");
   const [stationConfig, setStationConfig] = useState<StationConfig>({ station_id: "", station_key: "" });
@@ -43,7 +48,15 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
 
   const [setupModalOpen, setSetupModalOpen] = useState(!stationConfig.station_id || !stationConfig.station_key);
   const [tempStationId, setTempStationId] = useState(stationConfig.station_id);
-  const [tempStationKey, setTempStationKey] = useState(stationConfig.station_key);
+  const [tempStationKey, setTempStationKey] = useState("");
+  const stationIdInput = useRef<HTMLInputElement>(null);
+  const setupButton = useRef<HTMLButtonElement>(null);
+  const [openedFromSetupButton, setOpenedFromSetupButton] = useState(false);
+  const closeSetup = () => {
+    setTempStationKey("");
+    setSetupErrors([]);
+    setSetupModalOpen(false);
+  };
   const [setupErrors, setSetupErrors] = useState<string[]>([]);
 
   // Station Profile State
@@ -183,14 +196,14 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
   // Ensure scanner input remains focused (rule:141cb8255f)
   useEffect(() => {
     const focusScanner = () => {
-      if (!setupModalOpen && !queueDrawerOpen) {
+      if (profile && !setupModalOpen && !queueDrawerOpen) {
         scannerInputRef.current?.focus();
       }
     };
     focusScanner();
     const interval = setInterval(focusScanner, 2000);
     return () => clearInterval(interval);
-  }, [setupModalOpen, queueDrawerOpen]);
+  }, [profile, setupModalOpen, queueDrawerOpen]);
 
   // Dual Scan 60s countdown timer (rule:b2f4ebb077)
   useEffect(() => {
@@ -392,14 +405,16 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
 
   // Save station setup (rule:f98f89a7b6)
   const handleSaveSetup = async () => {
-    const { valid, errors } = validateStationSetup(tempStationId, tempStationKey);
+    const stationId = tempStationId.trim();
+    const stationKey = tempStationKey.trim() || (stationId === stationConfig.station_id ? stationConfig.station_key : "");
+    const { valid, errors } = validateStationSetup(stationId, stationKey);
     if (!valid) {
       setSetupErrors(errors);
       return;
     }
     const newConfig: StationConfig = {
-      station_id: tempStationId.trim(),
-      station_key: tempStationKey.trim(),
+      station_id: stationId,
+      station_key: stationKey,
     };
     try {
       await call("station-config-save", newConfig);
@@ -409,9 +424,19 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
     }
     setStationConfig(newConfig);
     setStationKey(newConfig.station_key);
-    setSetupModalOpen(false);
+    closeSetup();
     setSetupErrors([]);
   };
+
+  const configured = Boolean(stationConfig.station_id && stationConfig.station_key);
+  const stationReady = Boolean(profile && connected && isOnline);
+  const stationStatus = !configured
+    ? (lang === "ur" ? "اسٹیشن کی ترتیبات درکار ہیں" : "Station setup required")
+    : !connected || !isOnline
+      ? (lang === "ur" ? "اسٹیشن آف لائن ہے" : "Station offline")
+      : !profile
+        ? (lang === "ur" ? "اسٹیشن کی تصدیق باقی ہے" : "Station verification pending")
+        : (lang === "ur" ? "اسکین کے لیے تیار" : "Ready to scan");
 
   // Format outcome styling
   const outcomeCard = flashOutcome ? formatScanOutcome(flashOutcome.outcome, lang) : null;
@@ -452,22 +477,22 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
               width: "14px",
               height: "14px",
               borderRadius: "50%",
-              backgroundColor: isOnline ? "#22c55e" : "#ef4444",
-              boxShadow: isOnline ? "0 0 10px #22c55e" : "0 0 10px #ef4444",
+              backgroundColor: stationReady ? "#22c55e" : "#f59e0b",
+              boxShadow: stationReady ? "var(--shadow-kiosk-ready)" : "none",
               border: "none",
               padding: 0,
               cursor: "default",
             }}
-            title={isOnline ? "Server Online" : "Offline / Unreachable"}
+            title={stationStatus}
+            aria-label={stationStatus}
           />
           <div>
             <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 700, letterSpacing: "0.5px" }}>
               {lang === "ur" ? "بیج اسٹیشن کیوسک" : "Haspataal Badge Station Kiosk"}
             </h1>
             <div style={{ fontSize: "12px", color: "#94a3b8" }}>
-              {profile ? `${profile.label} (${profile.station_id})` : stationConfig.station_id} &bull;{" "}
-              {profile ? profile.location_type : "Kiosk Terminal"} &bull;{" "}
-              {profile ? profile.action_type : "Scan Ready"}
+              {profile && <><bdi>{profile.label} ({profile.station_id})</bdi> · </>}
+              <span role="status">{stationStatus}</span>
             </div>
           </div>
         </div>
@@ -545,9 +570,11 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
 
           {/* Operator Setup Drawer Button */}
           <button
+            ref={setupButton}
             onClick={() => {
+              setOpenedFromSetupButton(true);
               setTempStationId(stationConfig.station_id);
-              setTempStationKey(stationConfig.station_key);
+              setTempStationKey("");
               setSetupModalOpen(true);
             }}
             data-help="badge_station_kiosk.setup_button"
@@ -562,7 +589,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
             }}
             title="Configure Station ID & Key"
           >
-            ⚙️ {lang === "ur" ? "ترتیبات" : "Setup"}
+            <UiIcon name="settings" /> {lang === "ur" ? "ترتیبات" : "Setup"}
           </button>
         </div>
       </header>
@@ -634,7 +661,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
                 marginBottom: "24px",
               }}
             >
-              {outcomeCard.isGreen ? "✓" : outcomeCard.isRed ? "✕" : "⚠"}
+              {outcomeCard.isGreen ? <UiIcon name="check" /> : outcomeCard.isRed ? <UiIcon name="close" /> : <UiIcon name="alert" />}
             </div>
             <h2
               style={{
@@ -699,7 +726,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
             backgroundColor: "#1e293b",
             borderRadius: "16px",
             padding: "40px",
-            boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5)",
+            boxShadow: "var(--shadow-kiosk-panel)",
             border: "1px solid #334155",
             textAlign: "center",
           }}
@@ -718,10 +745,10 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
               justifyContent: "center",
               fontSize: "48px",
               margin: "0 auto 24px auto",
-              boxShadow: "0 0 25px rgba(2, 132, 199, 0.4)",
+              boxShadow: "var(--shadow-kiosk-reader)",
             }}
           >
-            🪪
+            <UiIcon name="id" />
           </div>
 
           <h2 style={{ fontSize: "32px", fontWeight: 700, margin: "0 0 8px 0" }}>
@@ -763,9 +790,9 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
               >
                 <div style={{ fontWeight: 700, fontSize: "16px", color: "#f8fafc" }}>
                   {dualScanState.status === "waiting_for_badge"
-                    ? "✓ Bed Recorded! Now Scan Staff Badge"
+                    ? <><UiIcon name="check" /> {"Bed Recorded! Now Scan Staff Badge"}</>
                     : dualScanState.status === "waiting_for_bed"
-                      ? "✓ Badge Recorded! Now Scan Bed Sticker"
+                      ? <><UiIcon name="check" /> {"Badge Recorded! Now Scan Bed Sticker"}</>
                       : "Dual Scan Workflow Required"}
                 </div>
                 {(dualScanState.status === "waiting_for_badge" ||
@@ -797,7 +824,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
                 >
                   <div style={{ fontSize: "12px", color: "#cbd5e1" }}>Step 1: Bed QR Sticker</div>
                   <div style={{ fontWeight: 600, fontSize: "14px", marginTop: "2px" }}>
-                    {dualScanState.bed_code ? `✓ ${dualScanState.bed_code}` : "Waiting for bed scan..."}
+                    {dualScanState.bed_code ? <><UiIcon name="check" /> {dualScanState.bed_code}</> : "Waiting for bed scan..."}
                   </div>
                 </div>
 
@@ -811,7 +838,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
                 >
                   <div style={{ fontSize: "12px", color: "#cbd5e1" }}>Step 2: Staff Badge</div>
                   <div style={{ fontWeight: 600, fontSize: "14px", marginTop: "2px" }}>
-                    {dualScanState.badge_code ? `✓ ${dualScanState.badge_code}` : "Waiting for badge..."}
+                    {dualScanState.badge_code ? <><UiIcon name="check" /> {dualScanState.badge_code}</> : "Waiting for badge..."}
                   </div>
                 </div>
               </div>
@@ -1025,50 +1052,28 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
 
       {/* Operator Setup Modal (rule:f98f89a7b6: never show the key) */}
       {setupModalOpen && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.7)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 10000,
-          }}
-          data-help="badge_station_kiosk.setup_modal"
-        >
-          <div
-            style={{
-              backgroundColor: "#1e293b",
-              borderRadius: "12px",
-              padding: "28px",
-              maxWidth: "480px",
-              width: "100%",
-              border: "1px solid #334155",
-              color: "#f8fafc",
-            }}
-          >
-            <h3 style={{ margin: "0 0 16px 0", fontSize: "20px", fontWeight: 700 }}>
-              {lang === "ur" ? "اسٹیشن کی ترتیبات (ایک بار تشکیل)" : "Station Setup (Configure Once)"}
-            </h3>
-            <p style={{ fontSize: "13px", color: "#94a3b8", margin: "0 0 20px 0" }}>
+        <Modal title={lang === "ur" ? "اسٹیشن کی ترتیبات" : "Station setup"}
+          onClose={closeSetup} initialFocus={stationIdInput}
+          returnFocus={openedFromSetupButton ? setupButton : entryButton ?? setupButton}
+          helpKey="badge_station_kiosk.setup_modal">
+            <p className="muted">
               {lang === "ur"
                 ? "اسٹیشن آئی ڈی اور خفیہ کلید درج کریں۔ کلید کو اسکرین پر کبھی ظاہر نہیں کیا جاتا۔"
                 : "Configure once with Station ID and Station Key (X-Station-Key). The key is never shown on the kiosk screen."}
             </p>
 
             <div style={{ marginBottom: "16px" }}>
-              <label style={{ display: "block", fontSize: "13px", marginBottom: "6px", fontWeight: 600 }}>
+              <label htmlFor="badge-station-id" style={{ display: "block", fontSize: "13px", marginBottom: "6px", fontWeight: 600 }}>
                 {lang === "ur" ? "اسٹیشن آئی ڈی:" : "Station ID:"}
               </label>
               <input
+                id="badge-station-id"
+                ref={stationIdInput}
                 type="text"
                 value={tempStationId}
                 onChange={(e) => setTempStationId(e.target.value)}
-                placeholder="e.g. W2-KIOSK, GATE-1, BED-4"
+                dir="ltr"
+                placeholder={lang === "ur" ? "مثلاً W2-KIOSK" : "e.g. W2-KIOSK"}
                 data-help="badge_station_kiosk.setup_station_id_input"
                 style={{
                   width: "100%",
@@ -1083,14 +1088,17 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
             </div>
 
             <div style={{ marginBottom: "20px" }}>
-              <label style={{ display: "block", fontSize: "13px", marginBottom: "6px", fontWeight: 600 }}>
+              <label htmlFor="badge-station-key" style={{ display: "block", fontSize: "13px", marginBottom: "6px", fontWeight: 600 }}>
                 {lang === "ur" ? "اسٹیشن خفیہ کلید (X-Station-Key):" : "Station Key (X-Station-Key):"}
               </label>
               <input
+                id="badge-station-key"
                 type="password"
+                autoComplete="off"
                 value={tempStationKey}
                 onChange={(e) => setTempStationKey(e.target.value)}
-                placeholder="Station Secret Key"
+                dir="ltr"
+                placeholder={lang === "ur" ? "اسٹیشن کی خفیہ کلید" : "Station secret key"}
                 data-help="badge_station_kiosk.setup_station_key_input"
                 style={{
                   width: "100%",
@@ -1102,9 +1110,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
                   boxSizing: "border-box",
                 }}
               />
-              <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
-                Current: {maskStationKey(stationConfig.station_key)} (Masked per rule:f98f89a7b6)
-              </div>
+
             </div>
 
             {setupErrors.length > 0 && (
@@ -1126,7 +1132,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px" }}>
               <button
-                onClick={() => setSetupModalOpen(false)}
+                onClick={closeSetup}
                 data-help="badge_station_kiosk.setup_cancel_button"
                 style={{
                   backgroundColor: "#334155",
@@ -1156,8 +1162,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
                 {lang === "ur" ? "محفوظ کریں" : "Save Configuration"}
               </button>
             </div>
-          </div>
-        </div>
+        </Modal>
       )}
 
       {/* Offline Queue Drawer (rule:438ca845ec) */}
@@ -1202,7 +1207,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
               <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 700 }}>
                 {lang === "ur" ? "آف لائن اسکین کیو (محفوظ شدہ)" : "Offline Scans Queue (Idempotent)"}
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 onClick={() => setQueueDrawerOpen(false)}
                 data-help="badge_station_kiosk.queue_close_button"
                 style={{
@@ -1213,7 +1218,7 @@ export const BadgeStationKiosk: React.FC<BadgeStationKioskProps> = ({ onOpenHelp
                   cursor: "pointer",
                 }}
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

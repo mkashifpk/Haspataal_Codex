@@ -24,14 +24,14 @@ test("onboarding_wizard: capability view evaluates facility modes", () => {
 
   // Hidden when onboarding_wizard not in screens
   const capHidden = getOnboardingWizardCapabilityView({
-    views: { screens: ["risk_dashboard", "owner_dashboard"] },
+    views: { screens: [{ screen_id: "onboarding_wizard", view: "hidden" }] },
   });
   assert.equal(capHidden.mode, "hidden");
   assert.equal(capHidden.canCreate, false);
 
   // Records only mode
   const capRecords = getOnboardingWizardCapabilityView({
-    views: { screens: ["onboarding_wizard"], records_only: true },
+    views: { screens: [{ screen_id: "onboarding_wizard", view: "records" }] },
   });
   assert.equal(capRecords.mode, "records");
   assert.equal(capRecords.canCreate, false);
@@ -39,7 +39,7 @@ test("onboarding_wizard: capability view evaluates facility modes", () => {
 
   // Open work only mode
   const capOpenWork = getOnboardingWizardCapabilityView({
-    views: { screens: ["onboarding_wizard"], open_work_only: true },
+    views: { screens: [{ screen_id: "onboarding_wizard", view: "open_work" }] },
   });
   assert.equal(capOpenWork.mode, "open_work");
   assert.equal(capOpenWork.canCreate, false);
@@ -47,7 +47,7 @@ test("onboarding_wizard: capability view evaluates facility modes", () => {
 
   // Setup mode
   const capSetup = getOnboardingWizardCapabilityView({
-    views: { screens: ["onboarding_wizard"], setup_only: true },
+    views: { screens: [{ screen_id: "onboarding_wizard", view: "setup" }] },
   });
   assert.equal(capSetup.mode, "setup");
   assert.equal(capSetup.canCreate, true);

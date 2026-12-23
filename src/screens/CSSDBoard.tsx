@@ -1,3 +1,5 @@
+import { bilingual as t } from "../i18n";
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -388,7 +390,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-gray-100 dark:bg-gray-900 text-gray-900 dark:text-gray-100 p-4 overflow-y-auto">
+    <div className="clinical-form-screen cssd-screen">
       {/* Capability View Mode Notice Banners */}
       {viewMode === "open_work" && (
         <div className="mb-4 p-3 bg-amber-100 border border-amber-400 text-amber-800 dark:bg-amber-950 dark:border-amber-700 dark:text-amber-200 rounded flex justify-between items-center">
@@ -443,7 +445,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
       )}
 
       {/* Top Header & Actions Bar */}
-      <header className="flex flex-wrap justify-between items-center pb-4 mb-4 border-b border-gray-300 dark:border-gray-700 gap-2">
+      <header className="section-heading">
         <div className="flex items-center gap-3">
           {navigate && (
             <button
@@ -455,7 +457,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
             </button>
           )}
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Sterilization Board</h1>
+            <h1>{t("Sterilization board", "نس بندی بورڈ")}</h1>
             <p className="text-sm text-gray-500 font-urdu" dir="rtl">
               سٹرلائزیشن بورڈ: روزانہ ٹیسٹ، لوڈز اور پیک لیبلز
             </p>
@@ -466,6 +468,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
         <div className="flex items-center gap-2">
           <button
             data-help="cssd_board.tab_board"
+            aria-pressed={activeTab === "board"}
             onClick={() => setActiveTab("board")}
             className={`px-3 py-1.5 text-sm font-medium rounded transition ${
               activeTab === "board"
@@ -477,6 +480,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
           </button>
           <button
             data-help="cssd_board.tab_log"
+            aria-pressed={activeTab === "log"}
             onClick={() => setActiveTab("log")}
             className={`px-3 py-1.5 text-sm font-medium rounded transition ${
               activeTab === "log"
@@ -553,11 +557,11 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
                         <div className="text-xs mt-1">
                           {bdNeeded ? (
                             <span className="inline-flex items-center gap-1 text-amber-700 dark:text-amber-400 font-semibold">
-                              ⚠️ Bowie-Dick Test Required Today
+                              <UiIcon name="alert" /> Bowie-Dick Test Required Today
                             </span>
                           ) : (
                             <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold">
-                              ✓ Bowie-Dick Passed Today
+                              <UiIcon name="check" /> Bowie-Dick Passed Today
                             </span>
                           )}
                         </div>
@@ -590,58 +594,67 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
           </section>
 
           {/* Filters Bar */}
-          <div className="flex flex-wrap items-center gap-3 bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-200 dark:border-gray-700">
-            <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Filters:</span>
+          <div className="card">
+            <div className="form-grid">
+              <label className="field">
+                <span>{t("Sterilizer", "سٹرلائزر")}</span>
+                <select
+                  data-help="cssd_board.filter_sterilizer_select"
+                  value={filterSterilizer}
+                  onChange={(e) => setFilterSterilizer(e.target.value)}
+                  className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1 bg-white dark:bg-gray-700"
+                >
+                  <option value="">All Sterilizers</option>
+                  {sterilizers.map((s) => (
+                    <option key={s.sterilizer_id} value={s.sterilizer_id}>
+                      {s.name} ({s.method})
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-            <select
-              data-help="cssd_board.filter_sterilizer_select"
-              value={filterSterilizer}
-              onChange={(e) => setFilterSterilizer(e.target.value)}
-              className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1 bg-white dark:bg-gray-700"
-            >
-              <option value="">All Sterilizers</option>
-              {sterilizers.map((s) => (
-                <option key={s.sterilizer_id} value={s.sterilizer_id}>
-                  {s.name} ({s.method})
-                </option>
-              ))}
-            </select>
+              <label className="field">
+                <span>{t("Cycle status", "دور کی حالت")}</span>
+                <select
+                  data-help="cssd_board.filter_status_select"
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1 bg-white dark:bg-gray-700"
+                >
+                  <option value="">All Statuses</option>
+                  <option value="Running">Running (Active)</option>
+                  <option value="Quarantined">Quarantined (BI Pending)</option>
+                  <option value="Released">Released</option>
+                  <option value="Failed">Failed</option>
+                  <option value="Recalled">Recalled</option>
+                </select>
+              </label>
 
-            <select
-              data-help="cssd_board.filter_status_select"
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1 bg-white dark:bg-gray-700"
-            >
-              <option value="">All Statuses</option>
-              <option value="Running">Running (Active)</option>
-              <option value="Quarantined">Quarantined (BI Pending)</option>
-              <option value="Released">Released</option>
-              <option value="Failed">Failed</option>
-              <option value="Recalled">Recalled</option>
-            </select>
+              <label className="field">
+                <span>{t("Cycle type", "دور کی قسم")}</span>
+                <select
+                  data-help="cssd_board.filter_type_select"
+                  value={filterType}
+                  onChange={(e) => setFilterType(e.target.value)}
+                  className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1 bg-white dark:bg-gray-700"
+                >
+                  <option value="">All Cycle Types</option>
+                  <option value="Load">Load (Sets & Packs)</option>
+                  <option value="BowieDick">Bowie-Dick Test</option>
+                  <option value="LeakTest">Chamber Leak Test</option>
+                  <option value="BiologicalTest">Biological Indicator Test</option>
+                </select>
+              </label>
 
-            <select
-              data-help="cssd_board.filter_type_select"
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="text-sm border border-gray-300 dark:border-gray-600 rounded px-2.5 py-1 bg-white dark:bg-gray-700"
-            >
-              <option value="">All Cycle Types</option>
-              <option value="Load">Load (Sets & Packs)</option>
-              <option value="BowieDick">Bowie-Dick Test</option>
-              <option value="LeakTest">Chamber Leak Test</option>
-              <option value="BiologicalTest">Biological Indicator Test</option>
-            </select>
-
-            <div className="ml-auto text-xs text-gray-500">
-              Showing {displayedCycles.length} of {cycles.length} cycles (Running & Quarantined pinned top)
             </div>
+            <p className="muted">
+              Showing {displayedCycles.length} of {cycles.length} cycles (Running & Quarantined pinned top)
+            </p>
           </div>
 
           {/* Cycles Board Table */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div className="overflow-x-auto">
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Sterilization cycles", "نس بندی کے دور")} tabIndex={0}>
               <table className="w-full text-left text-sm">
                 <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-semibold border-b border-gray-200 dark:border-gray-700">
                   <tr>
@@ -774,9 +787,9 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div>
-              <label className="block text-xs font-semibold mb-1">Date From</label>
+          <div className="field-action-row">
+            <label className="field">
+              <span>{t("From", "سے")}</span>
               <input
                 type="date"
                 data-help="cssd_board.log_date_from_input"
@@ -784,9 +797,9 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
                 onChange={(e) => setLogDateFrom(e.target.value)}
                 className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded p-2 bg-white dark:bg-gray-700"
               />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Date To</label>
+            </label>
+            <label className="field">
+              <span>{t("To", "تک")}</span>
               <input
                 type="date"
                 data-help="cssd_board.log_date_to_input"
@@ -794,10 +807,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
                 onChange={(e) => setLogDateTo(e.target.value)}
                 className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded p-2 bg-white dark:bg-gray-700"
               />
-            </div>
-          </div>
-
-          <div className="pt-2">
+            </label>
             <button
               data-help="cssd_board.download_log_button"
               onClick={handleDownloadLog}
@@ -939,7 +949,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
                   </div>
 
                   {/* Table of added packs */}
-                  <div className="border rounded max-h-40 overflow-y-auto">
+                  <div className="table-wrap ward-data-table cssd-dialog-table" role="region" aria-label={t("Packs in load", "لوڈ میں پیک")} tabIndex={0}>
                     <table className="w-full text-xs">
                       <thead className="bg-gray-50 dark:bg-gray-700">
                         <tr>
@@ -1282,7 +1292,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
             {cycleDetail.recall_candidates && cycleDetail.recall_candidates.length > 0 && (
               <div className="p-3 bg-amber-50 border border-amber-300 text-amber-800 text-xs rounded space-y-2">
                 <div className="font-bold flex items-center gap-1">
-                  ⚠️ Recall Candidates (MSDS IPC 92):
+                  <UiIcon name="alert" /> Recall Candidates (MSDS IPC 92):
                 </div>
                 <div>
                   This biological test failed. The following loads from this sterilizer released since the last passed biological test are potential recall candidates:
@@ -1333,7 +1343,7 @@ export const CSSDBoard: React.FC<CSSDBoardProps> = ({
                 )}
               </div>
 
-              <div className="border rounded max-h-48 overflow-y-auto">
+              <div className="table-wrap ward-data-table cssd-dialog-table" role="region" aria-label={t("Cycle pack history", "دور کے پیک کی تاریخ")} tabIndex={0}>
                 <table className="w-full text-xs text-left">
                   <thead className="bg-gray-50 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                     <tr>

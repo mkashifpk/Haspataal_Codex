@@ -84,8 +84,11 @@ export function LabBench({
     [collectedLabel, setCollectedLabel] = useState<lab.PrintOut_LabLabelFieldsOut_>(),
     [replacement, setReplacement] = useState<
       { item: number; barcode: string | null }[]
-    >([]);
+    >([]),
+    [scannerArmed, setScannerArmed] = useState(false);
   const capture = useRef<HTMLInputElement>(null);
+  const sampleHeadingRef = useRef<HTMLHeadingElement>(null);
+  const moveFocusToSample = useRef(false);
   const labelFlight = useRef(false);
   const [worklistRevision, setWorklistRevision] = useState(0);
   const list = useLoad(
@@ -204,6 +207,12 @@ export function LabBench({
       setNeedFocus(false);
     }
   }, [needFocus, scan.loading, review, write.blocked, printing]);
+  useEffect(() => {
+    if (s && moveFocusToSample.current) {
+      moveFocusToSample.current = false;
+      sampleHeadingRef.current?.focus();
+    }
+  }, [s?.sample.sample_id]);
   useEffect(() => {
     if (!write.blocked) return;
     const hold = (e: BeforeUnloadEvent) => {
@@ -657,17 +666,30 @@ export function LabBench({
         aria-label={t("Scanner capture", "اسکینر اندراج")}
         value={buffer}
         disabled={blocked || !!review}
+        onFocus={() => setScannerArmed(true)}
+        onBlur={() => setScannerArmed(false)}
         onChange={(e) => setBuffer(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
             e.preventDefault();
+            moveFocusToSample.current = false;
             open(buffer);
           }
         }}
       />
       <fieldset disabled={blocked || !!review}>
-        <section className="card">
-          <h2>{t("Sample scanner", "نمونہ اسکینر")}</h2>
+        <section className={`card ${scannerArmed ? "scanner-armed" : ""}`}>
+          <div className="toolbar">
+            <h2>{t("Sample scanner", "نمونہ اسکینر")}</h2>
+            <span
+              role="status"
+              className={`badge ${scannerArmed ? "badge-info" : ""}`}
+            >
+              {scannerArmed
+                ? t("Scanner armed — ready for barcode", "اسکینر تیار ہے")
+                : t("Scanner idle", "اسکینر غیر فعال")}
+            </span>
+          </div>
           <button
             data-help="bench.scan"
             onClick={() => capture.current?.focus()}
@@ -675,9 +697,10 @@ export function LabBench({
             {t("Arm sample scanner", "نمونہ اسکینر تیار کریں")}
           </button>
           <form
-            className="actions"
+            className="field-action-row lab-lookup"
             onSubmit={(e) => {
               e.preventDefault();
+              moveFocusToSample.current = true;
               open(manual);
             }}
           >
@@ -708,6 +731,7 @@ export function LabBench({
       <fieldset disabled={blocked || !!review}>
         <section className="card">
           <h2>{t("Open worklist", "باقی کام کی فہرست")}</h2>
+          <div className="form-grid">
           <Field label={t("Worklist status", "کام کی حالت")}>
             <select data-field="status"
               data-help="bench.worklist"
@@ -735,6 +759,7 @@ export function LabBench({
               onChange={(e) => setFind(e.target.value)}
             />
           </Field>
+          </div>
           <LoadState {...list} retry={list.reload} />
           {!list.loading && !list.error && !rows.length && (
             <Empty>
@@ -789,7 +814,12 @@ export function LabBench({
               <button
                 data-help="bench.scan"
                 disabled={!x.barcode}
-                onClick={() => x.barcode && open(x.barcode)}
+                onClick={() => {
+                  if (x.barcode) {
+                    moveFocusToSample.current = true;
+                    open(x.barcode);
+                  }
+                }}
               >
                 {t("Scan this worklist sample", "فہرست کا نمونہ کھولیں")}{" "}
                 <bdi>{x.barcode}</bdi>
@@ -802,7 +832,7 @@ export function LabBench({
       {s && (
         <>
           <section className="card">
-            <h2>
+            <h2 ref={sampleHeadingRef} tabIndex={-1}>
               <bdi>
                 {s.patient.patient_name} · {s.patient.mrn}
               </bdi>
@@ -908,7 +938,7 @@ export function LabBench({
                 </>
               )}
               {identityMode === "TwoIdentifiers" && (
-                <label>
+                <label className="check">
                   <input
                     data-help="bench.identity"
                     type="checkbox"
@@ -922,7 +952,7 @@ export function LabBench({
                 </label>
               )}
               {identityMode === "EmergencyOverride" && (
-                <label>
+                <label className="check">
                   <input
                     data-help="bench.identity"
                     type="checkbox"
@@ -983,6 +1013,7 @@ export function LabBench({
                   <>
                     {collectedLabel?.fields.sample_id === s.sample.sample_id &&
                       <pre>{collectedLabel.text}</pre>}
+                    <div className="toolbar">
                     <button
                       data-help="bench.label"
                       disabled={blocked}
@@ -997,6 +1028,7 @@ export function LabBench({
                     >
                       {t("Save label PDF", "لیبل پی ڈی ایف محفوظ کریں")}
                     </button>
+                    </div>
                     <p>
                       {t(
                         "Print failure does not undo collection. Reprint the same sample label, never collect again.",

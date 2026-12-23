@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, ApiError } from "../bridge";
 import {validationFields} from '../validation-fields';
 import {
@@ -17,6 +17,7 @@ import * as detailApi from "../generated/admission_detail";
 import * as bedsApi from "../generated/admission_beds";
 import * as panelApi from "../generated/admission_panels";
 import * as patients from "../generated/patient_search";
+import { formatPatientAgeDob } from "../clinical-safety";
 import { resolvePatientMaster } from "../patient-profile";
 import { formatHospitalTime } from "../hospital-time";
 import { ClinicalWriteFeedback, useClinicalWrite } from "../clinical-write";
@@ -91,6 +92,20 @@ export function PendingAdmissions({
     [notice, setNotice] = useState(""),
     [docsPending, setDocsPending] = useState(false),
     [bill, setBill] = useState<a.InvoiceDetailOut>();
+  const reviewHeading = useRef<HTMLHeadingElement>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const focusReviewButton = useRef(false);
+  const confirmedBillHeading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (review) reviewHeading.current?.focus();
+    else if (focusReviewButton.current) {
+      focusReviewButton.current = false;
+      reviewButton.current?.focus();
+    }
+  }, [review]);
+  useEffect(() => {
+    if (bill && bill.admission_id === id) confirmedBillHeading.current?.focus();
+  }, [bill, id]);
   const root = useRef<HTMLElement>(null),
     rebaseFlight = useRef(false),
     [rebasing, setRebasing] = useState(false),
@@ -564,7 +579,7 @@ export function PendingAdmissions({
       data-write-pending={write.blocked || undefined}
       data-unsaved={!!editor || undefined}
     >
-      <header className="page-heading">
+      <header className="section-heading">
         <div>
           <h1>
             {t(
@@ -610,7 +625,7 @@ export function PendingAdmissions({
         />
       )}
       <fieldset disabled={navigationLocked || !!editor}>
-        <div className="filters">
+        <div className="field-action-row">
           <Field label={t("Admission work to show", "دکھانے والا داخلہ کام")}>
             <select
               data-help="admission.filters"
@@ -659,7 +674,7 @@ export function PendingAdmissions({
           </Field>
         </div>
         <form
-          className="card admission-lookup"
+          className="card"
           onSubmit={(e) => {
             e.preventDefault();
             if (
@@ -669,26 +684,23 @@ export function PendingAdmissions({
               open(Number(lookup));
           }}
         >
-          <Field
-            label={t("Known admission ID", "معلوم داخلہ نمبر")}
-            hint={t(
-              "Use an ID from the actual admission record, never guess.",
-              "اصل داخلے کا نمبر استعمال کریں؛ اندازہ نہیں۔",
-            )}
-          >
-            <input
-              data-help="admission.lookup"
-              inputMode="numeric"
-              value={lookup}
-              onChange={(e) => setLookup(e.target.value)}
-            />
-          </Field>
-          <button
-            data-help="admission.lookup"
-            disabled={!/^[1-9]\d*$/.test(lookup)}
-          >
-            {t("Read admission", "داخلہ پڑھیں")}
-          </button>
+          <div className="field-action-row">
+            <Field label={t("Known admission ID", "معلوم داخلہ نمبر")}>
+              <input
+                data-help="admission.lookup"
+                aria-describedby="admission-lookup-hint"
+                inputMode="numeric"
+                value={lookup}
+                onChange={(e) => setLookup(e.target.value)}
+              />
+            </Field>
+            <button data-help="admission.lookup" disabled={!/^[1-9]\d*$/.test(lookup)}>
+              {t("Read admission", "داخلہ پڑھیں")}
+            </button>
+          </div>
+          <p id="admission-lookup-hint" className="fine">
+            {t("Use an ID from the actual admission record, never guess.", "اصل داخلے کا نمبر استعمال کریں؛ اندازہ نہیں۔")}
+          </p>
         </form>
       </fieldset>
       <div className="admissions-layout">
@@ -798,7 +810,7 @@ export function PendingAdmissions({
                 {tr(record.gender || "Not recorded")} ·{" "}
                 {t("Age / date of birth", "عمر / تاریخ پیدائش")}:{" "}
                 <bdi>
-                  {person?.dob ?? record.age_years ?? tr("Not recorded")}
+                  {(person ? formatPatientAgeDob(person) : formatPatientAgeDob(record)) || tr("Not recorded")}
                 </bdi>
               </p>
               <p>
@@ -970,12 +982,12 @@ export function PendingAdmissions({
           )}
           {bill && bill.admission_id === id && (
             <section className="card">
-              <h2>{t("Final bill confirmed", "حتمی بل کی تصدیق")}</h2>
+              <h2 ref={confirmedBillHeading} tabIndex={-1}>{t("Final bill confirmed", "حتمی بل کی تصدیق")}</h2>
               <p>
                 <bdi>{bill.invoice_no}</bdi> · {tr(bill.status)} ·{" "}
                 {t("Balance due", "باقی رقم")}: {amount(bill.balance_due)}
               </p>
-              <div className="table-scroll">
+              <div className="table-wrap" role="region" aria-label={t("Invoice details", "انوائس کی تفصیل")} tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -1125,7 +1137,7 @@ export function PendingAdmissions({
                         ))}
                       </select>
                     </Field>
-                    <label>
+                    <label className="check">
                       <input
                         data-help="admission.allocate"
                         type="checkbox"
@@ -1265,7 +1277,7 @@ export function PendingAdmissions({
                 )}
               </p>
             )}
-            <label>
+            <label className="check">
               <input
                 data-help="admission.review"
                 type="checkbox"
@@ -1280,7 +1292,7 @@ export function PendingAdmissions({
           </fieldset>
           {review && (
             <section className="notice" data-testid="admission-review">
-              <h3>{t("Review before confirming", "تصدیق سے پہلے جائزہ")}</h3>
+              <h3 ref={reviewHeading} tabIndex={-1}>{t("Review before confirming", "تصدیق سے پہلے جائزہ")}</h3>
               <p>
                 {actionLabel(editor.action)} ·{" "}
                 <bdi>{editor.record.admission_number}</bdi>
@@ -1324,10 +1336,17 @@ export function PendingAdmissions({
                 </p>
               )}
               {editor.action === "final-bill" && (
-                <p>
-                  {t("Discount", "رعایت")}: {editor.form.discount} ·{" "}
-                  {editor.form.discountReason}
-                </p>
+                <>
+                  {editor.record.invoice && (
+                    <p>
+                      {t("Current draft", "موجودہ مسودہ")}: <bdi>{editor.record.invoice.invoice_no}</bdi>
+                      {" · "}{t("Net payable", "واجب الادا")}: {amount(editor.record.invoice.net_payable)}
+                      {" · "}{t("Already paid", "پہلے ادا شدہ")}: {amount(editor.record.invoice.amount_paid)}
+                    </p>
+                  )}
+                  <p>{t("Requested discount", "درخواست کردہ رعایت")}: <bdi>{editor.form.discount}</bdi> · {editor.form.discountReason}</p>
+                  <p>{t("Final charges and the balance appear on the server-confirmed bill.", "حتمی اخراجات اور بقایا سرور سے تصدیق شدہ بل پر ظاہر ہوں گے۔")}</p>
+                </>
               )}
               {editor.form.note && <p dir="auto">{editor.form.note}</p>}
             </section>
@@ -1340,6 +1359,7 @@ export function PendingAdmissions({
             {!review ? (
               <button
                 data-help="admission.review"
+                ref={reviewButton}
                 disabled={
                   blocked ||
                   changed ||
@@ -1357,12 +1377,14 @@ export function PendingAdmissions({
                   disabled={blocked || changed || !live}
                   onClick={submit}
                 >
-                  {t("Confirm admission action", "داخلے کے عمل کی تصدیق")}
+                  {editor.action === "final-bill" ? t("Confirm final bill", "حتمی بل کی تصدیق کریں")
+                    : editor.action === "cancel" ? t("Confirm admission cancellation", "داخلے کی منسوخی کی تصدیق کریں")
+                    : t("Confirm admission action", "داخلے کے عمل کی تصدیق")}
                 </button>
                 <button
                   data-help="admission.review"
                   disabled={blocked}
-                  onClick={() => setReview(undefined)}
+                  onClick={() => { focusReviewButton.current = true; setReview(undefined); }}
                 >
                   {t("Back to draft", "مسودے پر واپس")}
                 </button>

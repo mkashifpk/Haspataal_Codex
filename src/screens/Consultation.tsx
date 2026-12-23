@@ -24,6 +24,7 @@ import {
   type ClinicalCommand,
 } from "../clinical-write";
 import { ICDPicker } from "./ICDPicker";
+import { VitalBadge } from "../clinical-safety";
 import { StaffPicker } from "../StaffPicker";
 import { hasUnsavedChanges } from "../unsaved";
 import { hospitalTimeInput, hospitalTimeToUtc } from "../hospital-time";
@@ -158,6 +159,7 @@ function ConsultationEditor({
     [readError, setReadError] = useState<unknown>(),
     [printError, setPrintError] = useState<unknown>(),
     [printNotice, setPrintNotice] = useState(""),
+    [docNotice, setDocNotice] = useState(""),
     [printing, setPrinting] = useState(false),
     [image, setImage] = useState<string>();
   const [admissionResult, setAdmissionResult] = useState<emr.AdmissionDetailOut>(),
@@ -374,6 +376,18 @@ function ConsultationEditor({
       throw new Error(
         t("Enter the procedure name.", "طریقہ کار کا نام لکھیں۔"),
       );
+    const normalizedVitals: Record<string, unknown> = {};
+    for (const [k, raw] of Object.entries(vitals)) {
+      if (raw === undefined || raw === null || raw === "") continue;
+      if (k === "bp") {
+        normalizedVitals[k] = String(raw).trim();
+      } else {
+        const n = typeof raw === "number" ? raw : Number(String(raw).trim());
+        if (!Number.isFinite(n))
+          throw new Error(t(`Enter a valid number for ${k}.`, `${k} کے لیے درست عدد لکھیں۔`));
+        normalizedVitals[k] = n;
+      }
+    }
     return {
       patient_id: ctx.patient.patient_id,
       ...(admission
@@ -384,7 +398,7 @@ function ConsultationEditor({
       examination: consent === "VerbalObtained" ? form.examination : null,
       examination_consent: consent,
       icd_codes: codes.map((c) => c.code),
-      vitals,
+      vitals: normalizedVitals,
       ...(p ? { procedure: p } : {}),
     };
   }
@@ -649,12 +663,27 @@ function ConsultationEditor({
     }
   }
   async function openDocument(id: number) {
+    setDocNotice("");
+    setPrintError(undefined);
     try {
-      const doc = await call<{ type: string; base64?: string }>(
+      const doc = await call<{ type: string; base64?: string; saved?: boolean }>(
         "patient-file",
         { documentId: id, save: true },
       );
-      if (doc.base64) setImage(`data:${doc.type};base64,${doc.base64}`);
+      if (doc.base64 && doc.type.startsWith("image/")) {
+        setImage(`data:${doc.type};base64,${doc.base64}`);
+      } else if (doc.saved) {
+        setDocNotice(
+          t(
+            "Document saved. No clinical record changed.",
+            "دستاویز محفوظ۔ طبی ریکارڈ نہیں بدلا۔",
+          ),
+        );
+      } else if (doc.saved === false) {
+        setDocNotice(
+          t("Document save cancelled.", "دستاویز محفوظ کرنا منسوخ۔"),
+        );
+      }
     } catch (e) {
       setPrintError(e);
     }
@@ -667,7 +696,7 @@ function ConsultationEditor({
   }
   return (
     <div data-write-pending={write.blocked} data-unsaved={dirty || actionDirty}>
-      <div className="actions">
+      <div className="toolbar" role="navigation" aria-label={t("Clinical handovers", "طبی منتقلی")}>
         {[
           ["doctor_queue", "Re-route / queue", "منتقلی / قطار"],
           ["eprescription", "Prescribe", "نسخہ لکھیں"],
@@ -685,6 +714,8 @@ function ConsultationEditor({
             {t(en, ur)}
           </button>
         ))}
+      </div>
+      <div className="actions">
         <ConsultationReroute ticket={ctx.ticket} user={user} locked={readOnly||!connected||!ctx.ready||write.blocked||loadingNote} onBusy={setRerouteBusy} onChanged={ctx.reload} onRerouted={()=>setRerouted(true)}/>
         {can("ipd.admission.request") && (
           <button
@@ -708,6 +739,7 @@ function ConsultationEditor({
         )}
         {(can("opd.ticket.complete") || can("opd.queue.view")) && (
           <button
+            className="primary"
             data-help="consultation.complete"
             disabled={
               locked ||
@@ -877,7 +909,7 @@ function ConsultationEditor({
                   <h3>
                     {t("Permission before examination", "معائنے سے پہلے اجازت")}
                   </h3>
-                  <div className="actions">
+                  <div className="toolbar">
                     {(
                       [
                         [
@@ -969,24 +1001,29 @@ function ConsultationEditor({
           </button>
           <h3>{t("Vital signs", "اہم علامات")}</h3>
           <div className="form-grid">
-            {[
-              ["bp", "Blood pressure", "بلڈ پریشر"],
-              ["hr", "Heart rate", "دل کی رفتار"],
-              ["temp_c", "Temperature (°C)", "درجہ حرارت (°C)"],
-              ["spo2", "SpO₂ (%)", "آکسیجن (%)"],
-            ].map(([k, en, ur]) => (
+            {(
+              [
+                ["bp", "Blood pressure", "بلڈ پریشر", undefined, undefined, "120/80"],
+                ["hr", "Heart rate", "دل کی رفتار", 20, 260, "72"],
+                ["temp_c", "Temperature (°C)", "درجہ حرارت (°C)", 30, 45, "37.0"],
+                ["spo2", "SpO₂ (%)", "آکسیجن (%)", 30, 100, "98"],
+              ] as const
+            ).map(([k, en, ur, minVal, maxVal, ph]) => (
               <Field key={k} label={t(en, ur)}>
                 <input
                   data-help="consultation.note"
                   type={k === "bp" ? "text" : "number"}
                   step="any"
+                  min={minVal}
+                  max={maxVal}
+                  placeholder={ph}
                   value={String(vitals[k] ?? "")}
                   onChange={(e) => {
                     const value = e.target.value;
                     setVitals((v) => {
                       const next = { ...v };
                       if (!value) delete next[k];
-                      else next[k] = k === "bp" ? value : Number(value);
+                      else next[k] = value;
                       return next;
                     });
                     setDirty(true);
@@ -995,6 +1032,34 @@ function ConsultationEditor({
               </Field>
             ))}
           </div>
+          {(() => {
+            const bpRaw = String(vitals.bp ?? "").trim();
+            const bpMatch = bpRaw.match(/^(\d{2,3})\s*\/\s*(\d{2,3})$/);
+            const num = (v: unknown) => {
+              const s = String(v ?? "").trim();
+              if (!s) return undefined;
+              const n = Number(s);
+              return Number.isFinite(n) ? n : undefined;
+            };
+            const hrVal = num(vitals.hr);
+            const tempVal = num(vitals.temp_c);
+            const spo2Val = num(vitals.spo2);
+            const hasAny = !!bpMatch || hrVal !== undefined || tempVal !== undefined || spo2Val !== undefined;
+            if (!hasAny) return null;
+            return (
+              <div className="toolbar" aria-live="polite">
+                {bpMatch && (
+                  <>
+                    <VitalBadge metric="bp_sys" value={Number(bpMatch[1])} />
+                    <VitalBadge metric="bp_dia" value={Number(bpMatch[2])} />
+                  </>
+                )}
+                {hrVal !== undefined && <VitalBadge metric="hr" value={hrVal} />}
+                {tempVal !== undefined && <VitalBadge metric="temp" value={tempVal} />}
+                {spo2Val !== undefined && <VitalBadge metric="spo2" value={spo2Val} />}
+              </div>
+            );
+          })()}
           {kind === "Procedure" && (
             <fieldset
               disabled={!admission && !active.includes("outpatient_procedures")}
@@ -1121,6 +1186,7 @@ function ConsultationEditor({
             </button>
             {!base && (
               <button
+                className="primary"
                 data-help="consultation.finalize"
                 disabled={!dirty || !procedureGate}
                 onClick={() => save(true)}
@@ -1130,6 +1196,7 @@ function ConsultationEditor({
             )}
             {base?.status === "Draft" && (
               <button
+                className="primary"
                 data-help="consultation.finalize"
                 disabled={dirty}
                 onClick={finalize}
@@ -1238,6 +1305,7 @@ function ConsultationEditor({
           )}
         </summary>
         <LoadState {...docs} retry={docs.reload} />
+        {docNotice && <p className="notice" role="status">{docNotice}</p>}
         {!docs.loading &&
           !docs.error &&
           docs.data?.map((d) => (
@@ -1265,6 +1333,7 @@ function ConsultationEditor({
           onClose={() => setShowIcd(false)}
         >
           <ICDPicker
+            embedded
             disabled={!editable}
             onPick={(code, term) => {
               setCodes((old) =>

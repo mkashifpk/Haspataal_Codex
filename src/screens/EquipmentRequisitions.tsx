@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useState } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -326,7 +327,7 @@ export function EquipmentRequisitions({ revision, user, onOpenHelp, connected }:
 
       {/* New Requisition Modal */}
       {showNewModal && (
-        <form className="card" onSubmit={submitNewRequisition} style={{ marginBottom: "16px", borderColor: "var(--color-primary, #007bff)" }}>
+        <form className="card" onSubmit={submitNewRequisition} style={{ marginBottom: "16px", borderColor: "var(--accent)" }}>
           <h3>{t("Raise Equipment Requisition (MSDS FMS 123)", "سامان کی خریداری کی نئی درخواست")}</h3>
           <p>{t("Ask for equipment with its specification and justification. Specifications cannot be changed after submission.", "سامان کی تفصیلی وضاحت اور ضرورت کا باضابطہ جواز درج کریں۔ بعد میں تبدیلی نہیں کی جا سکے گی۔")}</p>
           <ErrorBox error={newError} />
@@ -528,7 +529,7 @@ export function EquipmentRequisitions({ revision, user, onOpenHelp, connected }:
 
       {/* Selected Requisition Detail Inspector */}
       {selectedReq && (
-        <article className="card" style={{ marginTop: "16px", background: "var(--color-bg-secondary, #fafafa)", padding: "16px" }}>
+        <article className="card" style={{ marginTop: "16px", background: "var(--soft)", padding: "16px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px", marginBottom: "12px" }}>
             <div>
               <h3>
@@ -1038,7 +1039,7 @@ export function EquipmentRequisitions({ revision, user, onOpenHelp, connected }:
                               <strong>{ev.evaluator_name}</strong>: {ev.remarks}
                             </span>
                             <span style={{ fontWeight: "bold" }}>
-                              {ev.score} / 5 ⭐ ({ev.evaluated_at.slice(0, 10)})
+                              {ev.score} / 5 <UiIcon name="star" /> ({ev.evaluated_at.slice(0, 10)})
                             </span>
                           </div>
                         ))}

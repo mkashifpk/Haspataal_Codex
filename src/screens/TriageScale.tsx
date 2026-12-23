@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState } from "react";
 import {
   Empty,
@@ -66,7 +68,12 @@ export function TriageScale({
   );
 
   // Write controller
-  const write = useClinicalWrite(user, "triage_scale", () => {
+  const write = useClinicalWrite(user, "triage_scale", (_val, command) => {
+    if (command.path.startsWith("/er/triage-scale/signs")) {
+      setShowDiscModal(false);
+    } else if (command.path.startsWith("/er/triage-scale/levels")) {
+      setShowLevelModal(false);
+    }
     scaleLoad.reload();
   });
 
@@ -193,12 +200,20 @@ export function TriageScale({
         label: t("Add Triage Discriminator", "نئی ٹرائیج علامت شامل کریں"),
       });
     }
-
-    setShowDiscModal(false);
   };
 
-  // Retire discriminator (is_active: false) under rule:023ae1126f
+  // Retire discriminator (is_active: false)
   const handleRetireDisc = (disc: ErTriageDiscriminatorOut) => {
+    if (
+      !window.confirm(
+        t(
+          `Retire triage discriminator "${disc.label}"? It will no longer trigger during triage.`,
+          `کیا آپ ٹرائیج علامت "${disc.label}" غیر فعال کرنا چاہتے ہیں؟ یہ آئندہ ٹرائیج میں فعال نہیں ہوگی۔`
+        )
+      )
+    ) {
+      return;
+    }
     write.start({
       path: `/er/triage-scale/signs/${disc.discriminator_id}`,
       method: "PATCH",
@@ -265,8 +280,6 @@ export function TriageScale({
       protection: "idempotent",
       label: t("Update Triage Level", "ٹرائیج لیول اپ ڈیٹ کریں"),
     });
-
-    setShowLevelModal(false);
   };
 
   // Print A4 Written Algorithm (rule:156f8bf375, MSDS AAC 15 v, 18)
@@ -336,7 +349,7 @@ export function TriageScale({
             <h3 className="h4 mb-0 fw-bold text-dark">
               {t("Emergency Triage Scale & SOP Algorithm", "ایمرجنسی ٹرائیج اسکیل اور ایس او پی الگورتھم")}
             </h3>
-            <span className="badge bg-danger-subtle text-danger border border-danger-subtle me-2">
+            <span className="badge badge-critical">
               MSDS AAC 15 v, 18
             </span>
             <small className="text-muted">
@@ -376,7 +389,7 @@ export function TriageScale({
             data-help="triage_scale.print_scale_btn"
             onClick={handlePrintScale}
           >
-            🖨 {t("Print A4 Algorithm", "اے 4 الگورتھم پرنٹ کریں")}
+            <UiIcon name="printer" /> {t("Print A4 Algorithm", "اے 4 الگورتھم پرنٹ کریں")}
           </button>
 
           <button
@@ -385,7 +398,7 @@ export function TriageScale({
             data-help="triage_scale.pdf_scale_btn"
             onClick={handleDownloadPdf}
           >
-            📄 {t("Download PDF", "پی ڈی ایف ڈاؤن لوڈ")}
+            <UiIcon name="document" /> {t("Download PDF", "پی ڈی ایف ڈاؤن لوڈ")}
           </button>
         </div>
       </div>
@@ -393,7 +406,7 @@ export function TriageScale({
       {/* View Mode Banner under rule:813c874c56 */}
       {viewEval.bannerText && (
         <div className="alert alert-warning py-2 mb-3 d-flex align-items-center" role="alert">
-          <span className="me-2">⚠️</span>
+          <span className="me-2"><UiIcon name="alert" /></span>
           <span>{viewEval.bannerText}</span>
         </div>
       )}
@@ -413,15 +426,15 @@ export function TriageScale({
       )}
 
       {/* Clinical Write Feedback */}
-      <ClinicalWriteFeedback write={write} />
+      {!(showDiscModal || showLevelModal) && <ClinicalWriteFeedback write={write} />}
 
       {/* Emergency Consultant Review & Annual SOP Audit Box (rule:156f8bf375) */}
       <div className="card mb-4 border-info shadow-sm">
-        <div className="card-header bg-info-subtle border-info text-info-emphasis d-flex justify-content-between align-items-center py-2">
+        <div className="card-header bg-info d-flex justify-content-between align-items-center py-2">
           <span className="fw-semibold">
-            📋 {t("Written Triage Algorithm Approval & Annual SOP Audit (MSDS AAC 15 v, 18)", "تحریری ٹرائیج الگورتھم کی منظوری اور سالانہ ایس او پی آڈٹ")}
+            <UiIcon name="clipboard" /> {t("Written Triage Algorithm Approval & Annual SOP Audit (MSDS AAC 15 v, 18)", "تحریری ٹرائیج الگورتھم کی منظوری اور سالانہ ایس او پی آڈٹ")}
           </span>
-          <span className="badge bg-success">
+          <span className="badge badge-info">
             {t("Approved Standard", "منظور شدہ معیار")}
           </span>
         </div>
@@ -433,12 +446,12 @@ export function TriageScale({
             </div>
             <div className="col-md-4">
               <strong>{t("Child Threshold Age:", "بچوں کی عمر کی حد:")}</strong>{" "}
-              <span className="badge bg-secondary">{scaleData?.child_age_years ?? 12} {t("Years", "سال")}</span>{" "}
+              <span className="badge badge-info">{scaleData?.child_age_years ?? 12} {t("Years", "سال")}</span>{" "}
               <span className="text-secondary">({t("pediatric limits apply below this", "اس سے کم عمر پر بچوں کی حدود لاگو ہیں")})</span>
             </div>
             <div className="col-md-4">
               <strong>{t("Default Triage Level:", "بنیادی ٹرائیج درجہ:")}</strong>{" "}
-              <span className="badge bg-primary">Level {scaleData?.default_level ?? 4}</span>{" "}
+              <span className="badge badge-info">Level {scaleData?.default_level ?? 4}</span>{" "}
               <span className="text-secondary">({t("when no danger sign or vital limit is triggered", "جب کوئی خطرے کی علامت یا وائٹل سائن متحرک نہ ہو")})</span>
             </div>
           </div>
@@ -461,7 +474,7 @@ export function TriageScale({
 
             return (
               <div key={lvl.level} className="col-12">
-                <div className="card shadow-sm border" style={{ borderLeftWidth: "6px", borderLeftColor: palette.bg }}>
+                <div className="card shadow-sm border" style={{ borderInlineStartWidth: "6px", borderInlineStartColor: palette.bg }}>
                   {/* Level Header */}
                   <div className="card-header d-flex flex-wrap justify-content-between align-items-center py-2 bg-light">
                     <div className="d-flex align-items-center gap-2">
@@ -471,8 +484,8 @@ export function TriageScale({
                       >
                         Level {lvl.level}: {lvl.name}
                       </span>
-                      <span className="badge bg-secondary-subtle text-secondary border">
-                        ⏱ {lvl.target_minutes === 0 ? t("Immediate (0 min)", "فوری (0 منٹ)") : `${lvl.target_minutes} ${t("min", "منٹ")}`}
+                      <span className="badge">
+                        <UiIcon name="timer" /> {lvl.target_minutes === 0 ? t("Immediate (0 min)", "فوری (0 منٹ)") : `${lvl.target_minutes} ${t("min", "منٹ")}`}
                       </span>
                       {lvl.description && (
                         <span className="text-muted small ms-2">{lvl.description}</span>
@@ -488,7 +501,7 @@ export function TriageScale({
                           onClick={() => handleOpenEditLevel(lvl)}
                           title={t("Edit level name, colour, or target minutes", "لیول کا نام، رنگ یا ہدف کا وقت تبدیل کریں")}
                         >
-                          ✏️ {t("Edit Level", "لیول ایڈٹ کریں")}
+                          <UiIcon name="edit" /> {t("Edit Level", "لیول ایڈٹ کریں")}
                         </button>
 
                         <button
@@ -516,10 +529,10 @@ export function TriageScale({
                   <div className="card-body p-3">
                     <div className="row g-3">
                       {/* Column 1: Danger Signs (Nurse ticks) */}
-                      <div className="col-md-6 border-end">
+                      <div className="col-md-6">
                         <h6 className="fw-bold text-dark border-bottom pb-1 mb-2 d-flex justify-content-between align-items-center">
-                          <span>🚨 {t("Danger Signs (Nurse Observations)", "خطرے کی علامات (نرس مشاہدات)")}</span>
-                          <span className="badge bg-light text-muted border">{signsList.length}</span>
+                          <span><UiIcon name="siren" /> {t("Danger Signs (Nurse Observations)", "خطرے کی علامات (نرس مشاہدات)")}</span>
+                          <span className="badge">{signsList.length}</span>
                         </h6>
 
                         {signsList.length === 0 ? (
@@ -542,12 +555,12 @@ export function TriageScale({
                                       {sign.label}
                                     </span>
                                     {sign.age_group !== "All" && (
-                                      <span className="badge bg-info-subtle text-info border border-info-subtle" style={{ fontSize: "0.7rem" }}>
+                                      <span className="badge badge-info">
                                         {sign.age_group}
                                       </span>
                                     )}
                                     {isGreyed && (
-                                      <span className="badge bg-secondary" style={{ fontSize: "0.65rem" }}>
+                                      <span className="badge">
                                         {t("Retired", "غیر فعال")}
                                       </span>
                                     )}
@@ -560,9 +573,10 @@ export function TriageScale({
                                         className="btn btn-link btn-sm p-0 text-secondary"
                                         data-help="triage_scale.edit_discriminator_btn"
                                         onClick={() => handleOpenEditDisc(sign)}
+                                        aria-label={t(`Edit danger sign: ${sign.label}`, `خطرے کی علامت تبدیل کریں: ${sign.label}`)}
                                         title={t("Edit", "ایڈٹ کریں")}
                                       >
-                                        ✏️
+                                        <UiIcon name="edit" />
                                       </button>
                                       {sign.is_active ? (
                                         <button
@@ -570,9 +584,10 @@ export function TriageScale({
                                           className="btn btn-link btn-sm p-0 text-danger ms-1"
                                           data-help="triage_scale.retire_discriminator_btn"
                                           onClick={() => handleRetireDisc(sign)}
-                                          title={t("Retire this sign (rule 023ae1126f)", "علامت غیر فعال کریں")}
+                                          aria-label={t(`Retire danger sign: ${sign.label}`, `علامت غیر فعال کریں: ${sign.label}`)}
+                                          title={t("Retire this sign", "علامت غیر فعال کریں")}
                                         >
-                                          ✕
+                                          <UiIcon name="close" />
                                         </button>
                                       ) : (
                                         <button
@@ -580,9 +595,10 @@ export function TriageScale({
                                           className="btn btn-link btn-sm p-0 text-success ms-1"
                                           data-help="triage_scale.reactivate_discriminator_btn"
                                           onClick={() => handleReactivateDisc(sign)}
+                                          aria-label={t(`Reactivate danger sign: ${sign.label}`, `علامت دوبارہ فعال کریں: ${sign.label}`)}
                                           title={t("Re-activate", "دوبارہ فعال کریں")}
                                         >
-                                          ↻
+                                          <UiIcon name="refresh" />
                                         </button>
                                       )}
                                     </div>
@@ -597,8 +613,8 @@ export function TriageScale({
                       {/* Column 2: Vital-Sign Limits (System checks) */}
                       <div className="col-md-6">
                         <h6 className="fw-bold text-dark border-bottom pb-1 mb-2 d-flex justify-content-between align-items-center">
-                          <span>📊 {t("Vital-Sign Limits (Auto-evaluated)", "وائٹل سائن کی حدود (خودکار جانچ)")}</span>
-                          <span className="badge bg-light text-muted border">{vitalSignsList.length}</span>
+                          <span><UiIcon name="chart" /> {t("Vital-Sign Limits (Auto-evaluated)", "وائٹل سائن کی حدود (خودکار جانچ)")}</span>
+                          <span className="badge">{vitalSignsList.length}</span>
                         </h6>
 
                         {vitalSignsList.length === 0 ? (
@@ -624,12 +640,12 @@ export function TriageScale({
                                       <span className="text-muted">({vital.label})</span>
                                     )}
                                     {vital.age_group !== "All" && (
-                                      <span className="badge bg-info-subtle text-info border border-info-subtle" style={{ fontSize: "0.7rem" }}>
+                                      <span className="badge badge-info">
                                         {vital.age_group}
                                       </span>
                                     )}
                                     {isGreyed && (
-                                      <span className="badge bg-secondary" style={{ fontSize: "0.65rem" }}>
+                                      <span className="badge">
                                         {t("Retired", "غیر فعال")}
                                       </span>
                                     )}
@@ -642,9 +658,10 @@ export function TriageScale({
                                         className="btn btn-link btn-sm p-0 text-secondary"
                                         data-help="triage_scale.edit_discriminator_btn"
                                         onClick={() => handleOpenEditDisc(vital)}
+                                        aria-label={t(`Edit vital limit: ${formatVitalSignLimit(vital)}`, `وائٹل حد تبدیل کریں: ${formatVitalSignLimit(vital)}`)}
                                         title={t("Edit", "ایڈٹ کریں")}
                                       >
-                                        ✏️
+                                        <UiIcon name="edit" />
                                       </button>
                                       {vital.is_active ? (
                                         <button
@@ -652,9 +669,10 @@ export function TriageScale({
                                           className="btn btn-link btn-sm p-0 text-danger ms-1"
                                           data-help="triage_scale.retire_discriminator_btn"
                                           onClick={() => handleRetireDisc(vital)}
-                                          title={t("Retire this limit (rule 023ae1126f)", "حد غیر فعال کریں")}
+                                          aria-label={t(`Retire vital limit: ${formatVitalSignLimit(vital)}`, `حد غیر فعال کریں: ${formatVitalSignLimit(vital)}`)}
+                                          title={t("Retire this limit", "حد غیر فعال کریں")}
                                         >
-                                          ✕
+                                          <UiIcon name="close" />
                                         </button>
                                       ) : (
                                         <button
@@ -662,9 +680,10 @@ export function TriageScale({
                                           className="btn btn-link btn-sm p-0 text-success ms-1"
                                           data-help="triage_scale.reactivate_discriminator_btn"
                                           onClick={() => handleReactivateDisc(vital)}
+                                          aria-label={t(`Reactivate vital limit: ${formatVitalSignLimit(vital)}`, `حد دوبارہ فعال کریں: ${formatVitalSignLimit(vital)}`)}
                                           title={t("Re-activate", "دوبارہ فعال کریں")}
                                         >
-                                          ↻
+                                          <UiIcon name="refresh" />
                                         </button>
                                       )}
                                     </div>
@@ -686,19 +705,19 @@ export function TriageScale({
 
       {/* Discriminator Modal (Add / Edit) */}
       {showDiscModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="TriageScale-dialog-title-1" onClose={() => setShowDiscModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog modal-lg">
             <div className="modal-content">
               <form onSubmit={handleSubmitDisc}>
                 <div className="modal-header">
-                  <h5 className="modal-title">
+                  <h5 id="TriageScale-dialog-title-1" className="modal-title">
                     {editingDiscId !== null
                       ? t("Edit Triage Discriminator", "ٹرائیج علامت تبدیل کریں")
                       : discKind === "Sign"
                       ? t("Add Danger Sign", "نئی خطرے کی علامت شامل کریں")
                       : t("Add Vital-Sign Limit", "نئی وائٹل سائن حد شامل کریں")}
                   </h5>
-                  <button
+                  <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                     type="button"
                     className="btn-close"
                     data-help="triage_scale.modal_close_btn"
@@ -706,6 +725,7 @@ export function TriageScale({
                   ></button>
                 </div>
                 <div className="modal-body">
+                  <ClinicalWriteFeedback write={write} />
                   <div className="row g-3">
                     <div className="col-md-6">
                       <Field label={t("Triage Level", "ٹرائیج درجہ")}>
@@ -783,11 +803,11 @@ export function TriageScale({
                       </Field>
                     </div>
 
-                    {/* VitalSign Specific Fields (rule:023ae1126f) */}
+                    {/* VitalSign Specific Fields */}
                     {discKind === "VitalSign" && (
                       <div className="col-12 p-3 bg-light border rounded mt-2">
                         <h6 className="fw-bold text-primary mb-2">
-                          📐 {t("Vital-Sign Limits Parameters (rule 023ae1126f)", "وائٹل سائن کے پیرامیٹرز")}
+                          <UiIcon name="tool" /> {t("Vital-Sign Limits Parameters", "وائٹل سائن کے پیرامیٹرز")}
                         </h6>
                         <div className="row g-2">
                           <div className="col-md-4">
@@ -866,20 +886,20 @@ export function TriageScale({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Edit Level Modal */}
       {showLevelModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="TriageScale-dialog-title-2" onClose={() => setShowLevelModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog">
             <div className="modal-content">
               <form onSubmit={handleSubmitLevel}>
                 <div className="modal-header">
-                  <h5 className="modal-title">
+                  <h5 id="TriageScale-dialog-title-2" className="modal-title">
                     {t(`Edit Level ${editingLevel} Metadata`, `لیول ${editingLevel} ایڈٹ کریں`)}
                   </h5>
-                  <button
+                  <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                     type="button"
                     className="btn-close"
                     data-help="triage_scale.level_close_btn"
@@ -887,6 +907,7 @@ export function TriageScale({
                   ></button>
                 </div>
                 <div className="modal-body">
+                  <ClinicalWriteFeedback write={write} />
                   <div className="row g-3">
                     <div className="col-12">
                       <Field label={t("Level Name", "لیول کا نام")}>
@@ -970,7 +991,7 @@ export function TriageScale({
               </form>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

@@ -1,6 +1,9 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState, useMemo } from "react";
 import {
   Empty,
+  Field,
   LoadState,
   useLoad,
 } from "../components";
@@ -271,8 +274,12 @@ export function BodyRelease({
     <div className="container-fluid py-3 px-3">
       {/* Top Header Card */}
       <div className="card shadow-sm border-0 mb-3">
-        <div className="card-body d-flex flex-wrap align-items-center justify-content-between gap-2 p-3">
-          <div className="d-flex align-items-center gap-2">
+        <div className="section-heading body-release-heading">
+          <div>
+            <h1>{screenTitle}</h1>
+            <p>{isWard ? t("Inpatient Wards", "ان ڈور وارڈز") : t("Emergency Department", "ایمرجنسی ڈیپارٹمنٹ")}</p>
+          </div>
+          <div className="toolbar">
             {onBack && (
               <button
                 type="button"
@@ -283,20 +290,13 @@ export function BodyRelease({
                 ← {t("Back", "واپس")}
               </button>
             )}
-            <h3 className="m-0 fw-bold">{screenTitle}</h3>
-            <span className="badge bg-secondary">
-              {isWard ? t("Inpatient Wards", "ان ڈور وارڈز") : t("Emergency Department", "ایمرجنسی ڈیپارٹمنٹ")}
-            </span>
-          </div>
-
-          <div className="d-flex align-items-center gap-2">
             <button
               type="button"
               className="btn btn-outline-primary btn-sm"
               onClick={() => reloadRegister()}
               data-help="body_release.btn_refresh"
             >
-              🔄 {t("Refresh", "تازہ کریں")}
+              <UiIcon name="refresh" /> {t("Refresh", "تازہ کریں")}
             </button>
           </div>
         </div>
@@ -305,12 +305,12 @@ export function BodyRelease({
       {/* Service Banner */}
       {view.banner && (
         <div className="alert alert-warning py-2 mb-3" role="alert">
-          ⚠️ {view.banner}
+          <UiIcon name="alert" /> {view.banner}
         </div>
       )}
 
       {/* KPI Summary Cards */}
-      <div className="row g-2 mb-3">
+      <div className="body-release-summary">
         <div className="col-6 col-md-3">
           <div className="card border-0 shadow-sm bg-success bg-opacity-10 text-success p-2">
             <div className="d-flex justify-content-between align-items-center">
@@ -355,9 +355,8 @@ export function BodyRelease({
       {/* Filter Toolbar */}
       <div className="card shadow-sm border-0 mb-3">
         <div className="card-body p-2 d-flex flex-wrap gap-2 align-items-center justify-content-between">
-          <div className="d-flex flex-wrap gap-2 align-items-center">
-            <div className="input-group input-group-sm" style={{ width: "260px" }}>
-              <span className="input-group-text bg-white">🔍</span>
+          <div className="field-action-row">
+            <Field label={t("Find a handover record", "حوالگی کا ریکارڈ تلاش کریں")}>
               <input
                 type="text"
                 className="form-control"
@@ -366,35 +365,35 @@ export function BodyRelease({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 data-help="body_release.search"
               />
-            </div>
+            </Field>
 
-            <select
-              className="form-select form-select-sm"
-              style={{ width: "200px" }}
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              data-help="body_release.filter_status"
-            >
-              <option value="pending">{t("Pending Handover (All)", "زیرِ التواء تمام اموات")}</option>
-              <option value="certified">{t("Certified (Ready to Release)", "تصدیق شدہ (حوالگی کے لیے تیار)")}</option>
-              <option value="draft">{t("Draft (Doctor Not Certified)", "ڈرافٹ (ڈاکٹر تصدیق کا انتظار)")}</option>
-              <option value="released">{t("Already Released", "پہلے سے حوالہ شدہ")}</option>
-              <option value="all">{t("Show All Records", "تمام ریکارڈز دکھائیں")}</option>
-            </select>
+            <Field label={t("Handover status", "حوالگی کی حالت")}>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value as any)}
+                data-help="body_release.filter_status"
+              >
+                <option value="pending">{t("Pending Handover (All)", "زیرِ التواء تمام اموات")}</option>
+                <option value="certified">{t("Certified (Ready to Release)", "تصدیق شدہ (حوالگی کے لیے تیار)")}</option>
+                <option value="draft">{t("Draft (Doctor Not Certified)", "ڈرافٹ (ڈاکٹر تصدیق کا انتظار)")}</option>
+                <option value="released">{t("Already Released", "پہلے سے حوالہ شدہ")}</option>
+                <option value="all">{t("Show All Records", "تمام ریکارڈز دکھائیں")}</option>
+              </select>
+            </Field>
 
-            <select
-              className="form-select form-select-sm"
-              style={{ width: "160px" }}
-              value={settingFilter}
-              onChange={(e) => setSettingFilter(e.target.value)}
-              data-help="body_release.filter_setting"
-            >
-              <option value="all">{t("All Settings", "تمام شعبہ جات")}</option>
-              <option value="Inpatient">{t("Inpatient Ward", "ان ڈور وارڈ")}</option>
-              <option value="Emergency">{t("Emergency", "ایمرجنسی")}</option>
-              <option value="BroughtDead">{t("Brought Dead", "مردہ لایا گیا")}</option>
-              <option value="Outpatient">{t("Outpatient", "او پی ڈی")}</option>
-            </select>
+            <Field label={t("Care setting", "شعبہ")}>
+              <select
+                value={settingFilter}
+                onChange={(e) => setSettingFilter(e.target.value)}
+                data-help="body_release.filter_setting"
+              >
+                <option value="all">{t("All Settings", "تمام شعبہ جات")}</option>
+                <option value="Inpatient">{t("Inpatient Ward", "ان ڈور وارڈ")}</option>
+                <option value="Emergency">{t("Emergency", "ایمرجنسی")}</option>
+                <option value="BroughtDead">{t("Brought Dead", "مردہ لایا گیا")}</option>
+                <option value="Outpatient">{t("Outpatient", "او پی ڈی")}</option>
+              </select>
+            </Field>
           </div>
 
           <div className="small text-muted">
@@ -417,7 +416,7 @@ export function BodyRelease({
           )}
 
           {!loading && !error && filteredDeaths.length > 0 && (
-            <div className="table-responsive">
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Bodies awaiting handover", "حوالگی کے منتظر اجسام")} tabIndex={0}>
               <table className="table table-hover align-middle mb-0">
                 <thead className="table-light small">
                   <tr>
@@ -476,11 +475,11 @@ export function BodyRelease({
                               className="badge bg-warning text-dark"
                               title={t("The doctor has not certified the cause of death yet (rule cd68894ad3)", "ڈاکٹر نے ابھی تک اسباب کی تصدیق نہیں کی")}
                             >
-                              ⏳ {t("Draft (Pending Doctor)", "ڈرافٹ (ڈاکٹر تصدیق باقی)")}
+                              <UiIcon name="clock" /> {t("Draft (Pending Doctor)", "ڈرافٹ (ڈاکٹر تصدیق باقی)")}
                             </span>
                           ) : (
                             <span className="badge bg-success">
-                              ✓ {t("Certified", "تصدیق شدہ")}
+                              <UiIcon name="check" /> {t("Certified", "تصدیق شدہ")}
                             </span>
                           )}
                         </td>
@@ -488,7 +487,7 @@ export function BodyRelease({
                           {isReleased ? (
                             <div>
                               <span className="badge bg-secondary">
-                                ✓ {t("Released", "حوالہ شدہ")}
+                                <UiIcon name="check" /> {t("Released", "حوالہ شدہ")}
                               </span>
                               <div className="small text-muted" style={{ fontSize: "0.75rem" }}>
                                 {d.body_released_to} • {d.body_released_at ? new Date(d.body_released_at).toLocaleDateString() : ""}
@@ -496,7 +495,7 @@ export function BodyRelease({
                             </div>
                           ) : isDraft ? (
                             <span className="badge bg-light text-muted border">
-                              🚫 {t("Cannot leave (Draft)", "روانگی منع (ڈرافٹ)")}
+                              <UiIcon name="stop" /> {t("Cannot leave (Draft)", "روانگی منع (ڈرافٹ)")}
                             </span>
                           ) : (
                             <span className="badge bg-primary">
@@ -515,7 +514,7 @@ export function BodyRelease({
                                 data-help="body_release.btn_open_release_modal"
                                 title={t("Hand over body to Next of Kin or Police", "میت لواحقین یا پولیس کے حوالے کریں")}
                               >
-                                🤝 {t("Hand Over Body", "میت حوالے کریں")}
+                                <UiIcon name="users" /> {t("Hand Over Body", "میت حوالے کریں")}
                               </button>
                             ) : isDraft ? (
                               <button
@@ -525,7 +524,7 @@ export function BodyRelease({
                                 data-help="body_release.btn_open_release_modal"
                                 title={t("Doctor must certify cause of death before body can leave the ward (rule cd68894ad3)", "میت کی روانگی سے قبل ڈاکٹر کی حتمی تصدیق لازمی ہے")}
                               >
-                                ⏳ {t("Doctor Must Certify", "ڈاکٹر تصدیق کا انتظار")}
+                                <UiIcon name="clock" /> {t("Doctor Must Certify", "ڈاکٹر تصدیق کا انتظار")}
                               </button>
                             ) : null}
 
@@ -536,7 +535,7 @@ export function BodyRelease({
                               onClick={() => setSelectedDeathId(d.death_id)}
                               data-help="body_release.btn_view_detail"
                             >
-                              📋 {t("View", "دیکھیں")}
+                              <UiIcon name="clipboard" /> {t("View", "دیکھیں")}
                             </button>
 
                             {/* Print Certificate Button */}
@@ -547,7 +546,7 @@ export function BodyRelease({
                               data-help="body_release.btn_print"
                               title={t("Print A4 Death Certificate & Handover Record", "سرکاری سرٹیفکیٹ اور حوالگی دستاویز پرنٹ کریں")}
                             >
-                              🖨️ {t("Print", "پرنٹ")}
+                              <UiIcon name="printer" /> {t("Print", "پرنٹ")}
                             </button>
                           </div>
                         </td>
@@ -563,18 +562,19 @@ export function BodyRelease({
 
       {/* Modal: Body Handover Dialog */}
       {showReleaseModal && releaseTargetDeath && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} tabIndex={-1}>
+        <DialogFrame className="native-dialog" label={t("Deceased Patient Handover", "میت کی باضابطہ حوالگی")} onClose={() => setShowReleaseModal(false)} closable={!write.busy}>
           <div className="modal-dialog modal-lg modal-dialog-centered">
             <div className="modal-content shadow">
               <div className="modal-header bg-primary text-white">
                 <h5 className="modal-title fw-bold">
-                  🤝 {t("Deceased Patient Handover", "میت کی باضابطہ حوالگی")} - {releaseTargetDeath.death_number}
+                  <UiIcon name="users" /> {t("Deceased Patient Handover", "میت کی باضابطہ حوالگی")} - {releaseTargetDeath.death_number}
                 </h5>
                 <button
                   type="button"
-                  className="btn-close btn-close-white"
+                  className="btn-close btn-close-white" aria-label={t("Close", "بند کریں")}
                   onClick={() => setShowReleaseModal(false)}
                   data-help="body_release.btn_close_release_modal"
+                  disabled={write.busy}
                 />
               </div>
 
@@ -583,7 +583,7 @@ export function BodyRelease({
                 {releaseTargetDeath.mlc_number && (
                   <div className="alert alert-danger mb-3 p-3" role="alert">
                     <div className="fw-bold fs-6">
-                      ⚠️ {t("MEDICO-LEGAL DEATH HANDOVER", "میڈیکو لیگل کیس کی باضابطہ حوالگی")} (MLC #{releaseTargetDeath.mlc_number})
+                      <UiIcon name="alert" /> {t("MEDICO-LEGAL DEATH HANDOVER", "میڈیکو لیگل کیس کی باضابطہ حوالگی")} (MLC #{releaseTargetDeath.mlc_number})
                     </div>
                     <div className="small">
                       {t(
@@ -763,26 +763,26 @@ export function BodyRelease({
                   disabled={write.busy}
                   data-help="body_release.btn_submit_release"
                 >
-                  {write.busy ? t("Recording Handover...", "حوالگی درج ہو رہی ہے...") : `✓ ${t("Confirm Handover & Release", "حوالگی کی تصدیق کریں")}`}
+                  {write.busy ? t("Recording Handover...", "حوالگی درج ہو رہی ہے...") : <><UiIcon name="check" /> {t("Confirm Handover & Release", "حوالگی کی تصدیق کریں")}</>}
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Modal: Death & Certificate Detail Drawer */}
       {selectedDeathId && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} tabIndex={-1}>
+        <DialogFrame className="native-dialog" label={t("Death & Cause of Death Record", "ڈیتھ ریکارڈ اور اسبابِ وفات")} onClose={() => setSelectedDeathId(null)}>
           <div className="modal-dialog modal-lg modal-dialog-centered">
             <div className="modal-content shadow">
               <div className="modal-header bg-dark text-white">
                 <h5 className="modal-title fw-bold">
-                  📜 {t("Death & Cause of Death Record", "ڈیتھ ریکارڈ اور اسبابِ وفات")}
+                  <UiIcon name="document" /> {t("Death & Cause of Death Record", "ڈیتھ ریکارڈ اور اسبابِ وفات")}
                 </h5>
                 <button
                   type="button"
-                  className="btn-close btn-close-white"
+                  className="btn-close btn-close-white" aria-label={t("Close", "بند کریں")}
                   onClick={() => setSelectedDeathId(null)}
                   data-help="body_release.btn_close_detail_modal"
                 />
@@ -798,7 +798,7 @@ export function BodyRelease({
                   <div>
                     {activeDeathDetail.mlc_number && (
                       <div className="alert alert-danger py-2 mb-3">
-                        ⚖️ <strong>{t("MEDICO-LEGAL CASE", "میڈیکو لیگل کیس")}:</strong> MLC #{activeDeathDetail.mlc_number}
+                        <UiIcon name="clipboard" /> <strong>{t("MEDICO-LEGAL CASE", "میڈیکو لیگل کیس")}:</strong> MLC #{activeDeathDetail.mlc_number}
                       </div>
                     )}
 
@@ -861,14 +861,14 @@ export function BodyRelease({
 
                     {activeDeathDetail.underlying_cause && (
                       <div className="alert alert-success py-2 mb-3">
-                        🎯 <strong>{t("Underlying Cause of Death", "اصل بنیادی سببِ وفات")}:</strong> {activeDeathDetail.underlying_cause}
+                        <UiIcon name="target" /> <strong>{t("Underlying Cause of Death", "اصل بنیادی سببِ وفات")}:</strong> {activeDeathDetail.underlying_cause}
                         {activeDeathDetail.underlying_icd && ` (${activeDeathDetail.underlying_icd})`}
                       </div>
                     )}
 
                     {activeDeathDetail.body_released_at && (
                       <div className="card border-success p-2 mb-2 bg-success bg-opacity-10">
-                        <div className="fw-bold text-success">✓ {t("Body Handover Record", "میت کی حوالگی کا باضابطہ ریکارڈ")}</div>
+                        <div className="fw-bold text-success"><UiIcon name="check" /> {t("Body Handover Record", "میت کی حوالگی کا باضابطہ ریکارڈ")}</div>
                         <div className="small">
                           {t("Released to", "حوالہ کیا گیا")}: <strong>{activeDeathDetail.body_released_to}</strong> ({activeDeathDetail.body_released_by_name || "-"})
                         </div>
@@ -897,21 +897,21 @@ export function BodyRelease({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Modal: A4 Print Preview Modal */}
       {showPrintModal && (
-        <div className="modal show d-block" style={{ backgroundColor: "rgba(0,0,0,0.5)" }} tabIndex={-1}>
+        <DialogFrame className="native-dialog" label={t("Death Certificate & Handover Print Preview", "ڈیتھ سرٹیفکیٹ اور حوالگی رسید پیش منظر")} onClose={() => setShowPrintModal(false)}>
           <div className="modal-dialog modal-lg modal-dialog-centered">
             <div className="modal-content shadow">
               <div className="modal-header bg-dark text-white">
                 <h5 className="modal-title fw-bold">
-                  🖨️ {t("Death Certificate & Handover Print Preview", "ڈیتھ سرٹیفکیٹ اور حوالگی رسید پیش منظر")}
+                  <UiIcon name="printer" /> {t("Death Certificate & Handover Print Preview", "ڈیتھ سرٹیفکیٹ اور حوالگی رسید پیش منظر")}
                 </h5>
                 <button
                   type="button"
-                  className="btn-close btn-close-white"
+                  className="btn-close btn-close-white" aria-label={t("Close", "بند کریں")}
                   onClick={() => setShowPrintModal(false)}
                   data-help="body_release.btn_close_print_modal"
                 />
@@ -1014,12 +1014,12 @@ export function BodyRelease({
                   onClick={() => window.print()}
                   data-help="body_release.btn_print_action"
                 >
-                  🖨️ {t("Print / Save PDF", "پرنٹ / پی ڈی ایف محفوظ کریں")}
+                  <UiIcon name="printer" /> {t("Print / Save PDF", "پرنٹ / پی ڈی ایف محفوظ کریں")}
                 </button>
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

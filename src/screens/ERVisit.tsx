@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState, useMemo } from "react";
 import {
   Empty,
@@ -6,9 +8,18 @@ import {
   LoadState,
   useLoad,
 } from "../components";
-import { bilingual as t } from "../i18n";
+import { bilingual as t, tr } from "../i18n";
 import type { ClinicalUser } from "../clinical-context";
 import type { EstablishmentOut } from "../generated/facility_profile";
+import { board as getErBoard, type ErBoardOut } from "../generated/er_board";
+import { getPatient, type PatientDetailOut } from "../generated/patient_search";
+import {
+  PatientAllergyBanner,
+  PatientStickyBar,
+  VitalBadge,
+  classifyVital,
+  formatPatientAgeDob,
+} from "../clinical-safety";
 import type {
   ErVisitDetailOut,
   ErTriageScaleOut,
@@ -49,7 +60,7 @@ import {
   explainErVisitError,
 } from "../er-visit-policy";
 import { ClinicalWriteFeedback, useClinicalWrite } from "../clinical-write";
-import { formatHospitalTime } from "../hospital-time";
+import { formatHospitalTime, hospitalTimeToUtc } from "../hospital-time";
 
 export interface ERVisitProps {
   user: ClinicalUser;
@@ -74,7 +85,14 @@ export function ERVisit({
   onBack,
   screenId = "er_visit",
 }: ERVisitProps) {
-  const selectedVisitId = initialVisitId;
+  const [selectedVisitId, setSelectedVisitId] = useState<number | undefined>(initialVisitId);
+  const [visitLookupInput, setVisitLookupInput] = useState<string>(initialVisitId ? String(initialVisitId) : "");
+  useEffect(() => {
+    if (initialVisitId !== undefined) {
+      setSelectedVisitId(initialVisitId);
+      setVisitLookupInput(String(initialVisitId));
+    }
+  }, [initialVisitId]);
 
   // Modals visibility
   const [showTriageModal, setShowTriageModal] = useState(false);
@@ -119,6 +137,26 @@ export function ERVisit({
 
   const visit = visitLoad.data;
 
+  // Load Active Board when no visit is selected so user never hits a dead end
+  const boardLoad = useLoad<ErBoardOut | null>(
+    async () => {
+      if (selectedVisitId || !canView) return null;
+      return await getErBoard();
+    },
+    [selectedVisitId, canView, stream]
+  );
+
+  // Load Patient Safety Profile (allergies, blood group, deceased, MLC)
+  const canReadPatient = user.permissions.includes("patient.view");
+  const patientLoad = useLoad<PatientDetailOut | null>(
+    async () => {
+      if (!visit?.patient_id || !canReadPatient) return null;
+      return await getPatient(visit.patient_id);
+    },
+    [visit?.patient_id, canReadPatient]
+  );
+  const patientProfile = patientLoad.data;
+
   // Load Triage Scale
   const scaleLoad = useLoad<ErTriageScaleOut | null>(
     async () => {
@@ -162,11 +200,36 @@ export function ERVisit({
     }
   }, [visit?.patient_id]);
 
-  // Write controller
-  const write = useClinicalWrite(user, screenId, () => {
-    visitLoad.reload();
+  // Write controller — only close modals and announce completion after server confirms
+  const write = useClinicalWrite(user, screenId, async (_value, command) => {
+    if (command.path.endsWith("/triage")) {
+      setShowTriageModal(false);
+      setTriageErrors({});
+      setActionNotice(t("Triage assessment successfully recorded.", "ٹرائیج کا معائنہ کامیابی سے محفوظ ہو گیا۔"));
+    } else if (command.path.endsWith("/stage")) {
+      setShowStageModal(false);
+      setStageNote("");
+      setStageErrors({});
+      setActionNotice(t("Patient stage updated.", "مریض کا مرحلہ اپ ڈیٹ کر دیا گیا۔"));
+    } else if (command.path.endsWith("/depart")) {
+      setShowDepartModal(false);
+      setDepartErrors({});
+      setActionNotice(t("Emergency departure recorded. Visit closed.", "ایمرجنسی روانگی درج کر لی گئی۔ وزٹ مکمل۔"));
+    } else if (command.path === "/mlc/cases") {
+      setShowMlcModal(false);
+      setMlcErrors({});
+      setActionNotice(t("Medico-legal case successfully opened.", "میڈیکو لیگل کیس کامیابی سے درج ہو گیا۔"));
+    } else if (command.path.endsWith("/documents")) {
+      setShowDocUploadModal(false);
+      setDocFile(null);
+      setDocTitle("");
+      setDocFacility("");
+      setDocErrors({});
+      setActionNotice(t("Outside clinical report attached successfully.", "بیرونی طبی رپورٹ کامیابی سے منسلک ہو گئی۔"));
+    }
+    await visitLoad.reload();
     if (visit?.patient_id) {
-      loadDocuments(visit.patient_id);
+      await loadDocuments(visit.patient_id);
     }
   });
 
@@ -285,6 +348,7 @@ export function ERVisit({
       setTriageErrors(errs);
       return;
     }
+    setTriageErrors({});
 
     write.start({
       path: `/er/visits/${visit.er_visit_id}/triage`,
@@ -294,8 +358,6 @@ export function ERVisit({
       protection: "idempotent",
       label: t("Record Triage Assessment", "ٹرائیج کا معائنہ درج کریں"),
     });
-    setShowTriageModal(false);
-    setActionNotice(t("Triage assessment successfully recorded.", "ٹرائیج کا معائنہ کامیابی سے محفوظ ہو گیا۔"));
   };
 
   // Stage Form State
@@ -314,6 +376,7 @@ export function ERVisit({
       setStageErrors(errs);
       return;
     }
+    setStageErrors({});
 
     write.start({
       path: `/er/visits/${visit.er_visit_id}/stage`,
@@ -323,9 +386,6 @@ export function ERVisit({
       protection: "idempotent",
       label: t("Update Patient Stage", "مریض کا مرحلہ تبدیل کریں"),
     });
-    setShowStageModal(false);
-    setStageNote("");
-    setActionNotice(t("Patient stage updated.", "مریض کا مرحلہ اپ ڈیٹ کر دیا گیا۔"));
   };
 
   // Departure Form State
@@ -345,6 +405,17 @@ export function ERVisit({
 
   const handleSaveDeparture = async () => {
     if (!visit) return;
+    let absenceUtc: string | null = null;
+    if (departAbsenceNoticedAt) {
+      try {
+        absenceUtc = hospitalTimeToUtc(departAbsenceNoticedAt, timeZone);
+      } catch (err) {
+        setDepartErrors({
+          absence_noticed_at: (err as Error).message,
+        });
+        return;
+      }
+    }
     const payload: ErDepartIn = {
       disposition: departDisposition,
       condition_at_departure: departCondition,
@@ -352,7 +423,7 @@ export function ERVisit({
       referred_to: departReferredTo || null,
       referral_reason: departReferralReason || null,
       statement_signed_by: departStatementSignedBy || null,
-      absence_noticed_at: departAbsenceNoticedAt || null,
+      absence_noticed_at: absenceUtc,
       admission_id: visit.admission_id,
       note: departNote || null,
     };
@@ -361,6 +432,7 @@ export function ERVisit({
       setDepartErrors(errs);
       return;
     }
+    setDepartErrors({});
 
     write.start({
       path: `/er/visits/${visit.er_visit_id}/depart`,
@@ -370,8 +442,6 @@ export function ERVisit({
       protection: "idempotent",
       label: t("Record Emergency Departure", "ایمرجنسی روانگی درج کریں"),
     });
-    setShowDepartModal(false);
-    setActionNotice(t("Emergency departure recorded. Visit closed.", "ایمرجنسی روانگی درج کر لی گئی۔ وزٹ مکمل۔"));
   };
 
   // MLC Modal State
@@ -414,8 +484,6 @@ export function ERVisit({
       protection: "idempotent",
       label: t("Open Medico-Legal Case", "میڈیکو لیگل کیس درج کریں"),
     });
-    setShowMlcModal(false);
-    setActionNotice(t("Medico-legal case successfully opened.", "میڈیکو لیگل کیس کامیابی سے درج ہو گیا۔"));
   };
 
   // Outside Document Upload State
@@ -456,11 +524,6 @@ export function ERVisit({
       protection: "idempotent",
       label: t("Upload Outside Clinical Report", "بیرونی طبی رپورٹ اپ لوڈ کریں"),
     });
-    setShowDocUploadModal(false);
-    setDocFile(null);
-    setDocTitle("");
-    setDocFacility("");
-    setActionNotice(t("Outside clinical report attached successfully.", "بیرونی طبی رپورٹ کامیابی سے منسلک ہو گئی۔"));
   };
 
   const handleDownloadDoc = async (documentId: number) => {
@@ -499,7 +562,7 @@ export function ERVisit({
       {/* View Banner / Setup Mode */}
       {viewEval.bannerNotice && (
         <div className="alert alert-warning py-2 px-3 mb-3 d-flex align-items-center">
-          <span className="me-2">⚠️</span>
+          <span className="me-2"><UiIcon name="alert" /></span>
           <span>{viewEval.bannerNotice}</span>
         </div>
       )}
@@ -508,12 +571,13 @@ export function ERVisit({
       {codeRedAlert && (
         <div className="alert alert-danger py-2 px-3 mb-3 d-flex justify-content-between align-items-center animate-pulse">
           <div className="d-flex align-items-center">
-            <span className="fs-4 me-2">🚨</span>
+            <span className="fs-4 me-2"><UiIcon name="siren" /></span>
             <strong className="fs-5">{codeRedAlert}</strong>
           </div>
           <button
             type="button"
             className="btn-close"
+            aria-label={t("Dismiss", "بند کریں")}
             data-help="er_visit.btn_dismiss_alert"
             onClick={() => setCodeRedAlert(null)}
           />
@@ -527,6 +591,7 @@ export function ERVisit({
           <button
             type="button"
             className="btn-close"
+            aria-label={t("Dismiss", "بند کریں")}
             data-help="er_visit.btn_dismiss_notice"
             onClick={() => setActionNotice(null)}
           />
@@ -546,16 +611,16 @@ export function ERVisit({
               ← {screenId === "er_visit_doctor" ? t("ER Board (Doctor)", "ایمرجنسی بورڈ (ڈاکٹر)") : t("ER Board", "ایمرجنسی بورڈ")}
             </button>
           )}
-          <h4 className="mb-0">
+          <h1 className="mb-0">
             {screenId === "er_visit_doctor"
               ? t("Emergency Visit Chart (Doctor)", "ایمرجنسی وزٹ چارٹ (ڈاکٹر)")
               : t("Emergency Visit Chart", "ایمرجنسی وزٹ چارٹ")}
             {visit && (
-              <span className="badge bg-secondary ms-2 fs-6">
+              <span className="badge badge-info">
                 {visit.er_number}
               </span>
             )}
-          </h4>
+          </h1>
         </div>
 
         <div className="d-flex align-items-center gap-2">
@@ -571,6 +636,10 @@ export function ERVisit({
         </div>
       </div>
 
+      {!(showTriageModal || showStageModal || showDepartModal || showMlcModal || showDocUploadModal) && (
+        <ClinicalWriteFeedback write={write} />
+      )}
+
       {/* Load State */}
       <LoadState
         loading={visitLoad.loading}
@@ -579,32 +648,140 @@ export function ERVisit({
       />
 
       {!visit && !visitLoad.loading && (
-        <Empty>
-          <div className="text-center py-3">
-            <h5 className="text-muted">{t("No Visit Selected", "کوئی وزٹ منتخب نہیں")}</h5>
-            <p className="text-muted mb-0">
-              {t(
-                "Please enter an ER visit ID or select a patient from the tracking board.",
-                "برائے مہربانی ایمرجنسی وزٹ آئی ڈی درج کریں یا بورڈ سے مریض منتخب کریں۔"
-              )}
-            </p>
-          </div>
-        </Empty>
+        <div className="card">
+          <h2>{t("Open Emergency Visit", "ایمرجنسی وزٹ کھولیں")}</h2>
+          <p className="muted">
+            {t(
+              "Enter an ER visit ID or choose an active patient from the live ER board.",
+              "ایمرجنسی وزٹ آئی ڈی درج کریں یا لائیو ایمرجنسی بورڈ سے مریض چنیں۔"
+            )}
+          </p>
+          <form
+            className="toolbar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = Number(visitLookupInput.trim());
+              if (Number.isInteger(parsed) && parsed > 0) {
+                setSelectedVisitId(parsed);
+              }
+            }}
+          >
+            <Field label={t("ER Visit ID", "ایمرجنسی وزٹ آئی ڈی")}>
+              <input
+                type="number"
+                min={1}
+                data-help="er_visit.btn_refresh"
+                value={visitLookupInput}
+                onChange={(e) => setVisitLookupInput(e.target.value)}
+                placeholder={t("e.g. 42", "مثلاً 42")}
+                required
+              />
+            </Field>
+            <button
+              type="submit"
+              className="primary"
+              data-help="er_visit.btn_refresh"
+            >
+              {t("Load Visit Chart", "وزٹ چارٹ کھولیں")}
+            </button>
+            {onBack && (
+              <button
+                type="button"
+                data-help="er_visit.back"
+                onClick={onBack}
+              >
+                {t("Open ER Tracking Board", "ایمرجنسی بورڈ کھولیں")}
+              </button>
+            )}
+          </form>
+
+          <LoadState
+            loading={boardLoad.loading}
+            error={boardLoad.error}
+            retry={() => boardLoad.reload()}
+          />
+          {boardLoad.data?.visits && boardLoad.data.visits.length > 0 ? (
+            <div className="mt-3">
+              <h3>{t("Active ER Patients", "موجودہ ایمرجنسی مریض")}</h3>
+              <div className="registration-results">
+                {boardLoad.data.visits.map((v) => (
+                  <button
+                    key={v.er_visit_id}
+                    type="button"
+                    data-help="er_visit.btn_refresh"
+                    onClick={() => {
+                      setSelectedVisitId(v.er_visit_id);
+                      setVisitLookupInput(String(v.er_visit_id));
+                    }}
+                  >
+                    <strong>
+                      <bdi>{v.er_number}</bdi> · {v.patient_name} · <bdi>{v.mrn}</bdi>
+                    </strong>
+                    <span>
+                      {v.triage_level ? `L${v.triage_level}: ${v.triage_level_name || v.triage_colour}` : t("Untriaged", "غیر درجہ بند")} · {v.stage} · {v.presenting_complaint || "—"}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            !boardLoad.loading &&
+            !boardLoad.error && (
+              <Empty>
+                {t("No active ER visits returned on the board.", "ایمرجنسی بورڈ پر کوئی فعال وزٹ موجود نہیں۔")}
+              </Empty>
+            )
+          )}
+        </div>
       )}
 
       {visit && (
         <div>
+          <PatientStickyBar
+            name={visit.patient_name}
+            mrn={visit.mrn}
+            ageDob={patientProfile ? formatPatientAgeDob(patientProfile) : (visit.age_years !== null ? `${visit.age_years} ${t("years", "سال")}` : t("Not recorded", "درج نہیں"))}
+            gender={patientProfile?.gender || visit.gender}
+            allergies={patientProfile?.allergies}
+            isDeceased={patientProfile?.is_deceased}
+            mlcNumbers={patientProfile?.mlc_numbers ?? (visit.mlc_number ? [visit.mlc_number] : [])}
+          />
           {/* Patient Info & Status Banner */}
           <div className="card mb-3 shadow-sm">
             <div className="card-body">
+              {patientProfile ? (
+                <>
+                  <PatientAllergyBanner allergies={patientProfile.allergies} />
+                  {patientProfile.is_deceased && (
+                    <p className="error" role="alert">
+                      <UiIcon name="alert" />{" "}
+                      {t("Deceased patient record: verify documentation only.", "وفات یافتہ مریض کا ریکارڈ: صرف دستاویزات کی تصدیق کریں۔")}
+                    </p>
+                  )}
+                  {(patientProfile.mlc_numbers.length > 0 || visit.mlc_number) && (
+                    <p className="notice" role="alert">
+                      <UiIcon name="shield" />{" "}
+                      {t("MEDICO-LEGAL RECORD:", "میڈیکو لیگل ریکارڈ:")}{" "}
+                      <bdi>{patientProfile.mlc_numbers.join(", ") || visit.mlc_number}</bdi>
+                    </p>
+                  )}
+                </>
+              ) : (
+                canReadPatient &&
+                !!patientLoad.error && <ErrorBox error={patientLoad.error} />
+              )}
               <div className="row align-items-center">
                 <div className="col-md-4">
                   <h5 className="mb-1 text-primary">{visit.patient_name}</h5>
                   <div className="text-muted small">
-                    <span>MRN: <strong>{visit.mrn}</strong></span> •{" "}
+                    <span>MRN: <strong><bdi>{visit.mrn}</bdi></strong></span> •{" "}
                     <span>
-                      {visit.gender ? t(visit.gender, visit.gender) : "—"}, {visit.age_years ?? "—"} {t("yrs", "سال")}
+                      {tr(patientProfile?.gender || visit.gender || "unknown")},{" "}
+                      {patientProfile ? formatPatientAgeDob(patientProfile) : `${visit.age_years ?? "—"} ${t("yrs", "سال")}`}
                     </span>
+                    {patientProfile?.blood_group && (
+                      <span> • {t("Blood Group:", "بلڈ گروپ:")} <strong><bdi>{patientProfile.blood_group}</bdi></strong></span>
+                    )}
                   </div>
                   <div className="small mt-1">
                     <strong>{t("Complaint:", "تکلیف:")}</strong>{" "}
@@ -623,7 +800,7 @@ export function ERVisit({
                   </div>
                   <div className="small">
                     <strong>{t("Current Stage:", "موجودہ مرحلہ:")}</strong>{" "}
-                    <span className="badge bg-info text-dark">{visit.stage}</span> (
+                    <span className="badge badge-info">{visit.stage}</span> (
                     {visit.minutes_in_stage ?? 0} {t("min", "منٹ")})
                   </div>
                 </div>
@@ -633,26 +810,13 @@ export function ERVisit({
                   <div className="mb-2">
                     {visit.triage_level ? (
                       <span
-                        className="badge fs-6 p-2"
-                        style={{
-                          backgroundColor:
-                            visit.triage_colour?.toLowerCase() === "red"
-                              ? "#dc3545"
-                              : visit.triage_colour?.toLowerCase() === "orange"
-                              ? "#fd7e14"
-                              : visit.triage_colour?.toLowerCase() === "yellow"
-                              ? "#ffc107"
-                              : visit.triage_colour?.toLowerCase() === "green"
-                              ? "#198754"
-                              : "#0dcaf0",
-                          color:
-                            visit.triage_colour?.toLowerCase() === "yellow" ? "#000" : "#fff",
-                        }}
+                        className="badge er-triage-badge"
+                        data-tone={visit.triage_colour?.toLowerCase()}
                       >
                         Level {visit.triage_level}: {visit.triage_level_name}
                       </span>
                     ) : (
-                      <span className="badge bg-warning text-dark fs-6 p-2">
+                      <span className="badge badge-warning">
                         {t("Untriaged", "غیر ٹرائیج شدہ")}
                       </span>
                     )}
@@ -661,25 +825,25 @@ export function ERVisit({
                   {/* Overdue & Warning Badges (rule:618704df95) */}
                   <div className="d-flex flex-wrap gap-1 justify-content-end">
                     {visit.flags.includes("TriageOverdue") && (
-                      <span className="badge bg-danger">Triage Overdue</span>
+                      <span className="badge badge-critical">Triage Overdue</span>
                     )}
                     {visit.flags.includes("DoctorOverdue") && (
-                      <span className="badge bg-danger">Doctor Overdue</span>
+                      <span className="badge badge-critical">Doctor Overdue</span>
                     )}
                     {visit.flags.includes("ObservationTooLong") && (
-                      <span className="badge bg-warning text-dark">Observation Overdue</span>
+                      <span className="badge badge-warning">Observation Overdue</span>
                     )}
                     {visit.flags.includes("AdmissionWaitTooLong") && (
-                      <span className="badge bg-warning text-dark">Admission Wait Overdue</span>
+                      <span className="badge badge-warning">Admission Wait Overdue</span>
                     )}
                     {visit.flags.includes("ReferralWaitTooLong") && (
-                      <span className="badge bg-warning text-dark">Referral Wait Overdue</span>
+                      <span className="badge badge-warning">Referral Wait Overdue</span>
                     )}
                     {visit.flags.includes("MlcNotOpened") && (
-                      <span className="badge bg-danger">MLC Not Opened</span>
+                      <span className="badge badge-critical">MLC Not Opened</span>
                     )}
                     {visit.flags.includes("MedicoLegalUndecided") && (
-                      <span className="badge bg-warning text-dark">MLC Undecided</span>
+                      <span className="badge badge-warning">MLC Undecided</span>
                     )}
                   </div>
                 </div>
@@ -707,7 +871,7 @@ export function ERVisit({
                 data-help="er_visit.btn_open_triage"
                 onClick={openTriageForm}
               >
-                🩺 {t("Triage Assessment", "ٹرائیج کا معائنہ")}
+                <UiIcon name="stethoscope" /> {t("Triage Assessment", "ٹرائیج کا معائنہ")}
               </button>
             )}
 
@@ -723,7 +887,7 @@ export function ERVisit({
                   setShowStageModal(true);
                 }}
               >
-                ➡️ {t("Update Stage", "مرحلہ تبدیل کریں")}
+                <UiIcon name="arrowRight" /> {t("Update Stage", "مرحلہ تبدیل کریں")}
               </button>
             )}
 
@@ -745,7 +909,7 @@ export function ERVisit({
                   setShowDepartModal(true);
                 }}
               >
-                🚪 {t("Record Departure", "روانگی درج کریں")}
+                <UiIcon name="logout" /> {t("Record Departure", "روانگی درج کریں")}
               </button>
             )}
 
@@ -762,7 +926,7 @@ export function ERVisit({
                   setShowMlcModal(true);
                 }}
               >
-                ⚖️ {t("Open MLC Case", "میڈیکو لیگل کیس کھولیں")}
+                <UiIcon name="clipboard" /> {t("Open MLC Case", "میڈیکو لیگل کیس کھولیں")}
               </button>
             )}
 
@@ -781,7 +945,7 @@ export function ERVisit({
                   setShowDocUploadModal(true);
                 }}
               >
-                📎 {t("Attach Outside Report", "بیرونی رپورٹ منسلک کریں")}
+                <UiIcon name="paperclip" /> {t("Attach Outside Report", "بیرونی رپورٹ منسلک کریں")}
               </button>
             )}
 
@@ -791,12 +955,12 @@ export function ERVisit({
               data-help="er_visit.btn_view_history"
               onClick={() => setShowHistoryModal(true)}
             >
-              📜 {t("Care Timeline & History", "ٹائم لائن اور سابقہ ٹرائیج")}
+              <UiIcon name="document" /> {t("Care Timeline & History", "ٹائم لائن اور سابقہ ٹرائیج")}
             </button>
           </div>
 
           {/* Main Grid: Details, Medico-legal, Outside Documents */}
-          <div className="row g-3">
+          <div className="row emergency-columns">
             {/* Left Column: Triage & Vitals Overview */}
             <div className="col-md-6">
               <div className="card h-100 shadow-sm">
@@ -820,46 +984,50 @@ export function ERVisit({
                       const latest = visit.triages[visit.triages.length - 1];
                       return (
                         <div>
-                          <div className="row g-2 mb-3">
-                            <div className="col-4">
-                              <div className="p-2 border rounded text-center">
-                                <div className="text-muted small">{t("Heart Rate", "نبض")}</div>
-                                <strong className="fs-5">{latest.heart_rate ?? "—"}</strong> bpm
-                              </div>
+                          <div className="er-vitals-grid mb-3">
+                            <div className={`p-2 border rounded text-center ${classifyVital("hr", latest.heart_rate)?.level === "critical" ? "bench-critical" : classifyVital("hr", latest.heart_rate)?.level === "abnormal" ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("Heart Rate", "نبض")}</div>
+                              <strong className="fs-5">{latest.heart_rate ?? "—"}</strong> bpm{" "}
+                              <VitalBadge metric="hr" value={latest.heart_rate} />
                             </div>
-                            <div className="col-4">
-                              <div className="p-2 border rounded text-center">
-                                <div className="text-muted small">{t("Blood Pressure", "بلڈ پریشر")}</div>
-                                <strong className="fs-5">
-                                  {latest.bp_systolic && latest.bp_diastolic
-                                    ? `${latest.bp_systolic}/${latest.bp_diastolic}`
-                                    : "—"}
-                                </strong>
-                              </div>
+                            <div className={`p-2 border rounded text-center ${(classifyVital("bp_sys", latest.bp_systolic)?.level === "critical" || classifyVital("bp_dia", latest.bp_diastolic)?.level === "critical") ? "bench-critical" : (classifyVital("bp_sys", latest.bp_systolic) || classifyVital("bp_dia", latest.bp_diastolic)) ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("Blood Pressure", "بلڈ پریشر")}</div>
+                              <strong className="fs-5">
+                                {latest.bp_systolic && latest.bp_diastolic
+                                  ? `${latest.bp_systolic}/${latest.bp_diastolic}`
+                                  : "—"}
+                              </strong>{" "}
+                              <VitalBadge metric="bp_sys" value={latest.bp_systolic} />
                             </div>
-                            <div className="col-4">
-                              <div className="p-2 border rounded text-center">
-                                <div className="text-muted small">{t("SpO2", "آکسیجن")}</div>
-                                <strong className="fs-5">{latest.spo2 ?? "—"}%</strong>
-                              </div>
+                            <div className={`p-2 border rounded text-center ${classifyVital("spo2", latest.spo2)?.level === "critical" ? "bench-critical" : classifyVital("spo2", latest.spo2)?.level === "abnormal" ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("SpO2", "آکسیجن")}</div>
+                              <strong className="fs-5">{latest.spo2 ?? "—"}%</strong>{" "}
+                              <VitalBadge metric="spo2" value={latest.spo2} />
                             </div>
-                            <div className="col-4">
-                              <div className="p-2 border rounded text-center">
-                                <div className="text-muted small">{t("Resp Rate", "سانس کی رفتار")}</div>
-                                <strong className="fs-5">{latest.respiratory_rate ?? "—"}</strong> /min
-                              </div>
+                            <div className={`p-2 border rounded text-center ${classifyVital("rr", latest.respiratory_rate)?.level === "critical" ? "bench-critical" : classifyVital("rr", latest.respiratory_rate)?.level === "abnormal" ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("Resp Rate", "سانس کی رفتار")}</div>
+                              <strong className="fs-5">{latest.respiratory_rate ?? "—"}</strong> /min{" "}
+                              <VitalBadge metric="rr" value={latest.respiratory_rate} />
                             </div>
-                            <div className="col-4">
-                              <div className="p-2 border rounded text-center">
-                                <div className="text-muted small">{t("Temperature", "بخار")}</div>
-                                <strong className="fs-5">{latest.temp_c ?? "—"}</strong> °C
-                              </div>
+                            <div className={`p-2 border rounded text-center ${classifyVital("temp", latest.temp_c)?.level === "critical" ? "bench-critical" : classifyVital("temp", latest.temp_c)?.level === "abnormal" ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("Temperature", "بخار")}</div>
+                              <strong className="fs-5">{latest.temp_c ?? "—"}</strong> °C{" "}
+                              <VitalBadge metric="temp" value={latest.temp_c} />
                             </div>
-                            <div className="col-4">
-                              <div className="p-2 border rounded text-center">
-                                <div className="text-muted small">{t("GCS Score", "جی سی ایس")}</div>
-                                <strong className="fs-5">{latest.gcs ?? "—"}</strong> /15
-                              </div>
+                            <div className={`p-2 border rounded text-center ${classifyVital("gcs", latest.gcs)?.level === "critical" ? "bench-critical" : classifyVital("gcs", latest.gcs)?.level === "abnormal" ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("GCS Score", "جی سی ایس")}</div>
+                              <strong className="fs-5">{latest.gcs ?? "—"}</strong> /15{" "}
+                              <VitalBadge metric="gcs" value={latest.gcs} />
+                            </div>
+                            <div className={`p-2 border rounded text-center ${classifyVital("glucose", latest.blood_glucose)?.level === "critical" ? "bench-critical" : classifyVital("glucose", latest.blood_glucose)?.level === "abnormal" ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("Blood Glucose", "بلڈ شوگر")}</div>
+                              <strong className="fs-5">{latest.blood_glucose ?? "—"}</strong> mg/dL{" "}
+                              <VitalBadge metric="glucose" value={latest.blood_glucose} />
+                            </div>
+                            <div className={`p-2 border rounded text-center ${classifyVital("pain", latest.pain_score)?.level === "critical" ? "bench-critical" : classifyVital("pain", latest.pain_score)?.level === "abnormal" ? "bench-abnormal" : ""}`}>
+                              <div className="text-muted small">{t("Pain Score", "درد کا اسکور")}</div>
+                              <strong className="fs-5">{latest.pain_score ?? "—"}</strong> /10{" "}
+                              <VitalBadge metric="pain" value={latest.pain_score} />
                             </div>
                           </div>
 
@@ -904,7 +1072,7 @@ export function ERVisit({
                   <strong className="mb-0">
                     {t("Reports Brought by Patient", "مریض کی لائی گئی بیرونی رپورٹس")}
                   </strong>
-                  <span className="badge bg-secondary">{patientDocs.length}</span>
+                  <span className="badge">{patientDocs.length}</span>
                 </div>
                 <div className="card-body p-0">
                   {loadingDocs && <div className="p-3 text-center">{t("Loading documents...", "دستاویزات لوڈ ہو رہی ہیں...")}</div>}
@@ -924,12 +1092,12 @@ export function ERVisit({
                             <strong>{doc.title || doc.doc_type}</strong>
                             <div className="small text-muted">
                               {doc.is_outside ? (
-                                <span className="badge bg-warning text-dark me-2">
+                                <span className="badge badge-warning">
                                   Outside: {doc.source_facility || "Unknown Facility"},{" "}
                                   {doc.document_date || "No date"}
                                 </span>
                               ) : (
-                                <span className="badge bg-secondary me-2">Internal</span>
+                                <span className="badge">Internal</span>
                               )}
                               <span>{(doc.size_bytes / 1024).toFixed(1)} KB</span>
                             </div>
@@ -940,7 +1108,7 @@ export function ERVisit({
                             data-help="er_visit.btn_download_doc"
                             onClick={() => handleDownloadDoc(doc.document_id)}
                           >
-                            ⬇ {t("Download", "ڈاؤن لوڈ")}
+                            <UiIcon name="arrowDown" /> {t("Download", "ڈاؤن لوڈ")}
                           </button>
                         </li>
                       ))}
@@ -955,14 +1123,14 @@ export function ERVisit({
 
       {/* Triage Modal Dialog (rule:b985ad38dc, rule:bd91e95b22) */}
       {showTriageModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERVisit-dialog-title-1" onClose={() => setShowTriageModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog modal-lg modal-dialog-scrollable">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-header-title">
+                <h5 id="ERVisit-dialog-title-1" className="modal-header-title">
                   {t("Emergency Triage Assessment", "ایمرجنسی ٹرائیج کا معائنہ")}
                 </h5>
-                <button
+                <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                   type="button"
                   className="btn-close"
                   data-help="er_visit.triage_close_btn"
@@ -971,11 +1139,22 @@ export function ERVisit({
               </div>
 
               <div className="modal-body">
+                <ClinicalWriteFeedback write={write} />
+                {Object.keys(triageErrors).length > 0 && (
+                  <div className="error" role="alert">
+                    <strong>{t("Please fix the following before saving triage:", "ٹرائیج محفوظ کرنے سے پہلے درج ذیل غلطیاں درست کریں:")}</strong>
+                    <ul className="list-unstyled mt-1">
+                      {Object.entries(triageErrors).map(([k, msg]) => (
+                        <li key={k}>{msg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {/* Live Suggested Level Header */}
                 <div className="alert alert-secondary d-flex justify-content-between align-items-center py-2 px-3 mb-3">
                   <div>
                     <strong>{t("Live Calculated Priority:", "حساب شدہ ترجیح:")}</strong>
-                    <span className="badge bg-primary fs-6 ms-2">
+                    <span className="badge badge-info">
                       Level {currentSuggestedLevel}
                     </span>
                   </div>
@@ -1116,11 +1295,30 @@ export function ERVisit({
                     <Field label={t("Pain Score (0-10)", "درد اسکور")}>
                       <input
                         type="number"
+                        min={0}
+                        max={10}
                         className="form-control"
                         data-help="er_visit.triage_pain_input"
                         value={triagePain}
                         onChange={(e) => setTriagePain(e.target.value)}
                         placeholder="0"
+                      />
+                    </Field>
+                    {triageErrors.pain_score && (
+                      <div className="field-error">{triageErrors.pain_score}</div>
+                    )}
+                  </div>
+                  <div className="col-md-3">
+                    <Field label={t("Blood Glucose (mg/dL)", "خون میں شوگر (mg/dL)")}>
+                      <input
+                        type="number"
+                        min={0}
+                        max={2000}
+                        className="form-control"
+                        data-help="er_visit.triage_pain_input"
+                        value={triageGlucose}
+                        onChange={(e) => setTriageGlucose(e.target.value)}
+                        placeholder="110"
                       />
                     </Field>
                   </div>
@@ -1130,16 +1328,18 @@ export function ERVisit({
                 <h6 className="border-bottom pb-1 text-muted">
                   {t("Clinical Danger Signs (Level 1 Resuscitation to Level 5)", "طبی خطرے کی علامات")}
                 </h6>
-                {scale?.levels.map((lvl) => (
+                {scale?.levels.map((lvl) => {
+                  const activeSigns = lvl.signs.filter((s) => s.is_active);
+                  return (
                   <div key={lvl.level} className="mb-2 p-2 border rounded">
-                    <strong style={{ color: lvl.colour === "Red" ? "#dc3545" : "#0d6efd" }}>
+                    <strong style={{ color: lvl.colour === "Red" ? "var(--danger-ink)" : "var(--info-ink)" }}>
                       Level {lvl.level}: {lvl.name} ({lvl.target_minutes} min target)
                     </strong>
-                    {lvl.signs.length === 0 ? (
+                    {activeSigns.length === 0 ? (
                       <div className="text-muted small">{t("No qualitative signs configured.", "کوئی علامت مقرر نہیں۔")}</div>
                     ) : (
                       <div className="row g-1 mt-1">
-                        {lvl.signs.map((sign) => (
+                        {activeSigns.map((sign) => (
                           <div key={sign.discriminator_id} className="col-md-6">
                             <div className="form-check">
                               <input
@@ -1162,7 +1362,8 @@ export function ERVisit({
                       </div>
                     )}
                   </div>
-                ))}
+                  );
+                })}
 
                 {/* Level Assignment & Override */}
                 <div className="row g-2 mb-3 mt-2">
@@ -1205,10 +1406,10 @@ export function ERVisit({
                 </div>
 
                 {/* Medico-Legal Checklist (rule:50175606cd) */}
-                <div className="p-3 border rounded bg-light mb-2">
-                  <label className="fw-bold d-block mb-1">
+                <fieldset className="p-3 border rounded bg-light mb-2">
+                  <legend className="fw-bold d-block mb-1" style={{ fontSize: "1rem" }}>
                     {t("Medico-Legal Checklist (MSDS 15 ii)", "میڈیکو لیگل چیک لسٹ")}
-                  </label>
+                  </legend>
                   <div className="form-check form-check-inline">
                     <input
                       type="radio"
@@ -1259,13 +1460,14 @@ export function ERVisit({
                       )}
                     </div>
                   )}
-                </div>
+                </fieldset>
               </div>
 
               <div className="modal-footer">
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  disabled={write.busy}
                   data-help="er_visit.triage_cancel_btn"
                   onClick={() => setShowTriageModal(false)}
                 >
@@ -1274,6 +1476,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-primary"
+                  disabled={write.busy}
                   data-help="er_visit.triage_submit_btn"
                   onClick={handleSaveTriage}
                 >
@@ -1282,19 +1485,19 @@ export function ERVisit({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Stage Transition Modal Dialog (rule:436225bf5c) */}
       {showStageModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERVisit-dialog-title-2" onClose={() => setShowStageModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-header-title">
+                <h5 id="ERVisit-dialog-title-2" className="modal-header-title">
                   {t("Update Patient Care Stage", "مریض کا مرحلہ تبدیل کریں")}
                 </h5>
-                <button
+                <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                   type="button"
                   className="btn-close"
                   data-help="er_visit.stage_close_btn"
@@ -1302,6 +1505,16 @@ export function ERVisit({
                 />
               </div>
               <div className="modal-body">
+                <ClinicalWriteFeedback write={write} />
+                {Object.keys(stageErrors).length > 0 && (
+                  <div className="error" role="alert">
+                    <ul className="list-unstyled mt-1">
+                      {Object.entries(stageErrors).map(([k, msg]) => (
+                        <li key={k}>{msg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <Field label={t("Select Stage", "مرحلہ منتخب کریں")}>
                   <select
                     className="form-select"
@@ -1334,6 +1547,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  disabled={write.busy}
                   data-help="er_visit.stage_cancel_btn"
                   onClick={() => setShowStageModal(false)}
                 >
@@ -1342,6 +1556,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-primary"
+                  disabled={write.busy}
                   data-help="er_visit.stage_submit_btn"
                   onClick={handleSaveStage}
                 >
@@ -1350,19 +1565,19 @@ export function ERVisit({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Departure Recording Modal Dialog (rule:1c52f88e02, rule:231e22e6bd) */}
       {showDepartModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERVisit-dialog-title-3" onClose={() => setShowDepartModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog modal-lg">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-header-title text-danger">
+                <h5 id="ERVisit-dialog-title-3" className="modal-header-title text-danger">
                   {t("Record Emergency Room Departure", "ایمرجنسی روانگی درج کریں")}
                 </h5>
-                <button
+                <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                   type="button"
                   className="btn-close"
                   data-help="er_visit.depart_close_btn"
@@ -1370,8 +1585,19 @@ export function ERVisit({
                 />
               </div>
               <div className="modal-body">
+                <ClinicalWriteFeedback write={write} />
+                {Object.keys(departErrors).length > 0 && (
+                  <div className="error" role="alert">
+                    <strong>{t("Please fix the following before recording departure:", "روانگی درج کرنے سے پہلے درج ذیل غلطیاں درست کریں:")}</strong>
+                    <ul className="list-unstyled mt-1">
+                      {Object.entries(departErrors).map(([k, msg]) => (
+                        <li key={k}>{msg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="alert alert-warning py-1 px-2 small mb-3">
-                  ⚠️ {t("Warning: Recording departure closes the visit. Chart will become permanently read-only.", "انتباہ: روانگی کے اندراج کے بعد وزٹ مستقل طور پر بند ہو جائے گا۔")}
+                  <UiIcon name="alert" /> {t("Warning: Recording departure closes the visit. Chart will become permanently read-only.", "انتباہ: روانگی کے اندراج کے بعد وزٹ مستقل طور پر بند ہو جائے گا۔")}
                 </div>
 
                 <div className="row g-2 mb-3">
@@ -1483,6 +1709,9 @@ export function ERVisit({
                           placeholder="Name and relationship to patient"
                         />
                       </Field>
+                      {departErrors.statement_signed_by && (
+                        <div className="field-error">{departErrors.statement_signed_by}</div>
+                      )}
                     </div>
                     <div className="col-md-6">
                       <Field label={t("Absence Noticed Time (if walked out)", "غیر حاضری کا وقت")}>
@@ -1534,6 +1763,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  disabled={write.busy}
                   data-help="er_visit.depart_cancel_btn"
                   onClick={() => setShowDepartModal(false)}
                 >
@@ -1542,6 +1772,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-danger"
+                  disabled={write.busy}
                   data-help="er_visit.depart_submit_btn"
                   onClick={handleSaveDeparture}
                 >
@@ -1550,19 +1781,19 @@ export function ERVisit({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Open Medico-Legal Case Modal Dialog (rule:50175606cd) */}
       {showMlcModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERVisit-dialog-title-4" onClose={() => setShowMlcModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog modal-lg">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-header-title text-warning text-dark">
+                <h5 id="ERVisit-dialog-title-4" className="modal-header-title text-warning text-dark">
                   {t("Open Medico-Legal Register Entry (POST /mlc/cases)", "میڈیکو لیگل اندراج")}
                 </h5>
-                <button
+                <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                   type="button"
                   className="btn-close"
                   data-help="er_visit.mlc_close_btn"
@@ -1571,6 +1802,16 @@ export function ERVisit({
               </div>
 
               <div className="modal-body">
+                <ClinicalWriteFeedback write={write} />
+                {Object.keys(mlcErrors).length > 0 && (
+                  <div className="error" role="alert">
+                    <ul className="list-unstyled mt-1">
+                      {Object.entries(mlcErrors).map(([k, msg]) => (
+                        <li key={k}>{msg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="row g-2 mb-3">
                   <div className="col-md-6">
                     <Field label={t("Case Type", "کیس کی قسم")}>
@@ -1684,6 +1925,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  disabled={write.busy}
                   data-help="er_visit.mlc_cancel_btn"
                   onClick={() => setShowMlcModal(false)}
                 >
@@ -1692,6 +1934,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-warning text-dark"
+                  disabled={write.busy}
                   data-help="er_visit.mlc_submit_btn"
                   onClick={handleSaveMlc}
                 >
@@ -1700,19 +1943,19 @@ export function ERVisit({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* Outside Document Upload Modal (rule:7571033b1d, rule:794ff452da) */}
       {showDocUploadModal && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERVisit-dialog-title-5" onClose={() => setShowDocUploadModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-header-title">
+                <h5 id="ERVisit-dialog-title-5" className="modal-header-title">
                   {t("Attach Outside Patient Report", "بیرونی رپورٹ منسلک کریں")}
                 </h5>
-                <button
+                <button disabled={write.busy} aria-label={t("Close", "بند کریں")}
                   type="button"
                   className="btn-close"
                   data-help="er_visit.doc_close_btn"
@@ -1721,6 +1964,16 @@ export function ERVisit({
               </div>
 
               <div className="modal-body">
+                <ClinicalWriteFeedback write={write} />
+                {Object.keys(docErrors).length > 0 && (
+                  <div className="error" role="alert">
+                    <ul className="list-unstyled mt-1">
+                      {Object.entries(docErrors).map(([k, msg]) => (
+                        <li key={k}>{msg}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div className="mb-3">
                   <Field label={t("Report File (PDF, JPEG, or PNG up to 10MB)", "فائل منتخب کریں")}>
                     <input
@@ -1814,6 +2067,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-secondary"
+                  disabled={write.busy}
                   data-help="er_visit.doc_cancel_btn"
                   onClick={() => setShowDocUploadModal(false)}
                 >
@@ -1822,6 +2076,7 @@ export function ERVisit({
                 <button
                   type="button"
                   className="btn btn-primary"
+                  disabled={write.busy}
                   data-help="er_visit.doc_submit_btn"
                   onClick={handleUploadDoc}
                 >
@@ -1830,19 +2085,19 @@ export function ERVisit({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* History & Timeline Modal */}
       {showHistoryModal && visit && (
-        <div className="modal show d-block" tabIndex={-1} style={{ backgroundColor: "rgba(0,0,0,0.5)" }}>
+        <DialogFrame className="native-dialog" titleId="ERVisit-dialog-title-6" onClose={() => setShowHistoryModal(false)}>
           <div className="modal-dialog modal-lg modal-dialog-scrollable">
             <div className="modal-content">
               <div className="modal-header">
-                <h5 className="modal-header-title">
+                <h5 id="ERVisit-dialog-title-6" className="modal-header-title">
                   {t("Care Timeline & Historic Assessments", "ٹائم لائن اور سابقہ ٹرائیج ریکارڈز")}
                 </h5>
-                <button
+                <button aria-label={t("Close", "بند کریں")}
                   type="button"
                   className="btn-close"
                   data-help="er_visit.history_close_btn"
@@ -1911,11 +2166,9 @@ export function ERVisit({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
-      {/* Clinical write feedback */}
-      <ClinicalWriteFeedback write={write} />
     </div>
   );
 }

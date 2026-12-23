@@ -11,6 +11,7 @@ import {
   useLoad,
 } from "../components";
 import { ClinicalWriteFeedback, useClinicalWrite } from "../clinical-write";
+import { VitalBadge } from "../clinical-safety";
 import type { ClinicalUser } from "../clinical-context";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import * as a from "../generated/doctor_inpatients";
@@ -332,7 +333,7 @@ export function DoctorInpatients({
         saved?: boolean;
         cancelled?: boolean;
       }>("patient-file", { documentId: d.document_id, save: true });
-      if (n === generation.current && result.base64)
+      if (n === generation.current && result.base64 && result.type.startsWith("image/"))
         setImage({
           src: `data:${result.type};base64,${result.base64}`,
           label: d.title || d.doc_type,
@@ -514,7 +515,7 @@ export function DoctorInpatients({
               )}
         </p>
       )}
-      <div className="actions">
+      <div className="field-action-row">
         <Field label={t("Rounds", "معائنہ فہرست")}>
           <select
             data-help="inpatients.read"
@@ -528,9 +529,6 @@ export function DoctorInpatients({
             </option>
           </select>
         </Field>
-        <button data-help="inpatients.read" disabled={locked} onClick={refresh}>
-          {t("Refresh inpatient records", "داخلہ ریکارڈ تازہ")}
-        </button>
         <Field
           label={t(
             "Find inpatient by name, MRN or doctor",
@@ -568,6 +566,9 @@ export function DoctorInpatients({
             ))}
           </select>
         </Field>
+        <button data-help="inpatients.read" disabled={locked} onClick={refresh}>
+          {t("Refresh inpatient records", "داخلہ ریکارڈ تازہ")}
+        </button>
       </div>
       <ErrorBox error={error} />
       {/* Rebind field guidance after the frozen review closes. */}
@@ -935,7 +936,7 @@ export function DoctorInpatients({
                       {flow.data.vitals.length === 0 && (
                         <p>{t("No vitals recorded.", "پیمائش درج نہیں۔")}</p>
                       )}
-                      <div style={{ overflowX: "auto" }}>
+                      <div className="table-wrap" role="region" aria-label={t("Vitals flowsheet", "اہم علامات کا چارٹ")} tabIndex={0}>
                         <table>
                           <thead>
                             <tr>
@@ -961,13 +962,37 @@ export function DoctorInpatients({
                                 <td>{stamp(v.observed_at)}</td>
                                 <td>
                                   {v.bp_systolic ?? "—"}/{v.bp_diastolic ?? "—"}
+                                  {!v.is_correction && (
+                                    <>
+                                      <VitalBadge metric="bp_sys" value={v.bp_systolic} />
+                                      <VitalBadge metric="bp_dia" value={v.bp_diastolic} />
+                                    </>
+                                  )}
                                 </td>
-                                <td>{v.heart_rate ?? "—"}</td>
-                                <td>{v.temp_c ?? "—"}</td>
-                                <td>{v.spo2 ?? "—"}</td>
-                                <td>{v.respiratory_rate ?? "—"}</td>
-                                <td>{v.pain_score ?? "—"}</td>
-                                <td>{v.blood_glucose ?? "—"}</td>
+                                <td>
+                                  {v.heart_rate ?? "—"}
+                                  {!v.is_correction && <VitalBadge metric="hr" value={v.heart_rate} />}
+                                </td>
+                                <td>
+                                  {v.temp_c ?? "—"}
+                                  {!v.is_correction && <VitalBadge metric="temp" value={v.temp_c} />}
+                                </td>
+                                <td>
+                                  {v.spo2 ?? "—"}
+                                  {!v.is_correction && <VitalBadge metric="spo2" value={v.spo2} />}
+                                </td>
+                                <td>
+                                  {v.respiratory_rate ?? "—"}
+                                  {!v.is_correction && <VitalBadge metric="rr" value={v.respiratory_rate} />}
+                                </td>
+                                <td>
+                                  {v.pain_score ?? "—"}
+                                  {!v.is_correction && <VitalBadge metric="pain" value={v.pain_score} />}
+                                </td>
+                                <td>
+                                  {v.blood_glucose ?? "—"}
+                                  {!v.is_correction && <VitalBadge metric="glucose" value={v.blood_glucose} />}
+                                </td>
                                 <td>
                                   {v.notes}{" "}
                                   {v.is_correction
@@ -1032,7 +1057,7 @@ export function DoctorInpatients({
                       )}
                     </p>
                   )}
-                  <div style={{ overflowX: "auto" }}>
+                  <div className="table-wrap" role="region" aria-label={t("Medication administration record", "دوا دینے کا ریکارڈ")} tabIndex={0}>
                     <table>
                       <thead>
                         <tr>
@@ -1056,33 +1081,38 @@ export function DoctorInpatients({
                           mar.data?.map((m) => (
                             <tr key={m.mar_id}>
                               <td>
-                                {m.drug_name} · {m.dose_text} · {m.route} ·{" "}
-                                {m.frequency_code} {m.is_prn ? "PRN" : ""}{" "}
-                                {m.is_stat ? "STAT" : ""}
+                                {[m.drug_name, m.dose_text, m.route, m.frequency_code, m.is_prn ? "PRN" : "", m.is_stat ? "STAT" : ""]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </td>
                               <td>
                                 {stamp(m.scheduled_at)}{" "}
                                 {m.is_overdue ? t("Overdue", "تاخیر") : ""}
                               </td>
                               <td>
-                                {m.status} {m.status_reason}
+                                {[m.status, m.status_reason].filter(Boolean).join(" · ")}
                               </td>
                               <td>
-                                {m.dose_given_text} {m.route_given} ·{" "}
-                                {stamp(m.administered_at)} ·{" "}
-                                {m.administered_by_name}
+                                {[
+                                  [m.dose_given_text, m.route_given].filter(Boolean).join(" "),
+                                  stamp(m.administered_at),
+                                  m.administered_by_name,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </td>
                               <td>
-                                {m.high_alert_category}{" "}
-                                {m.lasa_with?.join(", ")} · {m.identity_check} ·{" "}
-                                {m.second_checked_by_name} ·{" "}
-                                {m.self_administered
-                                  ? t("Self-administered", "خود لی")
-                                  : ""}{" "}
-                                · {m.variance_reason}{" "}
-                                {m.is_correction
-                                  ? `${t("Correction", "تصحیح")} #${m.corrects_mar_id}: ${m.correction_reason}`
-                                  : ""}
+                                {[
+                                  m.high_alert_category,
+                                  m.lasa_with?.join(", "),
+                                  m.identity_check,
+                                  m.second_checked_by_name,
+                                  m.self_administered ? t("Self-administered", "خود لی") : "",
+                                  m.variance_reason,
+                                  m.is_correction ? `${t("Correction", "تصحیح")} #${m.corrects_mar_id}: ${m.correction_reason}` : "",
+                                ]
+                                  .filter(Boolean)
+                                  .join(" · ")}
                               </td>
                             </tr>
                           ))}

@@ -100,7 +100,7 @@ export function MsdsAuthorizedPersonnel({ revision, onOpenHelp, connected }: Pro
           style={{
             textAlign: "center",
             padding: "12px",
-            borderColor: missingRegCount > 0 ? "var(--color-danger, #d9534f)" : "var(--color-border, #ddd)",
+            borderColor: missingRegCount > 0 ? "var(--danger-ink)" : "var(--line)",
           }}
         >
           <div style={{ fontSize: "1.8rem", fontWeight: "bold", color: missingRegCount > 0 ? "#d9534f" : "green" }}>
@@ -220,7 +220,7 @@ export function MsdsAuthorizedPersonnel({ revision, onOpenHelp, connected }: Pro
                       {person.stamp ? (
                         <div
                           style={{
-                            fontFamily: "monospace",
+                            fontFamily: "var(--font-mono)",
                             fontSize: "0.8rem",
                             border: "1px dashed #666",
                             padding: "4px 8px",
@@ -261,7 +261,7 @@ export function MsdsAuthorizedPersonnel({ revision, onOpenHelp, connected }: Pro
 
         {/* Selected Person Inspector */}
         {selectedPerson && (
-          <div className="card" style={{ marginTop: "16px", background: "var(--color-bg-secondary, #fafafa)", padding: "16px" }}>
+          <div className="card" style={{ marginTop: "16px", background: "var(--soft)", padding: "16px" }}>
             <h3>{selectedPerson.name} · {selectedPerson.designation || t("Staff Member", "ملازم")}</h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px", marginTop: "12px" }}>
               <div>
@@ -301,7 +301,7 @@ export function MsdsAuthorizedPersonnel({ revision, onOpenHelp, connected }: Pro
                 <strong>{t("Specimen Digital Signature & Stamp (MSDS IMS 147)", "نمونہ ڈیجیٹل دستخط و مہر")}:</strong>
                 <div
                   style={{
-                    fontFamily: "monospace",
+                    fontFamily: "var(--font-mono)",
                     fontSize: "0.85rem",
                     border: "1px solid #333",
                     padding: "8px 12px",

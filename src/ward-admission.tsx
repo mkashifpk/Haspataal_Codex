@@ -13,6 +13,8 @@ import {
   type AdmissionDetailOut,
 } from "./generated/doctor_inpatients";
 import { myBeds } from "./generated/my_beds";
+import { UiIcon } from "./UiIcon";
+import { PatientAllergyBanner, PatientStickyBar, formatPatientAgeDob } from "./clinical-safety";
 import { getPatient } from "./generated/patient_search";
 import { bilingual as t } from "./i18n";
 export type WardContext = PatientContext & {
@@ -177,7 +179,7 @@ export function WardAdmission({
           {t("Choose a ward patient", "وارڈ مریض چنیں")}
         </summary>
         <LoadState {...beds} retry={beds.reload} />
-        {beds.data
+        <div className="ward-patient-list">{beds.data
           ?.filter((b) => b.admission_id)
           .map((b) => (
             <button
@@ -188,7 +190,7 @@ export function WardAdmission({
               {b.ward_name} · {b.bed_label} · {b.patient_name} ·{" "}
               <bdi>{b.mrn}</bdi> · {b.shift_name}
             </button>
-          ))}
+          ))}</div>
         <details>
           <summary data-help="ward.context">
             {t("Other permitted live admissions", "دیگر مجاز جاری داخلے")}
@@ -201,7 +203,7 @@ export function WardAdmission({
             />
           </Field>
           <LoadState {...rows} retry={rows.reload} />
-          {rows.data
+          <div className="ward-patient-list">{rows.data
             ?.filter((r) =>
               [r.patient_name, r.mrn, r.admission_number, r.bed_label]
                 .join(" ")
@@ -217,7 +219,7 @@ export function WardAdmission({
                 {r.patient_name} · <bdi>{r.mrn}</bdi> · {r.ward_name}{" "}
                 {r.bed_label} · {r.status}
               </button>
-            ))}
+            ))}</div>
           {!rows.loading && !rows.error && !rows.data?.length && (
             <p>
               {t(
@@ -232,6 +234,15 @@ export function WardAdmission({
       <LoadState {...profile} retry={profile.reload} />
       {admission && patient && (
         <>
+          <PatientStickyBar
+            name={patient.full_name}
+            mrn={patient.mrn}
+            ageDob={formatPatientAgeDob(patient)}
+            gender={patient.gender}
+            allergies={patient.allergies}
+            isDeceased={patient.is_deceased}
+            mlcNumbers={patient.mlc_numbers}
+          />
           <section className="card">
             <h2>
               {patient.full_name} · <bdi>{patient.mrn}</bdi>
@@ -242,19 +253,15 @@ export function WardAdmission({
             </p>
             <p>
               {t("Age / date of birth", "عمر / تاریخ پیدائش")}:{" "}
-              {patient.dob ??
-                patient.age_years ??
-                t("Not recorded", "درج نہیں")}{" "}
+              <bdi>{formatPatientAgeDob(patient)}</bdi>{" "}
               · {patient.gender} ·{" "}
               {patient.blood_group ||
                 t("Blood group not recorded", "خون گروپ درج نہیں")}
             </p>
-            <p>
-              {t("Allergies", "الرجی")}:{" "}
-              {patient.allergies || t("Not recorded", "درج نہیں")}
-            </p>
+            <PatientAllergyBanner allergies={patient.allergies} />
             {patient.is_deceased && (
-              <p className="error">
+              <p className="error" role="alert">
+                <UiIcon name="alert" />{" "}
                 {t(
                   "Deceased patient: no new orders. Hand over to the responsible clinician.",
                   "وفات: نئے احکامات نہیں۔ ذمہ دار معالج کو دیں۔",
@@ -268,10 +275,15 @@ export function WardAdmission({
               </p>
             )}
             {patient.mlc_numbers.length > 0 && (
-              <p>MEDICO-LEGAL: {patient.mlc_numbers.join(", ")}</p>
+              <p className="notice" role="alert">
+                <UiIcon name="shield" />{" "}
+                {t("MEDICO-LEGAL", "میڈیکو لیگل")}:{" "}
+                {patient.mlc_numbers.join(", ")}
+              </p>
             )}
             {patient.merged_into_id && (
-              <p className="error">
+              <p className="error" role="alert">
+                <UiIcon name="alert" />{" "}
                 {t(
                   "Merged identity: read the master record before writing.",
                   "ضم شناخت: لکھنے سے پہلے اصل ریکارڈ پڑھیں۔",

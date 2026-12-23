@@ -97,15 +97,20 @@ export function DiagnosticServicesList({
       </Empty>
     );
   return (
-    <section data-help-screen="diagnostic_services_list">
-      <h1>{t("Diagnostic services list", "تشخیصی خدمات کی فہرست")}</h1>
-      <p>
-        {t(
-          "At reception, explain where a test is performed and obtain the current official list to display for patients.",
-          "استقبالیہ پر بتائیں ٹیسٹ کہاں ہوتا ہے اور مریضوں کے لیے موجودہ سرکاری فہرست حاصل کریں۔",
-        )}
-      </p>
-      <section className="card">
+    <section
+      className="diagnostic-services"
+      data-help-screen="diagnostic_services_list"
+    >
+      <header className="diagnostic-services-intro">
+        <h1>{t("Diagnostic services list", "تشخیصی خدمات کی فہرست")}</h1>
+        <p>
+          {t(
+            "Look up where a test is performed or get the official list for patient display.",
+            "معلوم کریں کہ ٹیسٹ کہاں ہوتا ہے یا مریضوں کے لیے سرکاری فہرست حاصل کریں۔",
+          )}
+        </p>
+      </header>
+      <section className="card diagnostic-services-panel">
         <h2>
           {t("Official list for patient display", "مریضوں کے لیے سرکاری فہرست")}
         </h2>
@@ -115,8 +120,10 @@ export function DiagnosticServicesList({
             "سرور پی ڈی ایف میں اندرونی و چوبیس گھنٹے لیب خدمات، بیرونی ٹیسٹ، عکس نگاری اور حوالہ مراکز ہیں۔ ہر پیش منظر یا محفوظ عمل نئی نقل لاتا ہے۔",
           )}
         </p>
-        <div className="actions">
+        <div className="diagnostic-services-actions">
           <button
+            type="button"
+            className="primary"
             data-help="diagnostic-list.preview"
             disabled={!connected || busy}
             onClick={() => void document(true)}
@@ -124,6 +131,7 @@ export function DiagnosticServicesList({
             {t("Preview official PDF", "سرکاری پی ڈی ایف کا پیش منظر")}
           </button>
           <button
+            type="button"
             data-help="diagnostic-list.save"
             disabled={!connected || busy}
             onClick={() => void document(false)}
@@ -185,16 +193,11 @@ export function DiagnosticServicesList({
         </p>
       </section>
       {canReadTests ? (
-        <section className="card">
-          <h2>{t("Explain a laboratory test", "لیبارٹری ٹیسٹ کی وضاحت")}</h2>
-          <p>
-            {t(
-              "Tell the patient when a test is sent out and name the partner shown here. For imaging and referral centres, use the official PDF.",
-              "مریض کو بیرونی ٹیسٹ اور یہاں درج شریک کا نام بتائیں۔ عکس نگاری اور حوالہ مراکز کے لیے سرکاری پی ڈی ایف دیکھیں۔",
-            )}
-          </p>
-          <div className="actions">
+        <section className="card diagnostic-services-panel">
+          <header className="diagnostic-services-actions diagnostic-services-heading">
+            <h2>{t("Explain a laboratory test", "لیبارٹری ٹیسٹ کی وضاحت")}</h2>
             <button
+              type="button"
               data-help="diagnostic-list.refresh"
               disabled={!connected || tests.loading}
               onClick={() => {
@@ -204,8 +207,14 @@ export function DiagnosticServicesList({
             >
               {t("Refresh laboratory list", "لیب فہرست تازہ کریں")}
             </button>
-          </div>
-          <div className="form-grid">
+          </header>
+          <p>
+            {t(
+              "Tell the patient when a test is sent out and name the partner shown here. For imaging and referral centres, use the official PDF.",
+              "مریض کو بیرونی ٹیسٹ اور یہاں درج شریک کا نام بتائیں۔ عکس نگاری اور حوالہ مراکز کے لیے سرکاری پی ڈی ایف دیکھیں۔",
+            )}
+          </p>
+          <div className="diagnostic-services-filters">
             <Field label={t("Find test or partner", "ٹیسٹ یا شریک تلاش کریں")}>
               <input
                 data-help="diagnostic-list.find"
@@ -215,7 +224,8 @@ export function DiagnosticServicesList({
               />
             </Field>
             <Field label={t("Where performed", "کہاں انجام ہوتا ہے")}>
-              <select data-field="kind"
+              <select
+                data-field="kind"
                 data-help="diagnostic-list.filter"
                 value={kind}
                 onChange={(e) => setKind(e.target.value)}
@@ -231,16 +241,17 @@ export function DiagnosticServicesList({
                 </option>
               </select>
             </Field>
+            <button
+              type="button"
+              data-help="diagnostic-list.find"
+              onClick={() => {
+                setQuery("");
+                setKind("all");
+              }}
+            >
+              {t("Show all laboratory tests", "تمام لیب ٹیسٹ دکھائیں")}
+            </button>
           </div>
-          <button
-            data-help="diagnostic-list.find"
-            onClick={() => {
-              setQuery("");
-              setKind("all");
-            }}
-          >
-            {t("Show all laboratory tests", "تمام لیب ٹیسٹ دکھائیں")}
-          </button>
           {connected && <LoadState {...tests} retry={tests.reload} />}
           {data &&
             (!rows.length ? (
@@ -256,14 +267,26 @@ export function DiagnosticServicesList({
                     )}
               </Empty>
             ) : (
-              <div className="table-wrap">
+              <div
+                className="table-wrap diagnostic-services-table"
+                role="region"
+                aria-label={t(
+                  "Laboratory services results",
+                  "لیب خدمات کے نتائج",
+                )}
+                tabIndex={0}
+              >
                 <table aria-label={t("Laboratory services", "لیب خدمات")}>
                   <thead>
                     <tr>
-                      <th>{t("Test / code", "ٹیسٹ / کوڈ")}</th>
-                      <th>{t("Section / sample", "شعبہ / نمونہ")}</th>
-                      <th>{t("Where performed", "کہاں انجام ہوتا ہے")}</th>
-                      <th>{t("Round the clock", "چوبیس گھنٹے")}</th>
+                      <th scope="col">{t("Test / code", "ٹیسٹ / کوڈ")}</th>
+                      <th scope="col">
+                        {t("Section / sample", "شعبہ / نمونہ")}
+                      </th>
+                      <th scope="col">
+                        {t("Where performed", "کہاں انجام ہوتا ہے")}
+                      </th>
+                      <th scope="col">{t("Round the clock", "چوبیس گھنٹے")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -272,16 +295,22 @@ export function DiagnosticServicesList({
                         key={row.test_id}
                         data-testid="diagnostic-service-row"
                       >
+                        <th scope="row">
+                          <bdi>{row.name}</bdi>
+                          <span className="diagnostic-services-detail">
+                            <bdi>{row.code}</bdi>
+                          </span>
+                          {!row.is_active && (
+                            <span className="diagnostic-services-detail">
+                              {t("Inactive", "غیر فعال")}
+                            </span>
+                          )}
+                        </th>
                         <td>
-                          <span dir="auto">{row.name}</span>
-                          <br />
-                          <bdi>{row.code}</bdi>
-                          {!row.is_active && <p>{t("Inactive", "غیر فعال")}</p>}
-                        </td>
-                        <td>
-                          <span dir="auto">{row.section}</span>
-                          <br />
-                          <span dir="auto">{row.sample_type}</span>
+                          <bdi>{row.section}</bdi>
+                          <span className="diagnostic-services-detail">
+                            <bdi>{row.sample_type}</bdi>
+                          </span>
                         </td>
                         <td>
                           {row.availability === "SendOut" ? (
@@ -289,25 +318,34 @@ export function DiagnosticServicesList({
                               <strong>
                                 {t("Sent to partner", "شریک کو بھیجا جاتا ہے")}
                               </strong>
-                              <p dir="auto">
-                                {row.send_out_partner_name ||
-                                  t(
-                                    "Partner not recorded — check with Lab Admin before advising the patient.",
-                                    "شریک درج نہیں — مریض کو بتانے سے پہلے لیب ایڈمن سے چیک کریں۔",
-                                  )}
-                              </p>
+                              <span className="diagnostic-services-detail">
+                                <bdi>
+                                  {row.send_out_partner_name ||
+                                    t(
+                                      "Partner not recorded — check with Lab Admin before advising the patient.",
+                                      "شریک درج نہیں — مریض کو بتانے سے پہلے لیب ایڈمن سے چیک کریں۔",
+                                    )}
+                                </bdi>
+                              </span>
                             </>
                           ) : (
                             t("In-house", "ہسپتال کے اندر")
                           )}
                         </td>
                         <td>
-                          {row.available_24h
-                            ? t("Yes", "ہاں")
-                            : t(
-                                "No — confirm working hours with the department",
-                                "نہیں — شعبے سے اوقات معلوم کریں",
-                              )}
+                          {row.available_24h ? (
+                            t("Yes", "ہاں")
+                          ) : (
+                            <>
+                              {t("No", "نہیں")}
+                              <span className="diagnostic-services-detail">
+                                {t(
+                                  "Confirm working hours with the department.",
+                                  "شعبے سے اوقات معلوم کریں۔",
+                                )}
+                              </span>
+                            </>
+                          )}
                         </td>
                       </tr>
                     ))}

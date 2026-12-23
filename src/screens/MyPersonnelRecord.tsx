@@ -228,7 +228,7 @@ export function MyPersonnelRecord({ revision, user, onOpenHelp, connected }: Pro
             )}
 
             {selectedJd && (
-              <div className="card" style={{ marginTop: "12px", background: "var(--color-bg-secondary, #fafafa)", padding: "12px" }}>
+              <div className="card" style={{ marginTop: "12px", background: "var(--soft)", padding: "12px" }}>
                 <h3>{selectedJd.content.title}</h3>
                 {selectedJd.content.department_name && <p><strong>{t("Department", "شعبہ")}:</strong> {selectedJd.content.department_name}</p>}
                 <p><strong>{t("Purpose", "مقصد")}:</strong> {selectedJd.content.purpose}</p>
@@ -313,7 +313,7 @@ export function MyPersonnelRecord({ revision, user, onOpenHelp, connected }: Pro
 
             {/* Acknowledge Form (rule:e31714fa44) */}
             {ackAppraisal && (
-              <form className="card" onSubmit={submitAcknowledge} style={{ marginTop: "16px", borderColor: "var(--color-primary, #007bff)" }}>
+              <form className="card" onSubmit={submitAcknowledge} style={{ marginTop: "16px", borderColor: "var(--accent)" }}>
                 <h3>{t("Acknowledge Appraisal", "کارکردگی جائزہ تسلیم کریں")} · {ackAppraisal.appraisal_number}</h3>
                 <p>
                   {t(
@@ -378,7 +378,7 @@ export function MyPersonnelRecord({ revision, user, onOpenHelp, connected }: Pro
 
             {/* Appraisal Detail View */}
             {selectedAppraisal && (
-              <div className="card" style={{ marginTop: "16px", background: "var(--color-bg-secondary, #fafafa)", padding: "12px" }}>
+              <div className="card" style={{ marginTop: "16px", background: "var(--soft)", padding: "12px" }}>
                 <h3>{selectedAppraisal.appraisal_number} · {selectedAppraisal.period_from} – {selectedAppraisal.period_to}</h3>
                 {loadingAppraisal && <p>{t("Loading appraisal details...", "جائزے کی تفصیلات لوڈ ہو رہی ہیں...")}</p>}
                 

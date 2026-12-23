@@ -575,7 +575,7 @@ export function ImagingRepeats({
         </section>
         <section className="card critical-current">
           <form
-            className="actions"
+            className="field-action-row"
             onSubmit={(e) => {
               e.preventDefault();
               open(/^\d+$/.test(lookup) ? Number(lookup) : 0);

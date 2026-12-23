@@ -4687,7 +4687,7 @@ faqUr: [
     purpose: "Full-screen unattended kiosk terminal for PCs and tablets equipped with barcode or RFID scanners. Staff present their badge to punch attendance, verify security access, or confirm terminal bed cleaning without logging in or using a keyboard. (1) One-time setup: Configure once with the station id and its key (X-Station-Key); never show the key on screen (Rule rule:f98f89a7b6, GET /badge-stations/me); (2) Automatic scanner capture: A USB scanner types the code and Enter: keep an invisible input focused; or decode the camera stream (Rule rule:141cb8255f); (3) Dual scan workflow: Ward bed-cleaning stations (needs_bed_code) collect two scans (bed sticker HMS-BED-… and badge) within 60 s, then post them together (Rule rule:b2f4ebb077); (4) Big visual & audio result: Big green / red result with the outcome in words and a synthesized sound; ready for the next person after 3 s (Rule rule:2554916922); and (5) Resilient offline buffering: Queue scans with a gateway_event_id while the server is unreachable and resend them idempotently upon reconnect (Rule rule:438ca845ec, POST /badge-stations/scans).",
     purposeUr: "بارکوڈ یا RFID اسکینر سے لیس پی سی اور ٹیبلٹ کے لیے فل اسکرین کیوسک ٹرمینل۔ عملہ لاگ اِن کیے بغیر یا کی بورڈ استعمال کیے بغیر صرف اپنا بیج دکھا کر حاضری، سیکیورٹی داخلہ یا فارغ شدہ بیڈ کی صفائی کی تصدیق کر سکتا ہے۔ (1) اسٹیشن تشکیل: اسٹیشن آئی ڈی اور خفیہ کلید (X-Station-Key) کے ساتھ ایک بار تشکیل دیں، کلید کو اسکرین پر کبھی ظاہر نہ کریں (قاعدہ rule:f98f89a7b6)؛ (2) خودکار اسکینر فوکس: یو ایس بی اسکینر خودکار طور پر کوڈ ٹائپ کر کے Enter دباتا ہے، غیر مرئی ان پٹ کو فوکس رکھیں (قاعدہ rule:141cb8255f)؛ (3) دوہرا اسکین طریقہ کار: وارڈ کے بیڈ کلیننگ اسٹیشنز پر بیڈ اسٹیکر (HMS-BED-…) اور بیج دونوں کو 60 سیکنڈ کے اندر جمع کر کے سرور پر بھیجا جاتا ہے (قاعدہ rule:b2f4ebb077)؛ (4) بڑا بصری اور صوتی نتیجہ: بڑے سبز یا سرخ بینر میں نتیجہ اور آواز پیدا کی جاتی ہے، اور 3 سیکنڈ بعد اگلا شخص اسکین کر سکتا ہے (قاعدہ rule:2554916922)؛ اور (5) آف لائن تحفظ: رابطہ منقطع ہونے پر اسکینز کو منفرد ایونٹ آئی ڈی کے ساتھ مقامی طور پر محفوظ کیا جاتا ہے اور سرور بحال ہونے پر خودکار ارسال کیا جاتا ہے (قاعدہ rule:438ca845ec)۔",
     steps: [
-      "Configure Station Once (Operator): Click Setup (⚙️), enter the Station ID (e.g. W2-KIOSK, GATE-1) and Station Secret Key (X-Station-Key). The key is encrypted by Windows native storage and masked per Rule rule:f98f89a7b6. The kiosk automatically loads the station profile (GET /badge-stations/me).",
+      "Configure Station Once (Operator): Click Setup, enter the Station ID (e.g. W2-KIOSK, GATE-1) and Station Secret Key (X-Station-Key). The key is encrypted by Windows native storage and masked per Rule rule:f98f89a7b6. The kiosk automatically loads the station profile (GET /badge-stations/me).",
       "Present Badge to Scanner: Hold employee barcode badge or RFID card in front of the scanner. The focused scanner input captures the code and submits Enter immediately without requiring staff login (Rule rule:141cb8255f).",
       "Dual-Scan Bed Sanitization (if required): For ward bed cleaning kiosks (needs_bed_code: true), scan either the bed QR sticker (HMS-BED-…) or staff badge first. A 60-second visual countdown opens. Scan the second code within 60 seconds; both are combined and submitted together (Rule rule:b2f4ebb077).",
       "Review Instant Flash Outcome: The kiosk displays a high-contrast full-screen outcome banner (Green for AttendanceIn, AttendanceOut, BedCleaned, SecurityPass; Red for UnknownBadge, InactiveBadge, Rejected) with synthesized chime/buzz audio feedback (Rule rule:2554916922).",
@@ -4695,7 +4695,7 @@ faqUr: [
       "Offline Buffering & Idempotent Resync: If hospital network disconnects, scans are safely buffered in the offline queue with unique gateway_event_id. The amber awaiting-confirmation message does not confirm attendance, access or cleaning. Choose Sync Now or reconnect to retry using the original event ID (Rule rule:438ca845ec)."
     ],
     stepsUr: [
-      "اسٹیشن کی تشکیل (آپریٹر): ترتیبات (⚙️) پر کلک کریں، اسٹیشن آئی ڈی اور خفیہ کلید درج کریں۔ کلید کو قاعدہ rule:f98f89a7b6 کے تحت محفوظ اور چھپا کر رکھا جاتا ہے اور پروفائل لوڈ ہو جاتی ہے۔",
+      "اسٹیشن کی تشکیل (آپریٹر): ترتیبات پر کلک کریں، اسٹیشن آئی ڈی اور خفیہ کلید درج کریں۔ کلید کو قاعدہ rule:f98f89a7b6 کے تحت محفوظ اور چھپا کر رکھا جاتا ہے اور پروفائل لوڈ ہو جاتی ہے۔",
       "بیج اسکینر کے سامنے لائیں: ملازم اپنا بیج یا کارڈ اسکینر کے سامنے لاتا ہے۔ اسکینر خودکار طور پر کوڈ وصول کر کے بغیر لاگ اِن فوراً اندراج کر دیتا ہے (قاعدہ rule:141cb8255f)۔",
       "بیڈ صفائی کا دوہرا اسکین: جن اسٹیشنز پر بیڈ کوڈ لازمی ہو، وہاں بیڈ کا کیو آر اسٹیکر یا عملے کا بیج پہلے اسکین کریں۔ 60 سیکنڈ کا ٹائمر شروع ہو جائے گا۔ دوسرا کوڈ 60 سیکنڈ کے اندر اسکین کریں تا کہ دونوں ساتھ جمع ہوں (قاعدہ rule:b2f4ebb077)۔",
       "فوری نتیجہ اور آواز: کیوسک بڑی اسکرین پر فوری نتیجہ دکھاتا ہے (کامیابی پر سبز اور مسترد ہونے پر سرخ) اور آواز کے ساتھ تصدیق کرتا ہے (قاعدہ rule:2554916922)۔",
@@ -10683,7 +10683,7 @@ consents_doctor: {
   purpose: "During OPD, doctors, specialists, surgeons and anaesthetists verify the next patient's token and identity, call them once and hand a re-routed patient to the correct clinician with a reason. Success is a server-confirmed call or visible receiving-queue handover.",
   purposeUr: "او پی ڈی میں ڈاکٹر، ماہر، سرجن اور بے ہوشی کا ڈاکٹر اگلے مریض کا ٹوکن اور شناخت چیک کرکے ایک بار بلاتے اور وجہ کے ساتھ درست ڈاکٹر کو منتقل کرتے ہیں۔ کامیابی سرور کی تصدیق یا وصول کرنے والی قطار میں واضح منتقلی ہے۔ اردو متن مقامی جائزے تک مسودہ ہے۔",
   steps: [
-  "Open Clinical OPD / IPD → My live queue. Verify token date, MRN, slip and patient name. Keep the server's order; a current consultation precedes waiting patients, and re-routed arrivals show ↪ and the reason.",
+  "Open Clinical OPD / IPD → My live queue. Verify token date, MRN, slip and patient name. Keep the server's order; a current consultation precedes waiting patients, and re-routed arrivals show the transfer icon and the reason.",
   "Select Call patient, verify identity in the dialog and Confirm. The server marks InConsultation and announces the patient. Call again deliberately repeats the announcement. Pending approvals, closed entries, records-only access and a disconnected realtime stream prevent new actions.",
   "With re-route permission, choose Re-route patient, select an active doctor or department from the catalogue, enter 3–500 characters explaining why, tell the patient the destination and Confirm. Reception and the destination queue update; department assignment may need reception.",
   "A lost reply freezes the action and blocks navigation. Re-read queue to reconcile, inspect status/last-call time and verify the handover with reception. Finish reconciliation only returns to the queue; it never retries or asserts a missing outcome.",
@@ -13679,27 +13679,27 @@ consents_doctor: {
   ot_board: {
     title: "Live OT status board",
     titleUr: "براہ راست آپریشن تھیٹر سٹیٹس بورڈ",
-    purpose: "Airport-style live operating theatre status board visible from any hospital terminal, displaying real-time suite readiness (🟢 Available, 🔴 In-Surgery, 🟡 Cleaning-Prep, ⚠️ Emergency Hold, ⚪ Out of Service), active surgical procedure and primary surgeon, timing metrics, and next scheduled procedure, with strict patient anonymity under Rule 01511e9050 and MSDS COP 31-33.",
+    purpose: "Airport-style live operating theatre status board visible from any hospital terminal, displaying real-time suite readiness (Available, In-Surgery, Cleaning-Prep, Emergency Hold, Out of Service), active surgical procedure and primary surgeon, timing metrics, and next scheduled procedure, with strict patient anonymity under Rule 01511e9050 and MSDS COP 31-33.",
     purposeUr: "ایم ایس ڈی ایس سی او پی 31 تا 33 اور قاعدہ 01511e9050 کے تحت ہسپتال کے کسی بھی ٹرمینل پر فلائٹ بورڈ کے طرز پر آپریشن تھیٹرز کی لائیو صورتحال (دستیاب، زیر سرجری، صفائی/تیاری، ہنگامی ہولڈ، غیر فعال)، جاری جراحی اور سرجن کا نام، وقت کی پیمائش اور اگلے آپریشن کی معلومات بغیر مریض کی شناخت ظاہر کیے دیکھنا۔",
     steps: [
       "Open Operating Theatre → Live OT Status Board (ot_board) to view real-time suite readiness across all surgical rooms.",
       "Review the summary status counters: monitor total suites, in-surgery cases, available rooms, cleaning turnover, emergency holds, and out-of-service rooms at a glance.",
-      "Check room readiness indicators: green (🟢 Available), pulsing red (🔴 In-Surgery), yellow (🟡 Cleaning-Prep), orange alert (⚠️ Emergency Hold), and grey (⚪ Out of Service) per Rule 01511e9050.",
+      "Read the status label on each room: green (Available), red (In-Surgery), yellow (Cleaning-Prep), an alert marker (Emergency Hold), or grey (Out of Service).",
       "Inspect active surgical case: for rooms in surgery, review the procedure and primary surgeon details, actual start time, and elapsed surgical duration.",
       "Verify patient anonymity: note that no patient names or MRNs appear on this terminal display board to preserve privacy under Rule 01511e9050.",
       "Review next scheduled procedure: see upcoming surgical cases and scheduled start times to anticipate room turnover and patient transfer from wards.",
-      "Toggle view layouts: click 'Table View' for a compact airport departure-style layout, or 'Grid View' for rich room cards.",
-      "Inspect suite details: click 'Inspect' on any theatre room to view full timeline metrics, turnover buffer status, and upcoming bookings."
+      "Choose Table view for a compact list or Grid view for room cards. When the connection loses live updates, use Refresh board to check the current status.",
+      "Choose Inspect on a room to see its current status, case timings, and next scheduled procedure. Press Escape to return to the board."
     ],
     stepsUr: [
       "آپریشن تھیٹر مینو سے 'براہ راست آپریشن تھیٹر سٹیٹس بورڈ' (ot_board) کھولیں تاکہ تمام تھیٹرز کی تازہ ترین صورتحال کا جائزہ لیا جا سکے۔",
       "خلاصہ کاؤنٹرز کا جائزہ لیں: کل تھیٹرز، زیر سرجری کمرے، دستیاب، صفائی کی حالت اور ایمرجنسی ہولڈز کی تعداد ایک نظر میں دیکھیں۔",
-      "تھیٹر کی تیاری کے رنگین اشاریے دیکھیں: سبز (دستیاب)، سرخ (سرجری جاری ہے)، پیلا (صفائی/تیاری)، نارنجی (ہنگامی ہولڈ) اور سرمئی (غیر فعال) قاعدہ 01511e9050 کے تحت۔",
+      "تھیٹر کی حالت کا لیبل دیکھیں: سبز (دستیاب)، سرخ (سرجری جاری ہے)، پیلا (صفائی/تیاری)، انتباہی نشان (ہنگامی ہولڈ) یا سرمئی (غیر فعال)۔",
       "جاری سرجری کی تفصیلات دیکھیں: جاری آپریشن، سرجن کا نام، آغاز کا وقت اور کتنا وقت گزر چکا ہے ملاحظہ کریں۔",
       "مریض کی رازداری کی تصدیق: اس عوامی ڈسپلے بورڈ پر کسی بھی مریض کا نام یا ایم آر این ظاہر نہیں کیا جاتا (قاعدہ 01511e9050)۔",
       "اگلے شیڈول شدہ آپریشن کا جائزہ لیں: اگلی سرجری اور اس کے شروع ہونے کا وقت دیکھیں تاکہ وارڈ سے مریض کی منتقلی اور کمرے کی تیاری کی پیشگی منصوبہ بندی ہو سکے۔",
-      "ترتیب تبدیل کریں: فلائٹ انفارمیشن بورڈ کے انداز کے لیے 'ٹیبل ویو' یا تفصیلی کارڈز کے لیے 'گرڈ ویو' کا انتخاب کریں۔",
-      "کمرے کی تفصیلی جانچ: کسی بھی تھیٹر پر 'معائنہ' دبائیں تاکہ وقت کا مکمل ریکارڈ اور اگلی بکنگز دیکھی جا سکیں۔"
+      "فہرست کے لیے جدول کی ترتیب یا کمروں کے لیے کارڈز کی ترتیب منتخب کریں۔ براہ راست اپ ڈیٹس رک جائیں تو موجودہ حالت دیکھنے کے لیے بورڈ تازہ کریں۔",
+      "حالت، آپریشن کے اوقات اور اگلا مقررہ آپریشن دیکھنے کے لیے تھیٹر پر معائنہ دبائیں۔ بورڈ پر واپس آنے کے لیے Escape دبائیں۔"
     ],
     faq: [
       [
@@ -14308,7 +14308,7 @@ consents_doctor: {
       "Click Record Consumable to submit to the operative booking via POST /ot/bookings/{id}/consumables with idempotent protection.",
       "If an item was scanned mistakenly, click Reverse Scan and enter a mandatory clinical explanation (min 3 characters) to record a statutory reversal under Rule f228c617bd.",
       "When the surgical procedure is finished and the WHO Safety Checklist Sign Out pause is verified, click Complete Surgery to transition booking to Cleaning via POST /ot/bookings/{id}/complete-surgery.",
-      "Once the housekeeping team finishes terminal disinfection, click Complete Cleaning to mark theatre room Available (🟢) and booking Completed via POST /ot/bookings/{id}/complete-cleaning."
+      "Once the housekeeping team finishes terminal disinfection, click Complete Cleaning to mark theatre room Available and booking Completed via POST /ot/bookings/{id}/complete-cleaning."
     ,
 "Drug: Medicine search by name; Pharmacy adds a missing medicine to the formulary."],
     stepsUr: [
@@ -14326,7 +14326,7 @@ consents_doctor: {
     faq: [
       [
         "How does the operative lifecycle state machine progress in ot_intraop?",
-        "A booking starts as Scheduled or EmergencyHold. Clicking 'Start Surgery' moves it to InProgress (In-Surgery). When surgery completes, clicking 'Complete Surgery' moves it to Cleaning (Cleaning-Prep). Finally, clicking 'Complete Cleaning' marks the theatre Available (🟢) and completes the booking."
+        "A booking starts as Scheduled or EmergencyHold. Clicking 'Start Surgery' moves it to InProgress (In-Surgery). When surgery completes, clicking 'Complete Surgery' moves it to Cleaning (Cleaning-Prep). Finally, clicking 'Complete Cleaning' marks the theatre Available and completes the booking."
       ],
       [
         "Can mistaken consumable scans be deleted from the theatre record?",
@@ -14338,7 +14338,7 @@ consents_doctor: {
       ],
       [
         "What happens when theatre cleaning is completed?",
-        "Calling POST /ot/bookings/{id}/complete-cleaning finalizes the booking status to Completed, updates the theatre room state back to Available (🟢) on the live OT Board, and unlocks the room for subsequent scheduled cases."
+        "Calling POST /ot/bookings/{id}/complete-cleaning finalizes the booking status to Completed, updates the theatre room state back to Available on the live OT Board, and unlocks the room for subsequent scheduled cases."
       ],
       [
         "How do realtime events update the intra-operative screen?",

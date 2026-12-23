@@ -1,3 +1,5 @@
+import { DialogFrame } from "../components";
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState } from "react";
 import {
   Empty,
@@ -460,7 +462,7 @@ export function DischargeSummary({
       {/* Signed Author Stamp Notice (MSDS IMS 147) */}
       {isFinal && currentSummary && (
         <div className="alert alert-success d-flex align-items-center mb-3 py-2">
-          <div className="me-2 fs-4">🖋️</div>
+          <div className="me-2 fs-4"><UiIcon name="edit" /></div>
           <div>
             <strong>{t("Final Clinical Record Signed:", "حتمی کلینیکل ریکارڈ تصدیق شدہ:")}</strong>{" "}
             {t("Signed by", "دستخط کنندہ")} <strong>{currentSummary.signer_name || currentSummary.created_by_name}</strong>
@@ -481,7 +483,7 @@ export function DischargeSummary({
       {/* Incomplete Form Warnings (rule:6ac70d5b94) */}
       {missingFields.length > 0 && !isFinal && (
         <div className="alert alert-danger py-2 mb-3">
-          <strong>⚠️ {t("Required Summary Information Missing:", "لازمی معلومات نامکمل ہیں:")}</strong>
+          <strong><UiIcon name="alert" /> {t("Required Summary Information Missing:", "لازمی معلومات نامکمل ہیں:")}</strong>
           <ul className="mb-0 small ps-3">
             {missingFields.map((f) => (
               <li key={f}>
@@ -635,7 +637,7 @@ export function DischargeSummary({
                     setIcdResults([]);
                   }}
                 >
-                  🔍 {t("Search ICD Code", "آئی سی ڈی کوڈ تلاش کریں")}
+                  <UiIcon name="search" /> {t("Search ICD Code", "آئی سی ڈی کوڈ تلاش کریں")}
                 </button>
               )}
             </div>
@@ -845,7 +847,7 @@ export function DischargeSummary({
           {outcome === "Transferred" && (
             <div className="p-3 bg-light border border-info rounded mb-3">
               <h6 className="fw-bold text-primary mb-2">
-                📋 {t("Transfer & Referral Slip Arrangements (rule:a0859fbcc9)", "منتقلی اور ریفرل سلپ انتظامات")}
+                <UiIcon name="clipboard" /> {t("Transfer & Referral Slip Arrangements (rule:a0859fbcc9)", "منتقلی اور ریفرل سلپ انتظامات")}
               </h6>
               <div className="row g-3">
                 <div className="col-md-6">
@@ -950,7 +952,7 @@ export function DischargeSummary({
                         data-help="discharge_summary.print_btn"
                         onClick={handlePrintA4}
                       >
-                        🖨️ {outcome === "Transferred" ? t("Print Referral Slip", "ریفرل سلپ پرنٹ کریں") : t("Print A4 Summary", "سمری پرنٹ کریں")}
+                        <UiIcon name="printer" /> {outcome === "Transferred" ? t("Print Referral Slip", "ریفرل سلپ پرنٹ کریں") : t("Print A4 Summary", "سمری پرنٹ کریں")}
                       </button>
                       <button
                         type="button"
@@ -958,7 +960,7 @@ export function DischargeSummary({
                         data-help="discharge_summary.pdf_btn"
                         onClick={handleDownloadPdf}
                       >
-                        📄 {t("Download PDF", "پی ڈی ایف ڈاؤن لوڈ")}
+                        <UiIcon name="document" /> {t("Download PDF", "پی ڈی ایف ڈاؤن لوڈ")}
                       </button>
                     </>
                   )}
@@ -972,7 +974,7 @@ export function DischargeSummary({
                         setCorrectionErrors({});
                       }}
                     >
-                      ✏️ {t("Add Correction", "تصحیح شامل کریں")}
+                      <UiIcon name="edit" /> {t("Add Correction", "تصحیح شامل کریں")}
                     </button>
                   )}
                 </div>
@@ -997,7 +999,7 @@ export function DischargeSummary({
                       onClick={handleSignSummary}
                       disabled={write.busy}
                     >
-                      🖋️ {write.busy ? t("Signing...", "دستخط ہو رہے ہیں...") : t("Sign & Finalize", "دستخط اور تصدیق")}
+                      <UiIcon name="edit" /> {write.busy ? t("Signing...", "دستخط ہو رہے ہیں...") : t("Sign & Finalize", "دستخط اور تصدیق")}
                     </button>
                   )}
                 </div>
@@ -1042,19 +1044,14 @@ export function DischargeSummary({
 
       {/* CORRECTION MODAL */}
       {showCorrectionModal && (
-        <div
-          className="modal show d-block"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-          tabIndex={-1}
-          role="dialog"
-        >
+        <DialogFrame className="native-dialog" titleId="DischargeSummary-dialog-title-1" onClose={() => setShowCorrectionModal(false)} closable={!(write.busy)}>
           <div className="modal-dialog modal-dialog-centered" role="document">
             <div className="modal-content">
               <div className="modal-header bg-light">
-                <h5 className="modal-title fw-bold">
+                <h5 id="DischargeSummary-dialog-title-1" className="modal-title fw-bold">
                   {t("Add Official Summary Addendum / Correction", "سرکاری تصحیح شامل کریں")}
                 </h5>
-                <button
+                <button disabled={write.busy}
                   type="button"
                   className="btn-close"
                   aria-label="Close"
@@ -1135,21 +1132,16 @@ export function DischargeSummary({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
 
       {/* ICD SEARCH MODAL (rule:73f0bf7236) */}
       {showIcdModal && (
-        <div
-          className="modal show d-block"
-          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-          tabIndex={-1}
-          role="dialog"
-        >
+        <DialogFrame className="native-dialog" titleId="DischargeSummary-dialog-title-2" onClose={() => setShowIcdModal(false)}>
           <div className="modal-dialog modal-dialog-centered modal-lg" role="document">
             <div className="modal-content">
               <div className="modal-header bg-light">
-                <h5 className="modal-title fw-bold">
+                <h5 id="DischargeSummary-dialog-title-2" className="modal-title fw-bold">
                   {t("Search ICD Diagnosis Classification", "آئی سی ڈی تشخیص تلاش کریں")}
                 </h5>
                 <button
@@ -1223,7 +1215,7 @@ export function DischargeSummary({
               </div>
             </div>
           </div>
-        </div>
+        </DialogFrame>
       )}
     </div>
   );

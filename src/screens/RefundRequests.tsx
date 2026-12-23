@@ -352,11 +352,11 @@ export function RefundRequests({
           <Empty>{tr("No requests found.")}</Empty>
         )}
         {approvals.data?.map((a) => (
-          <article key={a.request_id}>
+          <article className="reception-record-row" key={a.request_id}>
             <p>
               #{a.request_id} · {tr(a.status)} · {a.summary}
             </p>
-            <p>{a.decision_note}</p>
+            {a.decision_note && <p className="muted">{a.decision_note}</p>}
           </article>
         ))}
       </section>

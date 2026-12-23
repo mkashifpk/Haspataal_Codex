@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { help } from "../help";
 import { call } from "../bridge";
 import type { HandbookOut } from "../generated/help_center";
@@ -11,8 +11,18 @@ import {
 } from "../foundation-help";
 import { foundationErrors } from "../foundation-errors";
 import catalogue from "../foundation-catalogue.json";
+import handbookMedia from "../handbook-media.json";
 import taskHelp from "../foundation-task-map.json";
 import { tr } from "../i18n";
+
+function workspaceGuideParagraphs(text = ""): string[] {
+  const sentences = text.trim().split(/(?<=[.!?۔؟])\s+/).filter(Boolean);
+  const paragraphs: string[] = [];
+  for (let i = 0; i < sentences.length; i += 3) {
+    paragraphs.push(sentences.slice(i, i + 3).join(" "));
+  }
+  return paragraphs;
+}
 
 export function Help({
   screen,
@@ -27,6 +37,9 @@ export function Help({
   language: string;
   onClose: () => void;
 }) {
+  const indexId = useId();
+  const article = useRef<HTMLElement>(null);
+  const [indexOpen, setIndexOpen] = useState(false);
   const [query, setQuery] = useState(""),
     [selected, setSelected] = useState(initialPage || screen),
     [error, setError] = useState<unknown>(),
@@ -87,7 +100,7 @@ export function Help({
     })),
     ...workspaces.map((w) => ({
       id: w.page,
-      title: `${ur ? w.label_ur : w.label} · ${t("foundation guide", "بنیادی رہنما")}`,
+      title: `${ur ? w.label_ur : w.label} · ${t("workspace guide", "کام کی جگہ کا رہنما")}`,
       text: JSON.stringify([
         w.label,
         w.label_ur,
@@ -112,7 +125,9 @@ export function Help({
       if (event.key === "F1") {
         event.preventDefault();
         setSelected(screen);
+        setIndexOpen(false);
         setQuery("");
+        article.current?.closest("dialog")?.scrollTo(0, 0);
       }
     };
     document.addEventListener("keydown", contextual);
@@ -120,7 +135,13 @@ export function Help({
   }, [screen]);
   function open(id: string) {
     setSelected(id);
+    setIndexOpen(false);
     setError(undefined);
+    requestAnimationFrame(() => {
+      const heading = article.current?.querySelector("h1");
+      heading?.setAttribute("tabindex", "-1");
+      heading?.focus();
+    });
   }
   function instructions(id: string, roleTasks = false) {
     const p = help[id];
@@ -199,7 +220,11 @@ export function Help({
   return (
     <Modal title={t("Help & handbook", "مدد اور رہنما")} onClose={onClose}>
       <div className="help-layout">
-        <aside aria-label={t("Handbook pages", "رہنما صفحات")}>
+        <button type="button" className="help-index-toggle" data-help="help.search"
+          aria-expanded={indexOpen} aria-controls={indexId} onClick={() => setIndexOpen(!indexOpen)}>
+          {indexOpen ? t("Hide page index", "صفحات کی فہرست چھپائیں") : t("Search or browse pages", "صفحات تلاش کریں یا دیکھیں")}
+        </button>
+        <aside id={indexId} data-expanded={indexOpen} aria-label={t("Handbook pages", "رہنما صفحات")}>
           <input
             data-help="help.search"
             aria-label={tr("Search handbook")}
@@ -219,6 +244,7 @@ export function Help({
             <button
               data-help="help.search"
               className={p.id === selected ? "selected" : ""}
+              aria-current={p.id === selected ? "page" : undefined}
               key={p.id}
               onClick={() => open(p.id)}
             >
@@ -226,7 +252,7 @@ export function Help({
             </button>
           ))}
         </aside>
-        <article className="help-article" key={selected}>
+        <article ref={article} className="help-article" key={selected}>
           <span className="eyebrow">
             {t(
               "STAFF HANDBOOK · translation and human journey review pending",
@@ -279,7 +305,13 @@ export function Help({
                 ))}
               {outline && faq(selected)}
               {phase1Screens.includes(selected) &&
-                (outline || selected !== "settings") && (
+                (outline || selected !== "settings") &&
+                (Object.hasOwn(handbookMedia.pending, selected) ? (
+                  <p className="notice">
+                    {t("A verified example is pending. Follow the steps above for this screen.",
+                       "تصدیق شدہ مثال ابھی دستیاب نہیں۔ اس صفحے کے لیے اوپر دیے گئے مراحل پر عمل کریں۔")}
+                  </p>
+                ) : (
                   <figure className="handbook-example">
                     <img
                       src={
@@ -300,7 +332,7 @@ export function Help({
                       )}
                     </figcaption>
                   </figure>
-                )}
+                ))}
               {selected === "settings" && allowed.has("it_console") && (
                 <figure className="handbook-example">
                   <img
@@ -338,7 +370,7 @@ export function Help({
                       onClick={() => open(w.page)}
                     >
                       {ur ? w.label_ur : w.label} ·{" "}
-                      {t("foundation guide", "بنیادی رہنما")}
+                      {t("workspace guide", "کام کی جگہ کا رہنما")}
                     </button>
                   ))}
                 </>
@@ -351,17 +383,12 @@ export function Help({
                 {foundationJourney.title[lang]}
               </h1>
               <p className="notice">
-                {selectedWorkspace.code === "ward_nurse" ? t(
-                  "Ward Nursing: the delivered bed, vitals, medication record, verbal orders, education and assessment tasks below follow your current permissions. Later tasks and named human acceptance remain pending.",
-                  "وارڈ نرسنگ: نیچے فراہم کردہ بستر، پیمائش، دوا ریکارڈ، زبانی احکام، رہنمائی اور جائزہ کام موجودہ اجازت کے مطابق ہیں۔ بعد کے کام اور نامزد انسانی قبولیت باقی ہیں۔",
-                ) : t(
-                  "Scope: the eleven Phase 1 screens, including the permitted System (IT) parts of Settings. Later clinical, financial and other IT workspace journeys remain outside this guide. Available tasks follow your combined permissions; a role name never grants an action.",
-                  "دائرہ: پہلے مرحلے کے گیارہ صفحات اور ترتیبات کے مجاز نظام (آئی ٹی) حصے۔ بعد کے طبی، مالی اور دیگر آئی ٹی کام رہنما سے باہر ہیں۔ کام موجودہ مجموعی اجازت پر ہیں؛ کردار کا نام خود اجازت نہیں دیتا۔",
-                )}
+                {t("This guide lists the tasks available in your workspace. Access follows your permissions and the hospital’s active services.",
+                   "یہ رہنما آپ کی کام کی جگہ کے دستیاب کام دکھاتا ہے۔ رسائی آپ کی اجازتوں اور ہسپتال کی فعال خدمات کے مطابق ہے۔")}
               </p>
-              <p className="lead">
-                {workspaceFocus[selectedWorkspace.code]?.[lang]}
-              </p>
+              {workspaceGuideParagraphs(workspaceFocus[selectedWorkspace.code]?.[lang]).map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
               {(outline?.roles || []).map((role) => (
                 <section key={role}>
                   <h2 dir="auto">{role}</h2>
@@ -370,8 +397,8 @@ export function Help({
                       "Follow the ward journey above and the task-specific FAQs below. Verify the patient for each entry, preserve original records, and hand over a refusal or missing plan to the responsible team. A read-only permission never grants recording or administration.",
                       "اوپر وارڈ کا طریقہ اور نیچے ہر کام کے سوالات پڑھیں۔ ہر اندراج میں مریض ملائیں، اصل ریکارڈ رکھیں، انکار یا غائب منصوبہ متعلقہ ٹیم کو دیں۔ صرف پڑھنے کی اجازت اندراج یا دوا دینے کی اجازت نہیں۔",
                     ) : t(
-                      "For this role, use the granted foundation task index below. Requesters track My requests; eligible approvers review and confirm decisions; establishment managers use Facility only when offered. A read-only account reads fresh records from an authorized upstream colleague and does not create or decide them.",
-                      "اس کردار میں نیچے دیے مجاز بنیادی کام کریں۔ درخواست کنندہ اپنی درخواستیں دیکھے؛ مجاز منظوری دینے والا جائزہ اور تصدیق کرے؛ ہسپتال منتظم کو حصہ ملے تب ہی استعمال کرے۔ صرف پڑھنے والا مجاز ساتھی کے نئے ریکارڈ دیکھے، خود نہ بنائے یا فیصلہ کرے۔",
+                      "Use the permitted task index below. Requesters track My requests; eligible approvers review and confirm decisions; establishment managers use Facility only when offered. A read-only account reads fresh records from an authorized upstream colleague and does not create or decide them.",
+                      "نیچے دیے گئے مجاز کاموں کی فہرست استعمال کریں۔ درخواست کنندہ اپنی درخواستیں دیکھے؛ مجاز منظوری دینے والا جائزہ اور تصدیق کرے؛ ہسپتال منتظم کو حصہ ملے تب ہی استعمال کرے۔ صرف پڑھنے والا مجاز ساتھی کے نئے ریکارڈ دیکھے، خود نہ بنائے یا فیصلہ کرے۔",
                     )}
                   </p>
                   <p>
@@ -406,8 +433,8 @@ export function Help({
               </ol>
               <h2>
                 {t(
-                  "How do I…? Supported foundation task index",
-                  "کیسے کروں؟ مجاز بنیادی کاموں کی فہرست",
+                  "How do I…? Workspace task index",
+                  "کیسے کروں؟ کام کی جگہ کے مجاز کاموں کی فہرست",
                 )}
               </h2>
               {related.map((id) => (

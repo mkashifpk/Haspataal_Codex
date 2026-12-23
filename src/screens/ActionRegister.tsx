@@ -622,18 +622,20 @@ export function ActionRegister({
                 />
               </Field>
             </div>
-            <button
-              data-help="acr.pdf"
-              type="button"
-              onClick={(e) => {
-                if (e.currentTarget.form?.reportValidity()) void paper(true);
-              }}
-            >
-              {t("Preview action register PDF", "اعمال رجسٹر پی ڈی ایف دیکھیں")}
-            </button>
-            <button data-help="acr.pdf">
-              {t("Save action register PDF", "اعمال رجسٹر پی ڈی ایف محفوظ")}
-            </button>
+            <div className="toolbar">
+              <button
+                data-help="acr.pdf"
+                type="button"
+                onClick={(e) => {
+                  if (e.currentTarget.form?.reportValidity()) void paper(true);
+                }}
+              >
+                {t("Preview action register PDF", "اعمال رجسٹر پی ڈی ایف دیکھیں")}
+              </button>
+              <button data-help="acr.pdf">
+                {t("Save action register PDF", "اعمال رجسٹر پی ڈی ایف محفوظ")}
+              </button>
+            </div>
           </fieldset>
         </form>
       )}

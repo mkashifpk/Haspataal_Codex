@@ -388,7 +388,7 @@ export function BedMatrix({
       data-write-pending={write.blocked || undefined}
       data-unsaved={!!draft || undefined}
     >
-      <header className="bed-board-heading">
+      <header className="section-heading">
         <div>
           <h1>{t("Live bed matrix", "بستروں کی تازہ صورت حال")}</h1>
           <p>
@@ -428,7 +428,7 @@ export function BedMatrix({
       <LoadState loading={loading} error={error} retry={() => void refresh()} />
       {!draft && feedback}
       <fieldset disabled={blocked || !!draft}>
-        <div className="bed-board-filters">
+        <div className="field-action-row">
           <Field label={t("Ward to show", "دکھانے والا وارڈ")}>
             <select
               data-help="beds.filters"

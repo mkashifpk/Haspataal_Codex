@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { api, ApiError } from "../bridge";
 import { ErrorBox, Field, LoadState, Modal, useLoad } from "../components";
 import { cashBackReviewKey, type CashBackDrawer } from "../cash-back-safety";
@@ -145,6 +145,7 @@ export function TicketLookup({
   disabled: boolean;
 }) {
   const [value, setValue] = useState("");
+  const hintId = useId();
   return (
     <form
       className="card"
@@ -154,12 +155,8 @@ export function TicketLookup({
       }}
       data-unsaved="false"
     >
-      <Field
-        label={tr("OPD slip number")}
-        hint={tr(
-          "Scan the slip barcode and press Enter, or type its full number.",
-        )}
-      >
+      <div className="reception-control-row">
+        <Field label={tr("OPD slip number")}>
         <input
           data-help="desk.lookup"
           value={value}
@@ -167,11 +164,16 @@ export function TicketLookup({
           maxLength={100}
           disabled={disabled}
           autoComplete="off"
+          aria-describedby={hintId}
         />
-      </Field>
-      <button data-help="desk.lookup" disabled={disabled || !value.trim()}>
-        {tr("Open slip")}
-      </button>
+        </Field>
+        <button type="submit" data-help="desk.lookup" disabled={disabled || !value.trim()}>
+          {tr("Open slip")}
+        </button>
+      </div>
+      <p className="muted fine" id={hintId}>
+        {tr("Scan the slip barcode and press Enter, or type its full number.")}
+      </p>
     </form>
   );
 }
@@ -410,29 +412,31 @@ export function CashBackModal({
           </>
         )}
         <WriteFeedback write={write} onCheck={reload} />
-        <button
-          data-help="desk.refresh"
-          disabled={write.busy}
-          onClick={() => void reload()}
-        >
-          {tr("Refresh slip")}
-        </button>
-        <button
-          data-help="cashback.shift"
-          disabled={write.blocked}
-          onClick={async () => {
-            if (write.blocked) return;
-            setSessionError(undefined);
-            try {
-              const r = await window.terminal.call("logout", { all: false });
-              if (!r.ok) throw new ApiError(r);
-            } catch (e) {
-              setSessionError(e);
-            }
-          }}
-        >
-          {tr("Sign out; leave cash-back pending")}
-        </button>
+        <div className="actions">
+          <button
+            data-help="desk.refresh"
+            disabled={write.busy}
+            onClick={() => void reload()}
+          >
+            {tr("Refresh slip")}
+          </button>
+          <button
+            data-help="cashback.shift"
+            disabled={write.busy}
+            onClick={async () => {
+              if (write.busy) return;
+              setSessionError(undefined);
+              try {
+                const r = await window.terminal.call("logout", { all: false });
+                if (!r.ok) throw new ApiError(r);
+              } catch (e) {
+                setSessionError(e);
+              }
+            }}
+          >
+            {tr("Sign out; leave cash-back pending")}
+          </button>
+        </div>
       </Modal>
     </div>
   );

@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 /**
  * Screen 140: diagnostic_partners
  * "Partner laboratories and imaging centres"
@@ -475,17 +477,17 @@ export const DiagnosticPartners: React.FC<DiagnosticPartnersProps> = ({
                       <div className="mt-1">
                         {expiryInfo.status === "expired" && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-red-100 text-red-800 border border-red-300">
-                            ⛔ MOU Expired (Dispatches Halted)
+                            <UiIcon name="stop" /> MOU Expired (Dispatches Halted)
                           </span>
                         )}
                         {expiryInfo.status === "expiring_soon" && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">
-                            ⚠️ Expiring ({expiryInfo.daysLeft} days left)
+                            <UiIcon name="alert" /> Expiring ({expiryInfo.daysLeft} days left)
                           </span>
                         )}
                         {expiryInfo.status === "valid" && (
                           <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium bg-green-100 text-green-800">
-                            ✓ Valid ({expiryInfo.daysLeft} days left)
+                            <UiIcon name="check" /> Valid ({expiryInfo.daysLeft} days left)
                           </span>
                         )}
                       </div>
@@ -554,7 +556,7 @@ export const DiagnosticPartners: React.FC<DiagnosticPartnersProps> = ({
                   ? "Register Diagnostic Referral Partner | نیا پارٹنر درج کریں"
                   : `Update / Renew Partner: ${editingPartner?.name}`}
               </h2>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 onClick={() => {
                   setShowAddModal(false);
@@ -564,7 +566,7 @@ export const DiagnosticPartners: React.FC<DiagnosticPartnersProps> = ({
                 className="text-gray-400 hover:text-gray-600 text-lg font-bold"
                 data-help="diagnostic_partners.btn_cancel_partner"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

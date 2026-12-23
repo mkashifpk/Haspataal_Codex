@@ -1,3 +1,4 @@
+import { UiIcon } from "./UiIcon";
 import { WorkspaceIcon } from "./WorkspaceIcon";
 import { RecordReviewWorklist } from "./screens/RecordReviewWorklist";
 import { RecordDeficiencies, canReadDeficiencies, deficiencyLimit, isDeficiencyScreen } from "./screens/RecordDeficiencies";
@@ -78,12 +79,12 @@ import { VitalsFlowsheet } from './screens/VitalsFlowsheet';
 import { DoctorInpatients } from './screens/DoctorInpatients';
 import { MedicationOrdersDoctor } from './screens/MedicationOrdersDoctor';
 import { CostEstimates } from './screens/CostEstimates';
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, call, resetRequests } from "./bridge";
 import type { MeOut, LicenseStatusOut, HealthOut } from "./generated/login";
 import type { EstablishmentOut } from "./generated/facility_profile";
 import type { HandbookOut } from "./generated/help_center";
-import { Details, ErrorBox, Field, Modal, useLoad } from "./components";
+import { Details, DialogFrame, ErrorBox, Field, Modal, useLoad } from "./components";
 import { Connection } from "./screens/Connection";
 import { Login, ChangePassword } from "./screens/Login";
 import { Settings, TerminalIdentity } from "./screens/Settings";
@@ -225,132 +226,207 @@ import { hasUnsavedChanges } from "./unsaved";
 import { createMetadataFlight } from "./metadata-flight";
 import { createBootstrapSeed } from "./bootstrap-seed";
 type WorkspaceSnapshot = {establishment:EstablishmentOut;settings:any;me:MeOut;permittedWorkspaces:MeOut["workspaces"]};
-const labels: Record<string, [string, string, string]> = {
-  equipment_maintenance: ["Medical equipment and maintenance", "طبی آلات اور دیکھ بھال", "⚙"],
-  equipment_maintenance_ops: ["Medical equipment and maintenance", "طبی آلات اور دیکھ بھال", "⚙"],
- patient_education_ward: ["Ward health education","وارڈ میں صحت کی رہنمائی","◉"],
- mar: ["Medication administration record","دوا دینے کا ریکارڈ","▤"],
- verbal_orders_ward: ["Verbal and telephone orders","زبانی اور ٹیلی فون احکام","▤"],
- verbal_orders_er: ["Emergency Department Verbal and Telephone Orders", "ایمرجنسی ڈیپارٹمنٹ کے زبانی اور ٹیلی فون احکام", "▤"],
- vitals_tracker: ["Vitals flowsheet","حیاتیاتی پیمائش کا چارٹ","▤"],
- nursing_assessment: ["Nursing assessment and care plan","نرسنگ جائزہ و نگہداشت منصوبہ","▤"],
- my_beds: ["My beds this shift","اس شفٹ میں میرے بستر","▤"],
- doctor_inpatients: ["Inpatient rounds & discharge","داخل مریضوں کا معائنہ و ڈسچارج","▤"],
- explain_estimate: ["Explain a cost estimate","تخمینہ سمجھائیں","₨"],
- cost_estimates_billing: ["Cost estimates","متوقع اخراجات","₨"],
- cost_estimates_admissions: ["Cost estimates","متوقع اخراجات","₨"],
- consents_admissions: ["General consent at admission","داخلے پر عمومی رضامندی","▤"],
- consents_ward: ["Consents of my patients","میرے مریضوں کی رضامندی","▤"],
- consents_doctor: ["Consents: informed consent and refusal","رضامندی: باخبر رضامندی اور انکار","▤"],
- consents_triage: ["Consents in emergency department","ایمرجنسی میں رضامندیاں","📋"],
- er_board_doctor: ["ER board", "ایمرجنسی بورڈ", "🚨"],
- er_visit_doctor: ["ER visit: triage, stages, departure", "ایمرجنسی وزٹ چارٹ", "📋"],
- mlc_cases: ["Medico-legal cases", "میڈیکو لیگل کیسز", "⚖️"],
- mlc_cases_doctor: ["Medico-legal cases", "میڈیکو لیگل کیسز", "⚖️"],
- death_record: ["Death record & certificate", "ڈیتھ ریکارڈ اور سرٹیفکیٹ", "📜"],
- body_release_ward: ["Bodies awaiting handover", "میت کی حوالگی کا رجسٹر", "🤝"],
- body_release_er: ["Bodies awaiting handover (ER)", "میت کی حوالگی کا رجسٹر (ایمرجنسی)", "🤝"],
- blood_sources: ["Licensed blood sources","مجاز بلڈ سنٹرز و ذرائع","🩸"],
- blood_request: ["Request blood","خون کی درخواست","🩸"],
- transfusion_bedside: ["Bedside transfusion observation", "خون کی منتقلی کی نگرانی", "🩸"],
- transfusion_bedside_er: ["Bedside transfusion observation (ER)", "خون کی منتقلی کی نگرانی (ایمرجنسی)", "🩸"],
- transfusion_bedside_ot: ["Bedside transfusion observation (OT)", "خون کی منتقلی کی نگرانی (او ٹی)", "🩸"],
- clinical_privileges: ["Clinical privileges", "کلینیکل اختیارات", "🩺"],
- theatre_checklist_setup: ["Surgical safety checklist and theatre policy", "سرجیکل سیفٹی چیک لسٹ اور تھیٹر پالیسی", "📋"],
- cssd_setup: ["Sterile supply: sets, sterilizers, recalls", "سٹرائل سپلائی: سیٹس، سٹرلائزرز اور ریکالز", "✂️"],
- cssd_board: ["Sterilization board", "سٹرلائزیشن بورڈ", "🔬"],
- cssd_stock: ["Sterile stock and issue", "سٹرائل سٹاک اور اجراء", "📦"],
- ot_scheduling: ["OT request queue & calendar", "او ٹی شیڈولنگ اور کیلنڈر", "📅"],
- ot_board: ["Live OT status board", "براہ راست آپریشن تھیٹر سٹیٹس بورڈ", "📋"],
- pre_anaesthesia_clinic: ["Pre-anaesthesia clinic", "پری اینستھیزیا کلینک", "🩺"],
- consents_anaesthesia: ["Consents to anaesthesia", "اینستھیزیا رضامندی", "✍️"],
- safety_checklist: ["Surgical safety checklist", "جراحی سیفٹی چیک لسٹ", "🛡️"],
- safety_checklist_admin: ["Surgical safety checklist", "جراحی سیفٹی چیک لسٹ", "🛡️"],
- safety_checklist_anaesthesia: ["Surgical safety checklist", "جراحی سیفٹی چیک لسٹ", "🛡️"],
- ot_consumables_nurse: ["Consumables scan", "سامان کا اسکین", "📦"],
- ot_intraop: ["Intra-op consumables", "انٹرا آپریٹو سامان", "📋"],
- sterile_packs_ot: ["Sterile packs scan", "سٹرائل پیکس کا اسکین", "📦"],
- sterile_packs_ot_admin: ["Sterile packs audit", "سٹرائل پیکس کا آڈٹ", "📦"],
- sterile_packs_ward: ["Sterile packs scan", "سٹرائل پیکس کا اسکین", "📦"],
-  anaesthesia_record: ["Anaesthesia record", "اینستھیزیا ریکارڈ", "🩺"],
-  surgical_record_surgeon: ["Surgical record", "سرجیکل ریکارڈ", "🔪"],
-  recovery_board: ["Recovery board", "ریکوری بورڈ", "🛏"],
-  recovery_board_admin: ["Recovery board", "ریکوری بورڈ", "🛏"],
-  recovery_board_anaesthesia: ["Recovery board", "ریکوری بورڈ", "🩺"],
- blood_bank: ["Blood bank","بلڈ بینک","🩸"],
- blood_donors: ["Blood donors","خون کے عطیہ دہندگان","🩸"],
- donor_assessment: ["Donor assessment","عطیہ دہندہ کا معائنہ","🩸"],
- blood_collection: ["Blood collection","خون کا حصول","💉"],
- blood_center_lab: ["Blood center laboratory","بلڈ سنٹر لیبارٹری","🧪"],
- wristbands_admissions: ["Identity wristbands","شناختی پٹیاں","▤"],
- wristbands_ward: ["Identity wristbands","شناختی پٹیاں","▤"],
- own_medicines_ward: ["Patient's own medicines","مریض کی اپنی ادویات","▤"],
- own_medicines_pharmacy: ["Identify patients' own medicines","مریض کی ادویات کی شناخت","Rx"],
-  bed_matrix: ["Live bed matrix", "بستروں کی تازہ صورت حال", "▦"],
-  roll_call: ["Roll call", "حاضری کی فہرست", "☑"],
-  pending_admissions: ["Pending admissions & allocation", "منتظر داخلے اور بستر کی تعیناتی", "▤"],
-  duty_roster: ["Nursing duty roster", "نرسنگ ڈیوٹی روسٹر", "▦"],
-  imaging_repeats: ["Repeated images register","دوبارہ عکس کا رجسٹر","▤"],
-  imaging_outsourced: ["Outsourced examinations","بیرونی مرکز کے معائنے","↗"],
-  radiology_worklist: ["Imaging worklist", "عکس نگاری کی فہرست", "▤"],
-  charity_override: ["Zakat / charity override", "زکوٰۃ / فلاحی امداد", "₨"],
-  otc: ["OTC mode", "بغیر نسخہ فروخت", "Rx"],
-  order_queries: ["Order queries", "حکم کے سوالات", "?"],
-  dispense: ["Dispense", "دوا فراہم کریں", "Rx"],
-  rx_queue: ["Prescription queue", "نسخوں کی قطار", "Rx"],
-  home_visit_record: ["Record a home visit", "گھر کے دورے کا اندراج", "⌂"],
-  patient_programmes: ["Preventive programmes of a patient", "مریض کے حفاظتی پروگرام", "◷"],
-  patient_programmes_triage: ["Preventive programmes of a patient (Triage)", "مریض کے حفاظتی پروگرام (ٹرائیج)", "◷"],
-  patient_education: ["Health education given", "دی گئی صحت کی رہنمائی", "◉"],
-  referral_register: ["Referral register", "حوالہ رجسٹر", "▤"],
-  external_referral: ["Refer out (external referral)", "بیرونی مرکز کو حوالہ", "↗"],
-  lab_orders_results: ["Lab & imaging orders + results", "لیب و عکس کے احکامات اور نتائج", "⌁"],
-  eprescription: ["E-prescription builder", "دوائی کا نسخہ", "Rx"],
-  consultation: ["Consultation (EMR)", "معائنہ (طبی ریکارڈ)", "▤"],
-  icd_picker: ["ICD code picker", "تشخیصی کوڈ کا انتخاب", "⌕"],
-  doctor_queue: ["My live queue", "میری جاری قطار", "≡"],
-  app_shell: ["Workspace home", "کام کی جگہ", "⌂"],
-  workspace_picker: ["Workspaces", "کام کی جگہیں", "▦"],
-  notifications: ["Notifications", "اطلاعات", "◷"],
-  approval_queue: ["Approvals", "منظوریاں", "✓"],
-  charity_approvals: ["Charity approvals", "فلاحی منظوری", "♡"],
-  my_cash_shift: ["My cash shift", "میری کیش شفٹ", "₨"],
-  lab_only_walkin: ['Lab-only walk-in','صرف لیب کے لیے آمد','⚗'],
-  lab_verification: ['Verification queue','تصدیق کی قطار','✓'],
-  imaging_quality_setup: ['Imaging turnaround, critical findings and policy','عکس نگاری کی مدت، اہم نتائج اور پالیسی','⚙'],
-  diagnostic_services_list: ['Diagnostic services list','تشخیصی خدمات کی فہرست','▤'],
-  lab_send_outs: ['Samples sent to partner laboratories','شراکت دار لیب کو بھیجے گئے نمونے','↗'],
-  lab_bench: ['Scanner-first lab bench','اسکینر سے لیب بنچ','⚗'],
-  critical_results_doctor: ['Critical results to acknowledge','تسلیم کرنے والے اہم نتائج','!'],
-  critical_results_radiology: ["Critical results to tell","فوری بتانے والے اہم نتائج","!"],
-  critical_results_verifier: ['Critical results to tell','فوری بتانے والے اہم نتائج','!'],
-  critical_results_bench: ['Critical results to tell','فوری بتانے والے اہم نتائج','!'],
-  critical_results_ward: ["Critical results of my patients","میرے مریضوں کے ہنگامی نتائج","!"],
-  critical_results_er: ["Emergency Department Critical Communication", "ایمرجنسی شعبے میں تشویشناک نتائج کی اطلاع", "!"],
-  queue_management: ["Queue management", "قطاروں کا انتظام", "≡"],
+const labels: Record<string, [string, string]> = {
+  equipment_maintenance: ["Medical equipment and maintenance", "طبی آلات اور دیکھ بھال"],
+  equipment_maintenance_ops: ["Medical equipment and maintenance", "طبی آلات اور دیکھ بھال"],
+ patient_education_ward: ["Ward health education","وارڈ میں صحت کی رہنمائی"],
+ mar: ["Medication administration record","دوا دینے کا ریکارڈ"],
+ verbal_orders_ward: ["Verbal and telephone orders","زبانی اور ٹیلی فون احکام"],
+ verbal_orders_er: ["Emergency Department Verbal and Telephone Orders", "ایمرجنسی ڈیپارٹمنٹ کے زبانی اور ٹیلی فون احکام"],
+ vitals_tracker: ["Vitals flowsheet","حیاتیاتی پیمائش کا چارٹ"],
+ nursing_assessment: ["Nursing assessment and care plan","نرسنگ جائزہ و نگہداشت منصوبہ"],
+ my_beds: ["My beds this shift","اس شفٹ میں میرے بستر"],
+ doctor_inpatients: ["Inpatient rounds & discharge","داخل مریضوں کا معائنہ و ڈسچارج"],
+ explain_estimate: ["Explain a cost estimate","تخمینہ سمجھائیں"],
+ cost_estimates_billing: ["Cost estimates","متوقع اخراجات"],
+ cost_estimates_admissions: ["Cost estimates","متوقع اخراجات"],
+ consents_admissions: ["General consent at admission","داخلے پر عمومی رضامندی"],
+ consents_ward: ["Consents of my patients","میرے مریضوں کی رضامندی"],
+ consents_doctor: ["Consents: informed consent and refusal","رضامندی: باخبر رضامندی اور انکار"],
+ consents_triage: ["Consents in emergency department","ایمرجنسی میں رضامندیاں"],
+ er_board_doctor: ["ER board", "ایمرجنسی بورڈ"],
+ er_visit_doctor: ["ER visit: triage, stages, departure", "ایمرجنسی وزٹ چارٹ"],
+ mlc_cases: ["Medico-legal cases", "میڈیکو لیگل کیسز"],
+ mlc_cases_doctor: ["Medico-legal cases", "میڈیکو لیگل کیسز"],
+ death_record: ["Death record & certificate", "ڈیتھ ریکارڈ اور سرٹیفکیٹ"],
+ body_release_ward: ["Bodies awaiting handover", "میت کی حوالگی کا رجسٹر"],
+ body_release_er: ["Bodies awaiting handover (ER)", "میت کی حوالگی کا رجسٹر (ایمرجنسی)"],
+ blood_sources: ["Licensed blood sources","مجاز بلڈ سنٹرز و ذرائع"],
+ blood_request: ["Request blood","خون کی درخواست"],
+ transfusion_bedside: ["Bedside transfusion observation", "خون کی منتقلی کی نگرانی"],
+ transfusion_bedside_er: ["Bedside transfusion observation (ER)", "خون کی منتقلی کی نگرانی (ایمرجنسی)"],
+ transfusion_bedside_ot: ["Bedside transfusion observation (OT)", "خون کی منتقلی کی نگرانی (او ٹی)"],
+ clinical_privileges: ["Clinical privileges", "کلینیکل اختیارات"],
+ theatre_checklist_setup: ["Surgical safety checklist and theatre policy", "سرجیکل سیفٹی چیک لسٹ اور تھیٹر پالیسی"],
+ cssd_setup: ["Sterile supply: sets, sterilizers, recalls", "سٹرائل سپلائی: سیٹس، سٹرلائزرز اور ریکالز"],
+ cssd_board: ["Sterilization board", "سٹرلائزیشن بورڈ"],
+ cssd_stock: ["Sterile stock and issue", "سٹرائل سٹاک اور اجراء"],
+ ot_scheduling: ["OT request queue & calendar", "او ٹی شیڈولنگ اور کیلنڈر"],
+ ot_board: ["Live OT status board", "براہ راست آپریشن تھیٹر سٹیٹس بورڈ"],
+ pre_anaesthesia_clinic: ["Pre-anaesthesia clinic", "پری اینستھیزیا کلینک"],
+ consents_anaesthesia: ["Consents to anaesthesia", "اینستھیزیا رضامندی"],
+ safety_checklist: ["Surgical safety checklist", "جراحی سیفٹی چیک لسٹ"],
+ safety_checklist_admin: ["Surgical safety checklist", "جراحی سیفٹی چیک لسٹ"],
+ safety_checklist_anaesthesia: ["Surgical safety checklist", "جراحی سیفٹی چیک لسٹ"],
+ ot_consumables_nurse: ["Consumables scan", "سامان کا اسکین"],
+ ot_intraop: ["Intra-op consumables", "انٹرا آپریٹو سامان"],
+ sterile_packs_ot: ["Sterile packs scan", "سٹرائل پیکس کا اسکین"],
+ sterile_packs_ot_admin: ["Sterile packs audit", "سٹرائل پیکس کا آڈٹ"],
+ sterile_packs_ward: ["Sterile packs scan", "سٹرائل پیکس کا اسکین"],
+  anaesthesia_record: ["Anaesthesia record", "اینستھیزیا ریکارڈ"],
+  surgical_record_surgeon: ["Surgical record", "سرجیکل ریکارڈ"],
+  recovery_board: ["Recovery board", "ریکوری بورڈ"],
+  recovery_board_admin: ["Recovery board", "ریکوری بورڈ"],
+  recovery_board_anaesthesia: ["Recovery board", "ریکوری بورڈ"],
+ blood_bank: ["Blood bank","بلڈ بینک"],
+ blood_donors: ["Blood donors","خون کے عطیہ دہندگان"],
+ donor_assessment: ["Donor assessment","عطیہ دہندہ کا معائنہ"],
+ blood_collection: ["Blood collection","خون کا حصول"],
+ blood_center_lab: ["Blood center laboratory","بلڈ سنٹر لیبارٹری"],
+ wristbands_admissions: ["Identity wristbands","شناختی پٹیاں"],
+ wristbands_ward: ["Identity wristbands","شناختی پٹیاں"],
+ own_medicines_ward: ["Patient's own medicines","مریض کی اپنی ادویات"],
+ own_medicines_pharmacy: ["Identify patients' own medicines","مریض کی ادویات کی شناخت"],
+  bed_matrix: ["Live bed matrix", "بستروں کی تازہ صورت حال"],
+  roll_call: ["Roll call", "حاضری کی فہرست"],
+  pending_admissions: ["Pending admissions & allocation", "منتظر داخلے اور بستر کی تعیناتی"],
+  duty_roster: ["Nursing duty roster", "نرسنگ ڈیوٹی روسٹر"],
+  imaging_repeats: ["Repeated images register","دوبارہ عکس کا رجسٹر"],
+  imaging_outsourced: ["Outsourced examinations","بیرونی مرکز کے معائنے"],
+  radiology_worklist: ["Imaging worklist", "عکس نگاری کی فہرست"],
+  charity_override: ["Zakat / charity override", "زکوٰۃ / فلاحی امداد"],
+  otc: ["OTC mode", "بغیر نسخہ فروخت"],
+  order_queries: ["Order queries", "حکم کے سوالات"],
+  dispense: ["Dispense", "دوا فراہم کریں"],
+  rx_queue: ["Prescription queue", "نسخوں کی قطار"],
+  home_visit_record: ["Record a home visit", "گھر کے دورے کا اندراج"],
+  patient_programmes: ["Preventive programmes of a patient", "مریض کے حفاظتی پروگرام"],
+  patient_programmes_triage: ["Preventive programmes of a patient (Triage)", "مریض کے حفاظتی پروگرام (ٹرائیج)"],
+  patient_education: ["Health education given", "دی گئی صحت کی رہنمائی"],
+  referral_register: ["Referral register", "حوالہ رجسٹر"],
+  external_referral: ["Refer out (external referral)", "بیرونی مرکز کو حوالہ"],
+  lab_orders_results: ["Lab & imaging orders + results", "لیب و عکس کے احکامات اور نتائج"],
+  eprescription: ["E-prescription builder", "دوائی کا نسخہ"],
+  consultation: ["Consultation (EMR)", "معائنہ (طبی ریکارڈ)"],
+  icd_picker: ["ICD code picker", "تشخیصی کوڈ کا انتخاب"],
+  doctor_queue: ["My live queue", "میری جاری قطار"],
+  app_shell: ["Workspace home", "کام کی جگہ"],
+  workspace_picker: ["Workspaces", "کام کی جگہیں"],
+  notifications: ["Notifications", "اطلاعات"],
+  approval_queue: ["Approvals", "منظوریاں"],
+  charity_approvals: ["Charity approvals", "فلاحی منظوری"],
+  my_cash_shift: ["My cash shift", "میری کیش شفٹ"],
+  lab_only_walkin: ['Lab-only walk-in','صرف لیب کے لیے آمد'],
+  lab_verification: ['Verification queue','تصدیق کی قطار'],
+  imaging_quality_setup: ['Imaging turnaround, critical findings and policy','عکس نگاری کی مدت، اہم نتائج اور پالیسی'],
+  diagnostic_services_list: ['Diagnostic services list','تشخیصی خدمات کی فہرست'],
+  lab_send_outs: ['Samples sent to partner laboratories','شراکت دار لیب کو بھیجے گئے نمونے'],
+  lab_bench: ['Scanner-first lab bench','اسکینر سے لیب بنچ'],
+  critical_results_doctor: ['Critical results to acknowledge','تسلیم کرنے والے اہم نتائج'],
+  critical_results_radiology: ["Critical results to tell","فوری بتانے والے اہم نتائج"],
+  critical_results_verifier: ['Critical results to tell','فوری بتانے والے اہم نتائج'],
+  critical_results_bench: ['Critical results to tell','فوری بتانے والے اہم نتائج'],
+  critical_results_ward: ["Critical results of my patients","میرے مریضوں کے ہنگامی نتائج"],
+  critical_results_er: ["Emergency Department Critical Communication", "ایمرجنسی شعبے میں تشویشناک نتائج کی اطلاع"],
+  queue_management: ["Queue management", "قطاروں کا انتظام"],
   refund_waiver_credit: [
     "Refund / waiver / credit",
     "واپسی، رعایت اور ادھار",
-    "↩",
   ],
-  cash_back_prompts: ["Cash-back", "رقم کی واپسی", "₨"],
-  patient_search: ["Patient search", "مریض کی تلاش", "⌕"],
-  patient_documents: ["Patient document vault", "مریض کی دستاویزات", "▤"],
-  tariff_display: ["Tariff", "نرخ نامہ", "₨"],
+  cash_back_prompts: ["Cash-back", "رقم کی واپسی"],
+  patient_search: ["Patient search", "مریض کی تلاش"],
+  patient_documents: ["Patient document vault", "مریض کی دستاویزات"],
+  tariff_display: ["Tariff", "نرخ نامہ"],
   receivables: [
     "Outstanding dues (Udhaar)",
     "بقایا جات (ادھار)",
-    "₨",
   ],
   registration: [
     "New registration + OPD slip",
     "نئی رجسٹریشن اور او پی ڈی پرچی",
-    "+",
   ],
-  report_incident: ["Report an incident", "واقعے کی رپورٹ", "!"],
-  facility_profile: ["Facility & services", "ہسپتال اور خدمات", "▤"],
-  settings: ["Settings", "ترتیبات", "⚙"],
+  report_incident: ["Report an incident", "واقعے کی رپورٹ"],
+  facility_profile: ["Facility & services", "ہسپتال اور خدمات"],
+  settings: ["Settings", "ترتیبات"],
 };
+const receptionLayoutScreens = new Set([
+  "patient_documents", "patient_search", "registration", "queue_management",
+  "refund_waiver_credit", "cash_back_prompts", "trauma_merge", "my_cash_shift",
+  "record_complaint_reception", "tariff_display", "record_feedback_reception",
+]);
+const doctorLayoutScreens = new Set([
+  "doctor_queue", "consultation", "eprescription", "external_referral",
+  "lab_orders_results", "critical_results_doctor", "doctor_inpatients",
+  "discharge_summary", "death_record", "mlc_cases_doctor", "er_board_doctor",
+  "er_visit_doctor", "medication_orders_doctor", "consents_doctor",
+  "surgical_record_surgeon", "report_infection_doctor", "appraise_staff_doctor",
+  "home_visit_record", "patient_programmes", "blood_request", "obstetric_assessment",
+  "donor_assessment", "patient_education", "explain_estimate",
+  "record_review_worklist_doctor", "record_deficiencies_doctor", "patient_search",
+  "patient_documents",
+]);
+const doctorRegisterScreens = new Set([
+  "discharge_summary", "death_record", "mlc_cases_doctor", "er_board_doctor",
+  "er_visit_doctor",
+]);
+const sharedPersonalNavScreens = new Set([
+  "icd_picker", "tariff_display", "report_incident", "settings",
+  "my_personnel_record", "my_committees", "interview_practice", "mock_interviews",
+  "equipment_requisitions", "my_actions", "my_investigations", "my_complaint_investigations",
+]);
+const shellInboxNavScreens = new Set([
+  "app_shell", "workspace_picker", "notifications", "approval_queue", "charity_approvals",
+]);
+const pharmacyLayoutScreens = new Set([
+  "rx_queue", "dispense", "otc", "charity_override", "own_medicines_pharmacy",
+  "order_queries", "my_cash_shift", "patient_education", "record_complaint_reception",
+  "pharmacy_storage_log", "medication_safety_ward",
+]);
+const laboratoryLayoutScreens = new Set([
+  "lab_bench", "critical_results_bench", "lab_send_outs", "blood_bank",
+  "blood_donors", "blood_collection", "blood_center_lab",
+]);
+const verifierLayoutScreens = new Set([
+  "lab_verification", "critical_results_verifier", "blood_center_release",
+]);
+const radiologyLayoutScreens = new Set([
+  "radiology_worklist", "critical_results_radiology", "imaging_outsourced",
+  "imaging_repeats", "imaging_quality_setup", "radiology_quality",
+]);
+const admissionsLayoutScreens = new Set([
+  "pending_admissions", "bed_matrix", "wristbands_admissions", "consents_admissions",
+  "cost_estimates_admissions", "ward_transfer", "record_complaint_admissions", "tariff_display",
+]);
+const wardLayoutScreens = new Set([
+  "critical_results_ward", "my_beds", "body_release_ward", "vitals_tracker", "mar",
+  "verbal_orders_ward", "wristbands_ward", "own_medicines_ward", "medication_safety_ward",
+  "consents_ward", "record_complaint_ward", "sterile_packs_ward", "report_infection_ward",
+  "nursing_assessment", "transfusion_bedside", "newborn_registration", "labour_register", "patient_education_ward",
+]);
+const headNurseLayoutScreens = new Set([
+  "duty_roster", "roll_call", "ward_indent", "leave_approvals", "appraise_staff_head_nurse",
+  "ward_transfer_head_nurse", "record_review_worklist_nursing", "record_deficiencies_nursing",
+]);
+const triageLayoutScreens = new Set([
+  "code_red", "mlc_cases", "er_board", "er_visit", "body_release_er", "critical_results_er",
+  "verbal_orders_er", "wristbands_er", "consents_triage", "record_complaint_er",
+  "patient_programmes_triage", "transfusion_bedside_er",
+]);
+const theatreNurseLayoutScreens = new Set([
+  "ot_consumables_nurse", "safety_checklist", "recovery_board", "sterile_packs_ot", "transfusion_bedside_ot",
+]);
+const sterileSupplyLayoutScreens = new Set(["cssd_board", "cssd_stock"]);
+const cashierLayoutScreens = new Set(["receivables", "my_cash_shift", "cash_back_prompts", "tariff_display"]);
+const anaesthesiaLayoutScreens = new Set([
+  "consents_anaesthesia", "safety_checklist_anaesthesia", "recovery_board_anaesthesia",
+  "pre_anaesthesia_clinic", "anaesthesia_record",
+]);
+const theatreAdminLayoutScreens = new Set([
+  "ot_scheduling", "ot_intraop", "ot_settlement", "safety_checklist_admin",
+  "recovery_board_admin", "sterile_packs_ot_admin",
+]);
+const emergencyRegisterScreens = new Set(["code_red", "mlc_cases", "mlc_cases_doctor", "er_board", "er_board_doctor", "er_visit", "er_visit_doctor", "body_release_er", "triage_scale", "trauma_merge"]);
+
 const frontDeskScreens = new Set([
   'roll_call',
   'cost_estimates_billing',
@@ -369,6 +445,9 @@ const frontDeskScreens = new Set([
   'wristbands_ward',
   'own_medicines_ward',
   'own_medicines_pharmacy',
+  'pharmacy_storage_log',
+  'medication_safety_ward',
+  'record_complaint_reception',
   'critical_results_ward',
   'critical_results_er',
   'consents_triage',
@@ -499,6 +578,23 @@ export function App() {
     [notice, setNotice] = useState(""),
     [booting, setBooting] = useState(true),
     [clock, setClock] = useState(Date.now());
+  const taskMain = useRef<HTMLElement>(null);
+  const focusOnRoute = useRef<string | null>(null);
+
+  function focusTask() {
+    const main = taskMain.current;
+    const heading = main?.querySelector("h1");
+    if (heading) heading.tabIndex = -1;
+    (heading ?? main)?.focus();
+  }
+
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+    if (focusOnRoute.current === screen) {
+      focusOnRoute.current = null;
+      focusTask();
+    }
+  }, [screen, workspace]);
   useEffect(() => {
     if (["Finish or retry the pending action before leaving this screen.", "Finish or retry the pending action before changing workspace."].includes(notice)
       && !document.querySelector('[data-write-pending="true"]')) setNotice("");
@@ -508,6 +604,7 @@ export function App() {
     [sessionBusy, setSessionBusy] = useState(false),
     [sessionError, setSessionError] = useState<unknown>();
   const reauthFlight = useRef(false);
+  const kioskEntryButton = useRef<HTMLButtonElement>(null);
   const [metadataFlight] = useState(createMetadataFlight);
   const metadataEpoch = useRef(0);
   const [bootstrapSeed] = useState(() => createBootstrapSeed<WorkspaceSnapshot>());
@@ -889,11 +986,11 @@ export function App() {
         setHelpPage(document.activeElement?.closest("[data-help-screen]")?.getAttribute("data-help-screen") || undefined);
         setHelpOpen(true);
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+      if ((e.ctrlKey !== e.metaKey) && !e.altKey && !e.shiftKey && e.key === ",") {
         e.preventDefault();
         if (navigate("settings")) setLogoutOpen(false);
       }
-      if ((e.ctrlKey || e.metaKey) && ["+", "=", "-", "0"].includes(e.key))
+      if ((e.ctrlKey !== e.metaKey) && !e.altKey && ["+", "=", "-", "0"].includes(e.key) && (!e.shiftKey || e.key === "+" || e.key === "="))
         e.preventDefault();
     };
     document.addEventListener("keydown", key);
@@ -1027,7 +1124,13 @@ export function App() {
     setAdrEntry(undefined);
     setClinicalChartEntry(undefined);
     if (["badges","id_card","onboarding_wizard"].includes(next)) setHrEmployeeEntry(undefined);
-    setScreen(next);
+    if (next === screen) {
+      window.scrollTo(0, 0);
+      focusTask();
+    } else {
+      focusOnRoute.current = next;
+      setScreen(next);
+    }
     setError(undefined);
     setNotice("");
     return true;
@@ -1112,6 +1215,22 @@ export function App() {
   useEffect(()=>{setActionEntry(undefined);},[user?.user_id]);
   useEffect(()=>{setAdrEntry(undefined);setHrEmployeeEntry(undefined);setClinicalChartEntry(undefined);},[user?.user_id,workspace]);
   const workspaceReady = !!user && !!outline && !!est && !!meta && readyContext?.userId === user.user_id && readyContext.workspace === workspace && readyContext.epoch === metadataEpoch.current;
+  const [workspaceLoadingSlow, setWorkspaceLoadingSlow] = useState(false);
+  const [workspaceRetryCount, setWorkspaceRetryCount] = useState(0);
+  useEffect(() => {
+    setWorkspaceLoadingSlow(false);
+    if (!user || user.must_change_password || workspaceReady) return;
+    const timer = setTimeout(() => setWorkspaceLoadingSlow(true), 12000);
+    return () => clearTimeout(timer);
+  }, [user?.user_id, user?.must_change_password, workspace, workspaceReady, workspaceRetryCount]);
+  function retryWorkspaceLoading() {
+    metadataEpoch.current++;
+    bootstrapSeed.clear();
+    setWorkspaceLoadingSlow(false);
+    setWorkspaceRetryCount((count) => count + 1);
+    setError(undefined);
+    void refreshData();
+  }
   const investigations=useLoad(()=>workspaceReady&&user?.permissions.some(p=>['incident.view','incident.report','ot.clinical_statistics.view'].includes(p))?assignedIncidents({mine:true,status:'UnderReview',limit:500}).then(rows=>rows.filter(r=>r.investigator_user_id===user?.user_id)):Promise.resolve([]),[workspaceReady,user?.user_id,outline,revision]);
   const ownedActions=useLoad(()=>workspaceReady?ownedQualityActions({mine:true,status:'Open',limit:1000}).then(rows=>rows.filter(r=>r.owner_user_id===user?.user_id)):Promise.resolve([]),[workspaceReady,user?.user_id,revision]);
   const complaintInvestigations=useLoad(()=>workspaceReady&&user?assignedComplaints({mine:true,status:'Acknowledged',limit:1000}).then(rows=>rows.filter(r=>r.investigator_user_id===user.user_id)):Promise.resolve([]),[workspaceReady,user?.user_id,revision]);
@@ -1158,6 +1277,9 @@ export function App() {
   'wristbands_ward',
   'own_medicines_ward',
   'own_medicines_pharmacy',
+  'pharmacy_storage_log',
+  'medication_safety_ward',
+  'record_complaint_reception',
   'critical_results_ward',
   'critical_results_er',
   'consents_triage',
@@ -1275,7 +1397,7 @@ export function App() {
       (id !== "drug_recalls" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view || "")) &&
       (id !== "diagnostic_partners" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view || "")) &&
       (id !== "lab_admin" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view || "")) &&
-      (id !== "pharmacy_storage_log" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view || "")) &&
+      (id !== "pharmacy_storage_log" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view ?? "full")) &&
       (id !== "medication_safety_setup" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view || "")) &&
       (id !== "pharmacy_admin" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view || "")) &&
       (id !== "billing_admin" || ["full","open_work","records","setup"].includes(est?.views.screens.find(v=>v.screen_id===id)?.view || "")) &&
@@ -1290,7 +1412,7 @@ export function App() {
     actor:user?.user_id, workspace, rows:readCommittees?await listCommittees():[],
   }), [readCommittees,user?.user_id,workspace,revision]);
   const hasCommittees = !myCommittees.loading && !myCommittees.error && myCommittees.data?.actor===user?.user_id && myCommittees.data?.workspace===workspace && !!myCommittees.data?.rows.length;
-  const nav = screenNavigation(legacyNav, outline, est, deliveredHelpScreens, workspaceReady).filter(id=>(!['record_complaint_admissions','record_complaint_er','record_complaint_ward'].includes(id)||['full','open_work','records'].includes(est?.views.screens.find(s=>s.screen_id===id)?.view??'hidden'))&&(id!=='my_investigations'||!!investigations.data?.length||screen==='my_investigations')&&(id!=='my_complaint_investigations'||!!complaintInvestigations.data?.length||screen==='my_complaint_investigations')&&(id!=='my_actions'||!!ownedActions.data?.length||screen==='my_actions')&&(id!=='my_committees'||hasCommittees||screen==='my_committees'));
+  const nav = screenNavigation(legacyNav, outline, est, deliveredHelpScreens, workspaceReady).filter(id=>(id!=="report_incident" || user?.permissions.includes("incident.report"))&&(!['record_complaint_admissions','record_complaint_er','record_complaint_ward'].includes(id)||['full','open_work','records'].includes(est?.views.screens.find(s=>s.screen_id===id)?.view??'hidden'))&&(id!=='my_investigations'||!!investigations.data?.length||screen==='my_investigations')&&(id!=='my_complaint_investigations'||!!complaintInvestigations.data?.length||screen==='my_complaint_investigations')&&(id!=='my_actions'||!!ownedActions.data?.length||screen==='my_actions')&&(id!=='my_committees'||hasCommittees||screen==='my_committees'));
   const readDeficiencyCount = !!user && nav.some(isDeficiencyScreen) && canReadDeficiencies(user.permissions);
   const deficiencyOpen = useLoad(async () => ({
     actor: user?.user_id,
@@ -1301,7 +1423,7 @@ export function App() {
     ? deficiencyOpen.data?.rows : undefined;
   const deficiencyCount = readDeficiencyCount && !deficiencyOpen.loading && !deficiencyOpen.error
     ? deficiencyRows?.length : undefined;
-  const navigationLabel = (id: string, index: 0 | 1 | 2) => labels[id]?.[index] ?? (index === 2 ? "•" : index === 1 ? handbookHelp[id]?.titleUr ?? id : handbookHelp[id]?.title ?? id);
+  const navigationLabel = (id: string, index: 0 | 1) => labels[id]?.[index] ?? (index === 1 ? handbookHelp[id]?.titleUr ?? id : handbookHelp[id]?.title ?? id);
 
   const view = est?.views.workspaces.find(
     (v) => v.workspace === workspace,
@@ -1316,8 +1438,11 @@ export function App() {
     : "";
   return (
     <div className="app">
-      <a data-help="shell.navigation" href="#content" className="skip">
-        Skip to content
+      <a data-help="shell.navigation" href="#content" className="skip" onClick={(event) => {
+        event.preventDefault();
+        focusTask();
+      }}>
+        {t("Skip to content", "براہ راست مواد پر جائیں")}
       </a>
       <header className="topbar">
         <div className="brand">
@@ -1341,7 +1466,7 @@ export function App() {
         </div>
         <div className="header-actions">
           <span className={"connection-state " + (!connected ? "offline" : "")}>
-            {connected ? "●" : "○"}{" "}
+            {connected ? <UiIcon name="statusSuccess" /> : <UiIcon name="circle" />}{" "}
             {connected
               ? user
                 ? stream
@@ -1350,10 +1475,11 @@ export function App() {
           </span>
           <button
             data-help="shell.terminal"
-            title="This terminal"
+            title={t("Terminal information", "ٹرمینل کی معلومات")}
+            aria-label={t("Terminal information", "ٹرمینل کی معلومات")}
             onClick={() => setInfoOpen(true)}
           >
-            ⓘ
+            <UiIcon name="info" />
           </button>
           <button
             data-help="shell.help"
@@ -1373,7 +1499,7 @@ export function App() {
             </button>
           )}
           {!user && server && (
-            <button data-help="shell.kiosk" onClick={() => navigate(screen === "badge_station_kiosk" ? "login" : "badge_station_kiosk")}>
+            <button ref={kioskEntryButton} data-help="shell.kiosk" onClick={() => navigate(screen === "badge_station_kiosk" ? "login" : "badge_station_kiosk")}>
               {screen === "badge_station_kiosk" ? t("Sign in", "لاگ ان") : t("Badge station", "بیج اسٹیشن")}
             </button>
           )}
@@ -1393,6 +1519,10 @@ export function App() {
               className="avatar"
               onClick={() => setLogoutOpen(true)}
               title={user.display_name}
+              aria-label={t(
+                `Account and sign out: ${user.display_name}`,
+                `اکاؤنٹ اور سائن آؤٹ: ${user.display_name}`,
+              )}
             >
               {user.display_name.slice(0, 1)}
             </button>
@@ -1428,11 +1558,18 @@ export function App() {
               <span>{user.designation}</span>
             </div>
             <nav aria-label="Main navigation">
-              {nav.map((id) => (
+              {nav.map((id, idx) => {
+                const prev = idx > 0 ? nav[idx - 1] : undefined;
+                const groupOf = (s: string) =>
+                  shellInboxNavScreens.has(s) ? "inbox" : sharedPersonalNavScreens.has(s) ? "shared" : "work";
+                const divider = prev !== undefined && groupOf(prev) !== groupOf(id);
+                return (
                 <button
                   data-help="shell.navigation"
                   data-screen-target={id}
+                  data-nav-divider={divider ? "" : undefined}
                   className={screen === id ? "active" : ""}
+                  aria-current={screen === id ? "page" : undefined}
                   key={id}
                   onClick={() => navigate(id)}
                 >
@@ -1444,7 +1581,8 @@ export function App() {
                     <b>{unread}</b>
                   )}
                 </button>
-              ))}
+                );
+              })}
             </nav>
             <div className="sidebar-bottom">
               <button
@@ -1456,7 +1594,27 @@ export function App() {
             </div>
           </aside>
         )}
-        <DirectoryPermissions.Provider value={user?.permissions ?? []}><main id="content">
+        <DirectoryPermissions.Provider value={user?.permissions ?? []}><main id="content" ref={taskMain} tabIndex={-1}
+          data-reception-layout={workspace === "reception" && receptionLayoutScreens.has(screen) ? "" : undefined}
+          data-doctor-layout={workspace === "doctor" && doctorLayoutScreens.has(screen)
+            ? doctorRegisterScreens.has(screen) ? "register" : "" : undefined}
+          data-pharmacy-layout={workspace === "pharmacy" && pharmacyLayoutScreens.has(screen) ? "" : undefined}
+          data-admissions-layout={workspace === "admissions" && admissionsLayoutScreens.has(screen) ? "" : undefined}
+          data-finance-layout={
+            (workspace === "finance_cashier" && cashierLayoutScreens.has(screen)) ||
+            (workspace === "finance_accountant" && screen === "accountant_cockpit") ? "" : undefined
+          }
+          data-ward-layout={((workspace === "ward_nurse" && wardLayoutScreens.has(screen))
+            || (workspace === "head_nurse" && headNurseLayoutScreens.has(screen))
+            || (workspace === "triage" && triageLayoutScreens.has(screen))
+            || (workspace === "ot_nurse" && theatreNurseLayoutScreens.has(screen))
+            || (workspace === "cssd" && sterileSupplyLayoutScreens.has(screen))
+            || (workspace === "anaesthesia" && anaesthesiaLayoutScreens.has(screen))
+            || (workspace === "ot_admin" && theatreAdminLayoutScreens.has(screen))) ? "" : undefined}
+          data-emergency-register={emergencyRegisterScreens.has(screen) ? "" : undefined}
+          data-laboratory-layout={((workspace === "lab_tech" && laboratoryLayoutScreens.has(screen))
+            || (workspace === "lab_verifier" && verifierLayoutScreens.has(screen))
+            || (workspace === "radiology" && radiologyLayoutScreens.has(screen))) ? "" : undefined}>
           <ErrorBox error={error} />
           {user && !!(ownedActions.error || investigations.error || complaintInvestigations.error) && <section className="notice" role="alert">
             <p>{t('Assigned work could not be refreshed. Counts and menu entries may be stale.','مقرر کام تازہ نہیں ہو سکا۔ تعداد یا مینو پرانا ہو سکتا ہے۔')}</p>
@@ -1491,7 +1649,7 @@ export function App() {
             <ChangePassword onDone={refreshState} />
           ) : !user ? (
             screen === "badge_station_kiosk" ? (
-              <BadgeStationKiosk onOpenHelp={() => { setHelpPage("badge_station_kiosk"); setHelpOpen(true); }} />
+              <BadgeStationKiosk connected={connected} entryButton={kioskEntryButton} onOpenHelp={() => { setHelpPage("badge_station_kiosk"); setHelpOpen(true); }} />
             ) : screen === "settings" ? (
               <Settings
                 user={null}
@@ -1514,7 +1672,8 @@ export function App() {
             <section className="card" data-help="shell.navigation" aria-busy={!error}>
               <h1>{t("Preparing your workspace…", "آپ کی کام کی جگہ تیار ہو رہی ہے…")}</h1>
               <p role="status">{t("Loading your permitted tasks and hospital settings together.", "آپ کے مجاز کام اور ہسپتال کی ترتیبات ایک ساتھ حاصل کی جا رہی ہیں۔")}</p>
-              {!!error && <button data-help="shell.navigation" onClick={() => {setError(undefined);void refreshData();}}>{t("Retry loading workspace", "کام کی جگہ دوبارہ حاصل کریں")}</button>}
+              {workspaceLoadingSlow && !error && <p role="status">{t("Workspace loading is taking longer than expected.", "کام کی جگہ کھلنے میں معمول سے زیادہ وقت لگ رہا ہے۔")}</p>}
+              {(!!error || workspaceLoadingSlow) && <button data-help="shell.navigation" onClick={retryWorkspaceLoading}>{t("Retry loading workspace", "کام کی جگہ دوبارہ حاصل کریں")}</button>}
             </section>
           ) : (
             <>
@@ -1598,16 +1757,13 @@ export function App() {
                     )}
                   </p>
                   <div className="home-grid">
-                    {nav
-                      .filter(
-                        (x) =>
-                          ![
-                            "app_shell",
-                            "workspace_picker",
-                            "settings",
-                          ].includes(x),
-                      )
-                      .map((id) => (
+                    {(() => {
+                      const homeIds = nav.filter(
+                        (x) => !["app_shell", "workspace_picker", "settings"].includes(x),
+                      );
+                      const workIds = homeIds.filter((x) => !sharedPersonalNavScreens.has(x));
+                      const sharedIds = homeIds.filter((x) => sharedPersonalNavScreens.has(x));
+                      const renderCard = (id: string) => (
                         <button
                           data-help="shell.navigation"
                           className="home-card"
@@ -1622,17 +1778,25 @@ export function App() {
                               : t("Open →", "کھولیں ←")}
                           </span>
                         </button>
-                      ))}
+                      );
+                      return (
+                        <>
+                          {workIds.length > 0 && sharedIds.length > 0 && (
+                            <p className="eyebrow home-section-label">
+                              {t("WORKSPACE TASKS & INBOX", "کام کی جگہ کے امور اور اطلاعات")}
+                            </p>
+                          )}
+                          {workIds.map(renderCard)}
+                          {sharedIds.length > 0 && workIds.length > 0 && (
+                            <p className="eyebrow home-section-label">
+                              {t("SHARED HOSPITAL & STAFF TOOLS", "مشترکہ ہسپتال اور عملے کے آلات")}
+                            </p>
+                          )}
+                          {sharedIds.map(renderCard)}
+                        </>
+                      );
+                    })()}
                   </div>
-                  <section className="card muted">
-                    <h3>{t("About this build", "اس بلڈ کے بارے میں")}</h3>
-                    <p>
-                      {t(
-                        "Shared tools connect to the live DEV hospital. Clinical screens are planned for the next build phases.",
-                        "مشترکہ سہولیات حقیقی DEV ہسپتال سے منسلک ہیں۔ طبی صفحات اگلے مراحل میں بنیں گے۔",
-                      )}
-                    </p>
-                  </section>
                 </>
               )}
               {screen === "settings" && (
@@ -1710,13 +1874,13 @@ export function App() {
               {screen === 'it_console' && <ITConsole key={user.user_id} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s) => navigate(s)} />}
               {screen === 'staff_directory' && <StaffDirectory availableScreens={nav} key={user.user_id} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s,id)=>{if(nav.includes(s)&&navigate(s)&&id)setHrEmployeeEntry({userId:user.user_id,employeeId:id});}} />}
               {screen === 'badges' && <Badges key={user.user_id+":"+(hrEmployeeEntry?.employeeId??"")} initialEmployeeId={hrEmployeeEntry?.userId===user.user_id?hrEmployeeEntry.employeeId:undefined} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s) => navigate(s)} />}
-              {screen === 'id_card' && <IdCard key={user.user_id+":"+(hrEmployeeEntry?.employeeId??"")} initialEmployeeId={hrEmployeeEntry?.userId===user.user_id?hrEmployeeEntry.employeeId:undefined} currentUser={user} establishment={est} permissions={user.permissions} onNavigateToStaff={(id) => navigate('staff_directory')} />}
+              {screen === 'id_card' && <IdCard key={user.user_id+":"+(hrEmployeeEntry?.employeeId??"")} initialEmployeeId={hrEmployeeEntry?.userId===user.user_id?hrEmployeeEntry.employeeId:undefined} currentUser={user} establishment={est} permissions={user.permissions} onOpenHelp={()=>{setHelpPage("id_card");setHelpOpen(true);}} onNavigateToStaff={(id) => navigate('staff_directory')} />}
               {screen === 'duty_roster_hr' && <DutyRosterHr key={user.user_id} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s) => navigate(s)} />}
               {screen === 'support_roster' && <SupportRoster key={user.user_id} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s) => navigate(s)} />}
-              {screen === 'attendance' && <Attendance key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} />}
-              {screen === 'holiday_calendar' && <HolidayCalendar key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} />}
-              {screen === 'holiday_calendar_admin' && <HolidayCalendarAdmin key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} currentUserRole={user.roles?.[0]} />}
-              {screen === 'leave_approvals' && <LeaveApprovals key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} currentUserRole={user.roles?.[0]} />}
+              {screen === 'attendance' && <Attendance lang={ur ? "ur" : "en"} key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} />}
+              {screen === 'holiday_calendar' && <HolidayCalendar lang={ur ? "ur" : "en"} key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} />}
+              {screen === 'holiday_calendar_admin' && <HolidayCalendarAdmin lang={ur ? "ur" : "en"} key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} />}
+              {screen === 'leave_approvals' && <LeaveApprovals lang={ur ? "ur" : "en"} key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} />}
               {screen === 'self_service' && <SelfService key={user.user_id} lang={prefs.language} user={user} establishment={est} connected={connected} userPermissions={user.permissions} />}
               {screen === 'payroll' && <Payroll key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} currentUserRole={user.roles?.[0]} />}
               {screen === 'ops_console' && <OpsConsole key={user.user_id} user={user} establishment={est} connected={connected} userPermissions={user.permissions} currentUserRole={user.roles?.[0]} />}
@@ -1831,7 +1995,7 @@ export function App() {
               {(screen === "mock_drills_ops" || screen === "mock_drills_quality") && <MockDrills key={user.user_id + screen} screenId={screen} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onOpenHelp={()=>{setHelpPage(screen);setHelpOpen(true);}}/>}
               {(screen === "compliance_register_ops" || screen === "compliance_register_quality") && <ComplianceRegister key={user.user_id + screen} screenId={screen} user={user} establishment={est} connected={connected} onOpenHelp={()=>{setHelpPage(screen);setHelpOpen(true);}}/>}
               {(screen === "equipment_maintenance" || screen === "equipment_maintenance_ops") && <EquipmentMaintenance key={user.user_id + screen} screenId={screen} timeZone={meta?.hospital_timezone} user={user} establishment={est} connected={connected} lang={prefs.language === "ur" ? "ur" : "en"} onOpenHelp={()=>{setHelpPage(screen);setHelpOpen(true);}}/>}
-              {screen === 'badge_station_kiosk' && <BadgeStationKiosk onOpenHelp={() => { setHelpPage('badge_station_kiosk'); setHelpOpen(true); }} />}
+              {screen === 'badge_station_kiosk' && <BadgeStationKiosk connected={connected} onOpenHelp={() => { setHelpPage('badge_station_kiosk'); setHelpOpen(true); }} />}
               {screen === 'owner_dashboard' && <OwnerDashboard key={user.user_id} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s) => navigate(s)} />}
               {screen === 'diagnostic_partners' && <DiagnosticPartners key={user.user_id} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s) => navigate(s)} />}
               {screen === 'lab_admin' && <LabAdmin key={user.user_id} user={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigateScreen={(s) => navigate(s)} />}
@@ -1847,12 +2011,12 @@ export function App() {
               {screen === 'cssd_board' && <CSSDBoard key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
               {screen === 'cssd_stock' && <CSSDStock key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
               {screen === 'ot_scheduling' && <OTScheduling key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
-              {screen === 'ot_board' && <OTBoard key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
+              {screen === 'ot_board' && <OTBoard key={user.user_id} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={nav.includes('ot_scheduling') ? navigate : undefined} />}
               {screen === 'pre_anaesthesia_clinic' && <PreAnaesthesiaClinic key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
-              {screen === 'consents_anaesthesia' && <ConsentsAnaesthesia key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
-              {screen === 'safety_checklist' && <SafetyChecklist key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
-              {screen === 'safety_checklist_admin' && <SafetyChecklist screenId="safety_checklist_admin" key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
-              {screen === 'safety_checklist_anaesthesia' && <SafetyChecklist screenId="safety_checklist_anaesthesia" key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
+              {screen === 'consents_anaesthesia' && <ConsentsAnaesthesia key={user.user_id} currentUser={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
+              {screen === 'safety_checklist' && <SafetyChecklist key={user.user_id} currentUser={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
+              {screen === 'safety_checklist_admin' && <SafetyChecklist screenId="safety_checklist_admin" key={user.user_id} currentUser={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
+              {screen === 'safety_checklist_anaesthesia' && <SafetyChecklist screenId="safety_checklist_anaesthesia" key={user.user_id} currentUser={user} establishment={est} connected={connected} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
               {screen === 'ot_consumables_nurse' && <OTConsumablesNurse key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
               {screen === 'ot_intraop' && <OTIntraop key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
               {screen === 'sterile_packs_ot' && <SterilePacksOT key={user.user_id} currentUser={user} establishment={est} connected={connected} stream={stream} timeZone={meta?.hospital_timezone} onNavigate={(s) => navigate(s)} />}
@@ -2106,25 +2270,32 @@ export function App() {
         </Modal>
       )}
       {maintenance && (
-        <div className="blocking-banner" role="alert">
-          <h1>Hospital maintenance</h1>
-          <p style={{whiteSpace:"pre-wrap"}}>{maintenance.message}</p>
-          <button
-            data-help="shell.maintenance"
-            onClick={() =>
-              api<HealthOut>("GET", "/health")
-                .then((s) =>
-                  setMaintenance(s.maintenance_mode ? {message:s.maintenance_message} : undefined),
-                )
-                .catch(setError)
-            }
-          >
-            Check again
-          </button>
-          <button data-help="shell.logout" onClick={() => setLogoutOpen(true)}>
-            Sign out
-          </button>
-        </div>
+        <DialogFrame
+          closable={false}
+          label={t("Hospital maintenance", "ہسپتال کی دیکھ بھال")}
+          className="blocking-banner"
+          onClose={() => {}}
+        >
+          <h1>{t("Hospital maintenance", "ہسپتال کی دیکھ بھال")}</h1>
+          <p style={{ whiteSpace: "pre-wrap" }}>{maintenance.message}</p>
+          <div className="actions">
+            <button
+              data-help="shell.maintenance"
+              onClick={() =>
+                api<HealthOut>("GET", "/health")
+                  .then((s) =>
+                    setMaintenance(s.maintenance_mode ? { message: s.maintenance_message } : undefined),
+                  )
+                  .catch(setError)
+              }
+            >
+              {t("Check again", "دوبارہ چیک کریں")}
+            </button>
+            <button data-help="shell.logout" onClick={() => setLogoutOpen(true)}>
+              {t("Sign out", "سائن آؤٹ")}
+            </button>
+          </div>
+        </DialogFrame>
       )}
       {criticalNotices.length > 0 && (
         <CriticalNotificationToast
@@ -2154,6 +2325,7 @@ export function App() {
       {sessionRecovery && user && (
         <Modal
           title={t("Confirm your session", "اپنے سیشن کی تصدیق کریں")}
+          closable={false}
           onClose={() => {}}
         >
           <p>{tr(sessionRecovery)}</p>
@@ -2189,13 +2361,23 @@ export function App() {
                 onChange={(e) => setSessionPassword(e.target.value)}
               />
             </Field>
-            <button
-              data-help="shell.session"
-              className="primary"
-              disabled={sessionBusy || !connected}
-            >
-              {t("Confirm your session", "اپنے سیشن کی تصدیق کریں")}
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                data-help="shell.logout"
+                disabled={sessionBusy || logoutBusy}
+                onClick={() => void signOut(false)}
+              >
+                {t("Sign out", "سائن آؤٹ")}
+              </button>
+              <button
+                data-help="shell.session"
+                className="primary"
+                disabled={sessionBusy || !connected}
+              >
+                {t("Confirm your session", "اپنے سیشن کی تصدیق کریں")}
+              </button>
+            </div>
           </form>
         </Modal>
       )}

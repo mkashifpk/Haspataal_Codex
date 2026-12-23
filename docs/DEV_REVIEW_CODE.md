@@ -9,7 +9,12 @@ Agents and scripts must **never enter a code**, including a synthetic test code.
 ## Build boundary
 
 - `npm run build` (or `npm run build:dev`), then `npm start`: DEV renderer and source Electron terminal, with the field and attribution enabled.
-- `npm run build:release`: production renderer and bundled Electron main with the compile-time `__BUILD_IS_DEV__` flag set to false. Stages packaging inputs in ignored `artifacts/release-terminal`. Package that staged application, rather than the development source tree. This is not a signed Windows installer.
+- `npm run build:release` validates the complete bilingual handbook and stages the production renderer, native application and runtime contracts in `artifacts/release-terminal`. The build checks that all four DEV headers, the Review code controls and the local DEV provisioning and test hooks are absent.
+- `npm run build:windows-test` creates a Windows x64 manual-test folder with the pinned Electron runtime. Open the printed `Haspataal.exe` from inside that folder. Keep the runtime files beside the executable when moving it to a test PC.
+
+Use the DEV build for signed portal workflow review. Run `npm run build:dev` followed by `npm start` on an authorized DEV terminal. Use the production-mode portable build for first-run provisioning, offline help, display and packaging checks. It reads the standard Windows terminal provisioning policy or file. For an unprovisioned test PC, use the first-run connection screen and confirm the fingerprint with IT.
+
+The portable folder is a test build. Hospital distribution requires the per-machine Windows Setup EXE, the vendor's signature sidecar and validation of install, upgrade, uninstall and the hospital update path on the target Windows versions.
 - The release build verifies that executable renderer/main output contains neither the field labels, review IPC/module nor any of the three header names. No runtime environment variable can turn them back on in that compiled output.
 
 ## Verification — 25 October 2026

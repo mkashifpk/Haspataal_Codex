@@ -1,5 +1,5 @@
 import {ConsentScanUpload} from "./ConsentScanUpload";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, ApiError, call } from "../bridge";
 import { bilingual as t, tr } from "../i18n";
 import {
@@ -7,6 +7,7 @@ import {
   Empty,
   ErrorBox,
   Field,
+  FieldError,
   LoadState,
   Modal,
   useLoad,
@@ -17,6 +18,7 @@ import {
   type VisitContext,
 } from "../clinical-context";
 import { ClinicalWriteFeedback, useClinicalWrite } from "../clinical-write";
+import { PatientAllergyBanner } from "../clinical-safety";
 import { hospitalTimeToUtc } from "../hospital-time";
 import * as rx from "../generated/eprescription";
 import * as emr from "../generated/consultation";
@@ -137,7 +139,7 @@ function Stock({
         {drug.qty_available ?? t("Unknown", "نامعلوم")}
       </span>
       {drug.high_alert_category && (
-        <p className="error" role="note">
+        <p className="error">
           {t("High-alert medicine", "زیادہ خطرے والی دوائی")}:{" "}
           {drug.high_alert_category}
         </p>
@@ -196,6 +198,7 @@ function PrescriptionEditor({
     [dirty, setDirty] = useState(false),
     [q, setQ] = useState(""),
     [query, setQuery] = useState(""),
+    [searchExpanded, setSearchExpanded] = useState(true),
     [destination, setDestination] = useState<
       "" | "HospitalPharmacy" | "ExternalMarket"
     >(""),
@@ -304,6 +307,36 @@ function PrescriptionEditor({
       ].includes(a.status),
   );
   const inpatient = source === "IPD" || source === "CodeRed";
+  const eligibleNotes = (notes.data ?? []).filter(
+    (n) =>
+      n.patient_id === ctx.patient.patient_id &&
+      (!inpatient || n.admission_id === Number(admission)),
+  );
+  useEffect(() => {
+    if (!dirty && !encounter && eligibleNotes.length === 1) {
+      setEncounter(String(eligibleNotes[0].encounter_id));
+    }
+  }, [dirty, encounter, eligibleNotes.length, eligibleNotes[0]?.encounter_id]);
+  const medicineSearch = useRef<HTMLInputElement>(null);
+  const newLineTarget = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (newLineTarget.current) {
+      document.getElementById(newLineTarget.current)?.focus();
+      newLineTarget.current = undefined;
+    }
+  }, [lines]);
+  function addMedicine(drug?: rx.DrugStockOut) {
+    const line = newLine(drug);
+    newLineTarget.current = `rx-${line.id}-${drug ? "qty" : "name"}`;
+    setLines(previous => [...previous, line]);
+    if (drug) setSearchExpanded(false);
+    setDirty(true);
+  }
+  const duplicateDrugNames = [...new Set(
+    lines
+      .filter((l) => l.drug && lines.filter((x) => x.drug?.drug_id === l.drug?.drug_id).length > 1)
+      .map((l) => l.drug!.name),
+  )];
   const input = (id: string, changes: Partial<Line>) => {
     setLines((prev) =>
       prev.map((l) => (l.id === id ? { ...l, ...changes } : l)),
@@ -348,7 +381,8 @@ function PrescriptionEditor({
     setError(undefined);
     try {
       if (disabled || !can("prescription.create")) return;
-      if (!destination || !lines.length || lines.length > 100)
+      if (!destination) throw new FieldError("rx-destination", t("Choose the prescription destination.", "نسخے کی منزل منتخب کریں۔"));
+      if (!lines.length || lines.length > 100)
         throw new Error(
           t(
             "Choose the destination and add 1–100 medicine lines.",
@@ -373,8 +407,9 @@ function PrescriptionEditor({
           ),
         );
       const items: rx.RxItemIn[] = lines.map((l, i) => {
-        const fail = (message: string): never => {
-          throw new Error(`${t("Line", "دوائی")} ${i + 1}: ${message}`);
+        const fail = (message: string, field?: string): never => {
+          const text = `${t("Line", "دوائی")} ${i + 1}: ${message}`;
+          throw field ? new FieldError(`rx-${l.id}-${field}`, text) : new Error(text);
         };
         if (!/^\d+(\.\d{1,3})?$/.test(l.qty) || Number(l.qty) <= 0)
           fail(
@@ -382,14 +417,11 @@ function PrescriptionEditor({
               "Enter a positive quantity without exponent notation.",
               "مثبت مقدار لکھیں؛ اس کی طاقت والی شکل نہیں۔",
             ),
+            "qty",
           );
-        if (!l.dose.trim() || !l.route || !l.frequency)
-          fail(
-            t(
-              "Dose, route and frequency are required.",
-              "خوراک، راستہ اور وقفہ لازم ہیں۔",
-            ),
-          );
+        if (!l.dose.trim()) fail(t("Enter the dose and units.", "خوراک اور اکائی درج کریں۔"), "dose");
+        if (!l.route) fail(t("Choose the route.", "دوا دینے کا راستہ منتخب کریں۔"), "route");
+        if (!l.frequency) fail(t("Choose the frequency.", "دوا دینے کا وقفہ منتخب کریں۔"), "frequency");
         if (l.external && (!l.name.trim() || destination !== "ExternalMarket"))
           fail(
             t(
@@ -427,6 +459,7 @@ function PrescriptionEditor({
               "Duration in whole days is required.",
               "مدت پورے دنوں میں لازم ہے۔",
             ),
+            "days",
           );
         if (inpatient && !l.start)
           fail(
@@ -738,6 +771,7 @@ function PrescriptionEditor({
             )}
           </Empty>
         )}
+        <div className="doctor-record-list">
         {list.map((r) => (
           <button
             key={r.prescription_id}
@@ -768,6 +802,7 @@ function PrescriptionEditor({
         >
           {t("New prescription", "نیا نسخہ")}
         </button>
+        </div>
       </section>
       {selected ? (
         current && (
@@ -783,22 +818,36 @@ function PrescriptionEditor({
             {current.items.map((l) => (
               <article key={l.prescription_item_id}>
                 <h3>
-                  {l.external_drug_name || l.drug_name} ·{" "}
-                  {l.external_strength || l.strength} ·{" "}
-                  {l.external_form || l.form}
+                  {[l.external_drug_name || l.drug_name, l.external_strength || l.strength, l.external_form || l.form]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </h3>
                 <p>
-                  {l.dose_text} · {tr(l.route || "")} ·{" "}
-                  {tr(l.frequency_code || "")} · {l.duration_days}{" "}
-                  {t("days", "دن")} · {t("Quantity", "مقدار")}:{" "}
-                  {l.qty_prescribed} · {tr(l.item_status)}
+                  {[
+                    l.dose_text,
+                    l.route ? tr(l.route) : "",
+                    l.frequency_code ? tr(l.frequency_code) : "",
+                    l.duration_days ? `${l.duration_days} ${t("days", "دن")}` : "",
+                    `${t("Quantity", "مقدار")}: ${l.qty_prescribed}`,
+                    tr(l.item_status),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
-                <p>{l.instructions}</p>
-                <p>
-                  {l.start_at} · {l.end_at}{" "}
-                  {l.self_administration &&
-                    t("Self-administration allowed", "خود لینے کی اجازت")}
-                </p>
+                {l.instructions && <p>{l.instructions}</p>}
+                {(l.start_at || l.end_at || l.self_administration) && (
+                  <p>
+                    {[
+                      l.start_at,
+                      l.end_at,
+                      l.self_administration
+                        ? t("Self-administration allowed", "خود لینے کی اجازت")
+                        : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </p>
+                )}
                 {!l.is_external && <Stock drug={l} />}
               </article>
             ))}
@@ -830,12 +879,19 @@ function PrescriptionEditor({
             )}
             {current.handovers.map((h) => (
               <p key={h.handover_id}>
-                {tr(h.handed_to)} · {h.attendant_name} · {tr(h.copy_kept)} ·{" "}
-                {h.handed_by_name} · <bdi>{h.handed_at}</bdi>
-                {h.document_id &&
-                  ` · ${t("Document", "دستاویز")} ${h.document_id}`}
+                {[
+                  tr(h.handed_to),
+                  h.attendant_name,
+                  tr(h.copy_kept),
+                  h.handed_by_name,
+                  h.handed_at,
+                  h.document_id ? `${t("Document", "دستاویز")} ${h.document_id}` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
             ))}
+            <div className="toolbar">
             <button
               data-help="rx.print"
               disabled={write.blocked}
@@ -885,14 +941,16 @@ function PrescriptionEditor({
                   {t("Cancel prescription", "نسخہ منسوخ کریں")}
                 </button>
               )}
+            </div>
           </section>
         )
       ) : (
         <section data-unsaved={dirty ? "true" : "false"} className="card">
           <h2>{t("New prescription", "نیا نسخہ")}</h2>
+          <PatientAllergyBanner allergies={ctx.patient.allergies} />
           <fieldset disabled={disabled || !can("prescription.create")}>
             <Field label={t("Prescription destination", "نسخے کی منزل")}>
-              <select data-field="destination"
+              <select id="rx-destination" data-field="destination"
                 data-help="rx.destination"
                 value={destination}
                 onChange={(e) => {
@@ -971,18 +1029,13 @@ function PrescriptionEditor({
                 <option value="">
                   {t("No linked note selected", "طبی نوٹ منتخب نہیں")}
                 </option>
-                {notes.data
-                  ?.filter(
-                    (n) =>
-                      n.patient_id === ctx.patient.patient_id &&
-                      (!inpatient || n.admission_id === Number(admission)),
-                  )
-                  .map((n) => (
-                    <option key={n.encounter_id} value={n.encounter_id}>
-                      {n.encounter_id} · {tr(n.status)} · {n.chief_complaint} ·{" "}
-                      {n.diagnosis}
-                    </option>
-                  ))}
+                {eligibleNotes.map((n) => (
+                  <option key={n.encounter_id} value={n.encounter_id}>
+                    {[n.encounter_id, tr(n.status), n.chief_complaint, n.diagnosis]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </option>
+                ))}
               </select>
             </Field>
             <p>
@@ -995,10 +1048,14 @@ function PrescriptionEditor({
               <>
                 <Field label={t("Search medicines", "دوائی تلاش کریں")}>
                   <input
+                    ref={medicineSearch}
                     data-help="rx.search"
                     value={q}
                     maxLength={100}
-                    onChange={(e) => setQ(e.target.value)}
+                    onChange={(e) => {
+                      setQ(e.target.value);
+                      setSearchExpanded(true);
+                    }}
                   />
                 </Field>
                 <p>
@@ -1019,6 +1076,27 @@ function PrescriptionEditor({
                       )}
                     </Empty>
                   )}
+                {!found.loading &&
+                  !found.error &&
+                  q.trim() === query &&
+                  !!found.data?.length && (
+                    <div className="toolbar">
+                      <span className="fine muted">
+                        {found.data.length} {t("matches", "نتائج")}
+                      </span>
+                      <button
+                        type="button"
+                        data-help="rx.search"
+                        aria-expanded={searchExpanded}
+                        onClick={() => setSearchExpanded((s) => !s)}
+                      >
+                        {searchExpanded
+                          ? t("Hide search results", "تلاش کے نتائج چھپائیں")
+                          : t("Show search results", "تلاش کے نتائج دکھائیں")}
+                      </button>
+                    </div>
+                  )}
+                {searchExpanded && (
                 <div>
                   {!found.loading &&
                     !found.error &&
@@ -1026,12 +1104,13 @@ function PrescriptionEditor({
                     found.data?.map((d) => (
                       <article className="card" key={d.drug_id}>
                         <strong>
-                          {d.name} · {d.strength} · {d.form}
+                          {[d.name, d.strength, d.form].filter(Boolean).join(" · ")}
                         </strong>
                         <p>
-                          {d.code} · {d.generic_name} · {d.schedule}
+                          {[d.code, d.generic_name, d.schedule].filter(Boolean).join(" · ")}
                         </p>
                         <Stock drug={d} />
+                        <div className="toolbar">
                         <button
                           data-help="rx.stock"
                           onClick={() => setPreview(d.drug_id)}
@@ -1041,25 +1120,23 @@ function PrescriptionEditor({
                         <button
                           data-help="rx.search"
                           disabled={!d.is_active || lines.length >= 100}
-                          onClick={() => {
-                            setLines((prev) => [...prev, newLine(d)]);
-                            setDirty(true);
-                          }}
+                          aria-label={t("Add medicine", "دوائی شامل کریں") + ": " + [d.name, d.strength].filter(Boolean).join(" · ")}
+                          onClick={() => addMedicine(d)}
                         >
                           {t("Add medicine", "دوائی شامل کریں")}
                         </button>
+                        </div>
                       </article>
                     ))}
                 </div>
+                )}
               </>
             )}
             {destination === "ExternalMarket" && (
               <button
                 data-help="rx.lines"
-                onClick={() => {
-                  setLines((prev) => [...prev, newLine()]);
-                  setDirty(true);
-                }}
+                disabled={lines.length >= 100}
+                onClick={() => addMedicine()}
               >
                 {t("Add external medicine", "بیرونی دوائی شامل کریں")}
               </button>
@@ -1069,6 +1146,14 @@ function PrescriptionEditor({
                 {t(
                   "No medicines added. Choose formulary or external medicine.",
                   "دوائی شامل نہیں۔ فہرست یا بیرونی دوائی چنیں۔",
+                )}
+              </p>
+            )}
+            {duplicateDrugNames.length > 0 && (
+              <p className="notice" role="status">
+                {t(
+                  `Duplicate medicine selected: ${duplicateDrugNames.join(", ")}. Confirm intended therapy before prescribing.`,
+                  `تجویز میں ایک جیسی دوائی شامل ہے: ${duplicateDrugNames.join(", ")}۔ نسخہ بنانے سے پہلے تصدیق کریں۔`,
                 )}
               </p>
             )}
@@ -1093,6 +1178,7 @@ function PrescriptionEditor({
                     ).map(([k, en, ur]) => (
                       <Field key={k} label={t(en, ur)}>
                         <input
+                          id={`rx-${l.id}-${k}`}
                           data-help="rx.lines"
                           value={l[k]}
                           maxLength={k === "name" ? 200 : 100}
@@ -1110,7 +1196,7 @@ function PrescriptionEditor({
                     {(l.drug!.high_alert_category ||
                       l.drug!.is_restricted ||
                       l.drug!.lasa_with.length > 0) && (
-                      <label>
+                      <label className="check">
                         <input
                           type="checkbox"
                           data-help="rx.safety"
@@ -1129,6 +1215,7 @@ function PrescriptionEditor({
                     )}
                   </>
                 )}
+                <div className="form-row">
                 {(
                   [
                     [
@@ -1147,6 +1234,7 @@ function PrescriptionEditor({
                 ).map(([k, en, ur, f]) => (
                   <Field key={k} label={t(en, ur)}>
                     <input
+                      id={`rx-${l.id}-${k}`}
                       data-help="rx.lines"
                       value={l[k]}
                       maxLength={200}
@@ -1155,8 +1243,10 @@ function PrescriptionEditor({
                     />
                   </Field>
                 ))}
+                </div>
+                <div className="form-row">
                 <Field label={t("Route", "دینے کا راستہ")}>
-                  <select data-field="route"
+                  <select id={`rx-${l.id}-route`} data-field="route"
                     data-help="rx.directions"
                     value={l.route}
                     aria-invalid={missing(i, "route")}
@@ -1173,11 +1263,17 @@ function PrescriptionEditor({
                   </select>
                 </Field>
                 <Field label={t("Frequency", "خوراک کا وقفہ")}>
-                  <select data-field="frequency_code"
+                  <select id={`rx-${l.id}-frequency`} data-field="frequency_code"
                     data-help="rx.directions"
                     value={l.frequency}
                     aria-invalid={missing(i, "frequency_code")}
-                    onChange={(e) => input(l.id, { frequency: e.target.value })}
+                    onChange={(e) =>
+                      input(l.id, {
+                        frequency: e.target.value,
+                        ...(e.target.value !== "Other" ? { interval: "" } : {}),
+                        ...(e.target.value === "STAT" ? { days: "" } : {}),
+                      })
+                    }
                   >
                     <option value="">
                       {t("Choose frequency", "وقفہ چنیں")}
@@ -1189,30 +1285,41 @@ function PrescriptionEditor({
                     ))}
                   </select>
                 </Field>
-                {(
-                  [
-                    [
-                      "interval",
-                      "Interval (hours, for Other)",
-                      "دیگر کے لیے وقفہ (گھنٹے)",
-                    ],
-                    ["days", "Duration (days)", "مدت (دن)"],
-                    ["instructions", "Additional directions", "اضافی ہدایات"],
-                  ] as const
-                ).map(([k, en, ur]) => (
-                  <Field key={k} label={t(en, ur)}>
+                {l.frequency === "Other" && (
+                  <Field label={t("Interval (hours)", "وقفہ (گھنٹے)")}>
                     <input
+                      id={`rx-${l.id}-interval`}
                       data-help="rx.directions"
-                      value={l[k]}
-                      maxLength={k === "instructions" ? 1000 : 20}
-                      aria-invalid={missing(
-                        i,
-                        k === "days" ? "duration_days" : k,
-                      )}
-                      onChange={(e) => input(l.id, { [k]: e.target.value })}
+                      value={l.interval}
+                      maxLength={20}
+                      aria-invalid={missing(i, "interval")}
+                      onChange={(e) => input(l.id, { interval: e.target.value })}
                     />
                   </Field>
-                ))}
+                )}
+                {l.frequency !== "STAT" && (
+                  <Field label={t("Duration (days)", "مدت (دن)")}>
+                    <input
+                      id={`rx-${l.id}-days`}
+                      data-help="rx.directions"
+                      value={l.days}
+                      maxLength={20}
+                      aria-invalid={missing(i, "duration_days")}
+                      onChange={(e) => input(l.id, { days: e.target.value })}
+                    />
+                  </Field>
+                )}
+                </div>
+                <Field label={t("Additional directions", "اضافی ہدایات")}>
+                  <input
+                    id={`rx-${l.id}-instructions`}
+                    data-help="rx.directions"
+                    value={l.instructions}
+                    maxLength={1000}
+                    aria-invalid={missing(i, "instructions")}
+                    onChange={(e) => input(l.id, { instructions: e.target.value })}
+                  />
+                </Field>
                 {(inpatient || l.start || l.end) && (
                   <>
                     {(
@@ -1241,7 +1348,7 @@ function PrescriptionEditor({
                   </>
                 )}
                 {inpatient && (
-                  <label>
+                  <label className="check">
                     <input data-field="self_administration"
                       type="checkbox"
                       data-help="rx.safety"
@@ -1258,6 +1365,12 @@ function PrescriptionEditor({
                     )}
                   </label>
                 )}
+                <div className="toolbar">
+                {can("pharmacy.formulary.view") && (
+                  <button type="button" data-help="rx.search" onClick={() => medicineSearch.current?.focus()}>
+                    {t("Back to medicine search", "دوائی کی تلاش پر واپس")}
+                  </button>
+                )}
                 <button
                   data-help="rx.lines"
                   onClick={() => {
@@ -1267,6 +1380,7 @@ function PrescriptionEditor({
                 >
                   {t("Remove unsent line", "غیر ارسال دوائی ہٹائیں")}
                 </button>
+                </div>
               </section>
             ))}
             <Field label={t("Prescription notes", "نسخے کے نوٹ")}>
@@ -1281,6 +1395,7 @@ function PrescriptionEditor({
               />
             </Field>
             <button
+              className="primary"
               data-help="rx.save"
               disabled={!lines.length || (!!selectedDrugIds && (lineStock.loading || !!lineStock.error))}
               onClick={prescribe}
@@ -1434,7 +1549,7 @@ function PrescriptionEditor({
                       </p>
                     </>
                   )}
-                  <label>
+                  <label className="check">
                     <input
                       data-help="rx.handover"
                       type="checkbox"
@@ -1448,7 +1563,9 @@ function PrescriptionEditor({
                   </label>
                 </>
               )}
+              <div className="modal-actions">
               <button
+                className="primary"
                 data-help="rx.action"
                 onClick={submitAction}
               >
@@ -1457,6 +1574,7 @@ function PrescriptionEditor({
               <button data-help="rx.history" onClick={closeAction}>
                 {t("Cancel", "منسوخ")}
               </button>
+              </div>
             </fieldset>
             <ErrorBox error={error} verbatim />
             <ClinicalWriteFeedback write={write} />

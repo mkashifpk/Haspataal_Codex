@@ -2,7 +2,7 @@
 // records or machine configuration changes; login zoom prefs are local only.
 import {_electron as electron} from 'playwright';import {expect} from 'playwright/test';import {terminalPage} from './terminal-page.mjs';import {capture} from './clinical-test-kit.mjs';import fs from 'node:fs';import path from 'node:path';import assert from 'node:assert/strict';
 const j={started:new Date().toISOString(),screens:[],errors:[]},save=()=>fs.writeFileSync('artifacts/startup-surfaces-resume-20261024.json',JSON.stringify(j,null,2));save();
-for(const [screen,title,helpTitle] of [['connect_server','Your hospital, connected.','Connect to your hospital'],['login','Sign in to your workspace','Sign in']]){
+for(const [screen,title,helpTitle] of [['connect_server','Connect to your hospital','Connect to your hospital'],['login','Sign in to your workspace','Sign in']]){
  const env={...process.env,HASPATAAL_TEST:'1',HASPATAAL_TEST_DATA:path.resolve('artifacts/startup-'+screen+'-'+Date.now()),ProgramData:path.resolve('artifacts/unprovisioned-machine')};delete env.ELECTRON_RUN_AS_NODE;
  if(screen==='login')env.HASPATAAL_DEV_CONFIG=path.resolve('.dev-terminal.json');else delete env.HASPATAAL_DEV_CONFIG;
  const app=await electron.launch({args:['.'],env}),p=await terminalPage(app);p.setDefaultTimeout(30000);await p.setViewportSize({width:1400,height:1000});

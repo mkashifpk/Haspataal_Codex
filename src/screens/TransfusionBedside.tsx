@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState } from "react";
 import {
   Empty,
@@ -541,7 +542,7 @@ export function TransfusionBedside({
   });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="ward-form-screen">
       {/* Top Banner & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-700 gap-4">
         <div>
@@ -611,7 +612,7 @@ export function TransfusionBedside({
       {consentWithdrawnAlert && (
         <div className="p-4 bg-red-100 dark:bg-red-950/60 border-2 border-red-600 dark:border-red-500 rounded-lg text-red-900 dark:text-red-100 text-sm flex items-center justify-between animate-pulse">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-base">⚠️ {t("CRITICAL SAFETY ALERT:", "انتہائی اہم طبی انتباہ:")}</span>
+            <span className="font-bold text-base"><UiIcon name="alert" /> {t("CRITICAL SAFETY ALERT:", "انتہائی اہم طبی انتباہ:")}</span>
             <span>{consentWithdrawnAlert}</span>
           </div>
           <button
@@ -646,6 +647,7 @@ export function TransfusionBedside({
               ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-semibold"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           }`}
+          aria-pressed={activeTab === "worklist"}
           data-help="transfusion_bedside.tab_worklist"
         >
           {t("Bedside Transfusion Worklist", "بیڈ سائیڈ ٹرانسفیوژن لسٹ")}
@@ -666,6 +668,7 @@ export function TransfusionBedside({
               ? "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400"
               : "border-transparent text-gray-300 dark:text-gray-600 cursor-not-allowed"
           }`}
+          aria-pressed={activeTab === "detail"}
           data-help="transfusion_bedside.tab_detail"
         >
           {t("Transfusion Detail & Observations", "ٹرانسفیوژن مکمل تفصیل و وائٹلز")}
@@ -736,7 +739,7 @@ export function TransfusionBedside({
           )}
 
           {!requestsLoad.loading && !loadingTransfusions && filteredTransfusions.length > 0 && (
-            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
+            <div className="table-wrap ward-data-table" role="region" aria-label={t("Bedside transfusion worklist", "بیڈ سائیڈ ٹرانسفیوژن لسٹ")} tabIndex={0}>
               <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
                 <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-semibold">
                   <tr>
@@ -790,7 +793,7 @@ export function TransfusionBedside({
                                   : "text-green-600"
                               }`}
                             >
-                              ⏱ {formatCountdown(remainingSec)}
+                              <UiIcon name="timer" /> {formatCountdown(remainingSec)}
                               <div className="text-[10px] font-normal text-gray-500">
                                 {t("Limit: 30m from issue", "حد: ۳۰ منٹ")}
                               </div>
@@ -969,7 +972,7 @@ export function TransfusionBedside({
                 {t("No vital signs recorded yet. Baseline observation is recommended before start.", "کوئی مشاہدہ درج نہیں ہوا۔")}
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="table-wrap ward-data-table" role="region" aria-label={t("Transfusion observations", "ٹرانسفیوژن مشاہدات")} tabIndex={0}>
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
                   <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
                     <tr>
@@ -1057,7 +1060,7 @@ export function TransfusionBedside({
                 </div>
               </div>
               <div className="text-right font-mono font-bold text-sm text-green-600">
-                ⏱ {formatCountdown(getStartByRemainingSeconds(targetForStart.start_by))}
+                <UiIcon name="timer" /> {formatCountdown(getStartByRemainingSeconds(targetForStart.start_by))}
               </div>
             </div>
 
@@ -1089,14 +1092,14 @@ export function TransfusionBedside({
 
               {wristbandResult?.match && (
                 <div className="p-2 bg-green-50 text-green-800 border border-green-200 rounded text-xs font-medium">
-                  ✓ Scanned wristband MATCHES patient: {wristbandResult.expected_patient.full_name} (MRN:{" "}
+                  <UiIcon name="check" /> Scanned wristband MATCHES patient: {wristbandResult.expected_patient.full_name} (MRN:{" "}
                   {wristbandResult.expected_patient.mrn})
                 </div>
               )}
 
               {wristbandError && (
                 <div className="p-2 bg-red-50 text-red-800 border border-red-200 rounded text-xs font-medium">
-                  ✗ {wristbandError}
+                  <UiIcon name="close" /> {wristbandError}
                 </div>
               )}
 

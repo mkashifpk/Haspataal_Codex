@@ -3,6 +3,8 @@ import { bilingual as t, tr } from "./i18n";
 import { Details, Empty, LoadState, useLoad } from "./components";
 import { api } from "./bridge";
 import { hasUnsavedChanges } from "./unsaved";
+import { UiIcon } from "./UiIcon";
+import { PatientAllergyBanner, PatientStickyBar, formatPatientAgeDob } from "./clinical-safety";
 import { TicketLookup, useTicketDesk } from "./screens/TicketDesk";
 import * as queue from "./generated/doctor_queue";
 import * as patients from "./generated/patient_search";
@@ -99,6 +101,17 @@ export function ClinicalVisit({
       </details>
       <LoadState {...desk} retry={desk.reload} />
       <LoadState {...profile} retry={profile.reload} />
+      {ticket && patient && (
+        <PatientStickyBar
+          name={ticket.patient_name}
+          mrn={ticket.mrn}
+          ageDob={formatPatientAgeDob(patient)}
+          gender={patient.gender}
+          allergies={patient.allergies}
+          isDeceased={patient.is_deceased}
+          mlcNumbers={patient.mlc_numbers}
+        />
+      )}
       {ticket && (
         <section className="card">
           <h2>
@@ -113,22 +126,17 @@ export function ClinicalVisit({
             <>
               <p>
                 {t("Age / date of birth", "عمر / تاریخ پیدائش")}:{" "}
-                <bdi>
-                  {(patient.dob || patient.age_years) ??
-                    t("Not recorded", "درج نہیں")}
-                </bdi>{" "}
+                <bdi>{formatPatientAgeDob(patient)}</bdi>{" "}
                 · {tr(patient.gender || "unknown")} ·{" "}
                 {t("Blood group", "خون کا گروپ")}:{" "}
                 <bdi>
                   {patient.blood_group || t("Not recorded", "درج نہیں")}
                 </bdi>
               </p>
-              <p>
-                {t("Allergies", "الرجی")}:{" "}
-                {patient.allergies || t("Not recorded", "درج نہیں")}
-              </p>
+              <PatientAllergyBanner allergies={patient.allergies} />
               {patient.is_deceased && (
-                <p role="alert">
+                <p className="error" role="alert">
+                  <UiIcon name="alert" />{" "}
                   {t(
                     "Deceased patient: no new orders. Late documentation must remain clearly identified.",
                     "مریض وفات پا چکا ہے: نئے احکامات نہیں۔ بعد کی دستاویز واضح شناخت کے ساتھ ہو۔",
@@ -136,7 +144,8 @@ export function ClinicalVisit({
                 </p>
               )}
               {!!patient.mlc_numbers.length && (
-                <p role="alert">
+                <p className="notice" role="alert">
+                  <UiIcon name="shield" />{" "}
                   {t("MEDICO-LEGAL", "میڈیکو لیگل")}:{" "}
                   {patient.mlc_numbers.join(", ")}
                 </p>

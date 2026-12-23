@@ -315,7 +315,7 @@ function AppraisalRegister({ screenId, revision, connected, user }: Props) {
         cells: [
           <bdi>{row.emp_number} · {row.full_name}</bdi>,
           row.kind,
-          <span style={{ color: row.overdue ? "var(--color-danger, #d32f2f)" : undefined, fontWeight: row.overdue ? "bold" : "normal" }}>
+          <span style={{ color: row.overdue ? "var(--danger-ink)" : undefined, fontWeight: row.overdue ? "bold" : "normal" }}>
             {row.due_on}{row.overdue ? ` (${t("Overdue", "تاخیر")})` : ""}
           </span>,
           row.draft_id ? (
@@ -755,7 +755,7 @@ function PersonnelFiles({ screenId, user, revision, connected }: Props) {
       </div>
       <div className="card">
         <h3>{t("Orientation overdue", "تعارف میں تاخیر")}</h3>
-        <p style={{ fontSize: "1.4em", fontWeight: "bold", color: summary.data.orientation.overdue > 0 ? "var(--color-danger, #d32f2f)" : undefined }}>
+        <p style={{ fontSize: "1.4em", fontWeight: "bold", color: summary.data.orientation.overdue > 0 ? "var(--danger-ink)" : undefined }}>
           {summary.data.orientation.overdue}
         </p>
       </div>

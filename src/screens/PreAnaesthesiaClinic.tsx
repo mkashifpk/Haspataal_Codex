@@ -1,3 +1,6 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { EstablishmentOut } from "../generated/facility_profile";
 import {
@@ -472,7 +475,7 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
   }
 
   return (
-    <div className="flex flex-col h-full bg-slate-50 text-slate-900 p-4 space-y-4">
+    <div className="clinical-form-screen">
       {/* Top Header */}
       <header className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
         <div className="flex items-center space-x-3">
@@ -492,10 +495,8 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl">🩺</span>
-              <h1 className="text-lg font-bold text-slate-900">
-                Pre-Anaesthesia Clinic (PAC)
-              </h1>
+              <span className="text-xl"><UiIcon name="stethoscope" /></span>
+              <h1 className="text-lg font-bold text-slate-900">{translate("Pre-Anaesthesia Clinic (PAC)", "بے ہوشی سے پہلے معائنے کا کلینک")}</h1>
               <span className="text-xs font-normal text-slate-500 font-urdu">
                 (پری اینستھیزیا کلینک اور فٹنس جائزہ)
               </span>
@@ -534,12 +535,12 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
             <p className="font-semibold">{errorBanner.en}</p>
             <p className="font-urdu">{errorBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="pre_anaesthesia_clinic.dismiss_alert_button"
             onClick={() => setErrorBanner(null)}
             className="text-rose-500 hover:text-rose-700 font-bold px-2 py-1"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -550,12 +551,12 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
             <p className="font-semibold">{successBanner.en}</p>
             <p className="font-urdu">{successBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="pre_anaesthesia_clinic.dismiss_alert_button"
             onClick={() => setSuccessBanner(null)}
             className="text-emerald-500 hover:text-emerald-700 font-bold px-2 py-1"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -566,9 +567,9 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
           {/* Worklist Filter Bar */}
           <div className="flex flex-wrap items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div className="flex items-center gap-2">
-              <label className="text-xs font-semibold text-slate-700">Days Ahead / ایام:</label>
+              <label className="text-xs font-semibold" htmlFor="pre-anaesthesia-days">{translate("Days ahead", "آئندہ ایام")}</label>
               <select
-                data-help="pre_anaesthesia_clinic.filter_days_select"
+                id="pre-anaesthesia-days" data-help="pre_anaesthesia_clinic.filter_days_select"
                 value={filterDays}
                 onChange={(e) => setFilterDays(Number(e.target.value))}
                 className="px-2.5 py-1 text-xs border rounded-lg bg-white text-slate-800"
@@ -594,28 +595,28 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
             <div className="flex items-center gap-2 flex-1 justify-end">
               <input
                 type="text"
-                data-help="pre_anaesthesia_clinic.search_worklist_input"
+                data-help="pre_anaesthesia_clinic.search_worklist_input" aria-label={translate("Find a surgical case", "جراحی کیس تلاش کریں")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search patient, MRN, procedure..."
+                placeholder={translate("Search patient, MRN, procedure...", "مریض، ایم آر این یا عمل تلاش کریں…")}
                 className="px-3 py-1 text-xs border rounded-lg bg-white w-64 text-slate-800"
               />
             </div>
           </div>
 
           {/* Worklist Table */}
-          <div className="flex-1 overflow-auto border border-slate-200 rounded-xl">
+          <div className="table-wrap ward-data-table" role="region" aria-label={translate("Pre-anaesthesia worklist", "پری اینستھیزیا کی فہرست")} tabIndex={0}>
             <table className="w-full text-left text-xs text-slate-700">
               <thead className="bg-slate-100 text-slate-800 uppercase font-semibold sticky top-0">
                 <tr>
                   <th className="p-3">Booking #</th>
-                  <th className="p-3">Patient / MRN</th>
-                  <th className="p-3">Procedure</th>
+                  <th className="p-3">{translate("Patient / MRN", "مریض / ایم آر این")}</th>
+                  <th className="p-3">{translate("Procedure", "عمل")}</th>
                   <th className="p-3">Schedule & Theatre</th>
-                  <th className="p-3">Surgeon</th>
+                  <th className="p-3">{translate("Surgeon", "سرجن")}</th>
                   <th className="p-3">PAC Status</th>
                   <th className="p-3">Next Clinical Step</th>
-                  <th className="p-3">Action</th>
+                  <th className="p-3">{translate("Action", "عمل")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -741,7 +742,7 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
           </div>
 
           {/* Clinical Form Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="theatre-assessment-grid">
             {/* COLUMN 1: VITALS & AIRWAY */}
             <div className="space-y-4">
               {/* Vital Signs Card */}
@@ -1152,12 +1153,12 @@ export const PreAnaesthesiaClinic: React.FC<PreAnaesthesiaClinicProps> = ({
               <h2 className="text-base font-bold text-slate-900">
                 Anaesthesia Consent (#{activeConsent.consent_number})
               </h2>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="pre_anaesthesia_clinic.close_consent_modal_button"
                 onClick={() => setShowConsentModal(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

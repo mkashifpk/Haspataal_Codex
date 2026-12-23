@@ -1,34 +1,19 @@
-import {DirectoryPicker} from "../DirectoryPicker";
-/**
- * Screen 138: pharmacy_storage_log
- * "Medicine storage log"
- * Workspace: `pharmacy_admin`, Position: 138, Points: 51.
- *
- * Statutory & Quality Rules:
- * - rule:09925ecb70: Record: storage_area (pick from areas already used, or type a new one: keep one spelling per place),
- *                    kind (Room / Refrigerator / Freezer / ColdChainBox), the ward for a ward cupboard, temperature,
- *                    humidity (optional), own limits only for a place with its own range (a vaccine box). The limits of
- *                    the kind come from settings (pharmacy_room_*_c, pharmacy_fridge_*_c, pharmacy_freezer_*_c).
- * - rule:e66d8b92db: Out of range: the form demands action_taken (STORAGE_CHECK_ACTION_REQUIRED); show the row red;
- *                    the event pharmacy.storage.out_of_range reaches the pharmacists at once.
- * - rule:ac70d74fb1: Summary tiles per area: readings, out of range, lowest, highest, days with both readings of the day
- *                    (expected checks_per_day = 2); a day with one reading or none is a gap to explain to the surveyor.
- * - rule:1b0e847e97: Print the register for the period the surveyor asks (PDF). Ward nurses record their own ward's
- *                    cupboard and refrigerator from the ward screens with the same POST.
- */
-
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useId } from "react";
+import { UiIcon } from "../UiIcon";
+import { DirectoryPicker } from "../DirectoryPicker";
+import { DialogFrame, Empty, Field } from "../components";
+import { bilingual as t, tr } from "../i18n";
+import { formatHospitalTime } from "../hospital-time";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import {
   listStorageChecks,
   storageSummary,
   recordStorageCheck,
-  storageRegisterPdf,
   type StorageCheckOut,
   type StorageSummaryOut,
   type StorageCheckIn,
-  type StorageAreaSummaryOut,
 } from "../generated/pharmacy_storage_log";
+import { call } from "../bridge";
 import {
   getPharmacyStorageLogCapabilityView,
   validateStorageCheckInput,
@@ -61,95 +46,66 @@ export const PharmacyStorageLog: React.FC<PharmacyStorageLogProps> = ({
   establishment,
   connected = true,
   timeZone = "Asia/Karachi",
-  onNavigateScreen,
 }) => {
+  const modalTitleId = useId();
   const capabilityView: PharmacyStorageLogCapabilityView = useMemo(
     () => getPharmacyStorageLogCapabilityView(establishment),
-    [establishment]
+    [establishment],
   );
 
   const canRecord = useMemo(
-    () =>
-      user.permissions.includes("pharmacy.storage.record") ||
-      user.roles.some((r) =>
-        ["head_nurse", "pharmacist", "pharmacy_admin", "ward_nurse"].includes(r)
-      ),
-    [user]
+    () => user.permissions.includes("pharmacy.storage.record"),
+    [user.permissions],
   );
 
   const canView = useMemo(
     () =>
       user.permissions.some((p) =>
-        ["pharmacy.stock.view", "medication.safety.view", "pharmacy.storage.record"].includes(p)
-      ) ||
-      canRecord ||
-      user.roles.some((r) =>
-        [
-          "anaesthetist",
-          "clinic_director",
-          "clinical_specialist",
-          "doctor",
-          "head_nurse",
-          "hospital_admin",
-          "hospital_director",
-          "ot_nurse",
-          "owner",
-          "pharmacist",
-          "pharmacy_admin",
-          "quality_officer",
-          "surgeon",
-          "triage_nurse",
-          "ward_nurse",
-        ].includes(r)
+        ["pharmacy.stock.view", "medication.safety.view", "pharmacy.storage.record"].includes(p),
       ),
-    [user, canRecord]
+    [user.permissions],
   );
 
   const [activeTab, setActiveTab] = useState<TabMode>("log_table");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [storageAlert, setStorageAlert] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  // Filters
   const [dateFrom, setDateFrom] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() - 7);
     return d.toISOString().split("T")[0];
   });
-  const [dateTo, setDateTo] = useState<string>(() => {
-    return new Date().toISOString().split("T")[0];
-  });
+  const [dateTo, setDateTo] = useState<string>(() => new Date().toISOString().split("T")[0]);
   const [areaFilter, setAreaFilter] = useState<string>("");
   const [outOfRangeOnly, setOutOfRangeOnly] = useState<boolean>(false);
 
-  // Data states
   const [checks, setChecks] = useState<StorageCheckOut[]>([]);
   const [summaryData, setSummaryData] = useState<StorageSummaryOut | null>(null);
 
-  // Record modal state
   const [isRecording, setIsRecording] = useState(false);
   const [useCustomLimits, setUseCustomLimits] = useState(false);
   const [recordForm, setRecordForm] = useState<Partial<StorageCheckIn>>({
     storage_area: "",
     storage_kind: "Refrigerator",
     ward_id: null,
-    temperature_c: "",
-    humidity_pct: "",
-    min_c: "",
-    max_c: "",
+    temperature_c: "" as unknown as number,
+    humidity_pct: "" as unknown as number,
+    min_c: "" as unknown as number,
+    max_c: "" as unknown as number,
     action_taken: "",
   });
 
   const translateApiError = useCallback((err: any): string => {
-    if (!err) return "Unknown error occurred.";
+    if (!err) return t("An unexpected error occurred.", "غیر متوقع خرابی پیش آئی۔");
     const code = err.code || (err.message && err.message.toUpperCase()) || "";
     if (STORAGE_LOG_ERROR_MESSAGES[code]) {
-      return `${STORAGE_LOG_ERROR_MESSAGES[code].en} (${STORAGE_LOG_ERROR_MESSAGES[code].ur})`;
+      return t(STORAGE_LOG_ERROR_MESSAGES[code].en, STORAGE_LOG_ERROR_MESSAGES[code].ur);
     }
     return err.message || String(err);
   }, []);
 
-  // Fetch log readings
   const fetchChecks = useCallback(async () => {
     if (!canView) return;
     setLoading(true);
@@ -169,7 +125,6 @@ export const PharmacyStorageLog: React.FC<PharmacyStorageLogProps> = ({
     }
   }, [canView, dateFrom, dateTo, areaFilter, outOfRangeOnly, translateApiError]);
 
-  // Fetch summary
   const fetchSummary = useCallback(async () => {
     if (!canView) return;
     try {
@@ -178,84 +133,86 @@ export const PharmacyStorageLog: React.FC<PharmacyStorageLogProps> = ({
         date_to: dateTo || null,
       });
       setSummaryData(data);
-    } catch (err: any) {
-      console.error("Storage summary error:", err);
+    } catch {
+      // Summary errors remain non-blocking alongside the main checks fetch.
     }
   }, [canView, dateFrom, dateTo]);
 
-  // Initial load
   useEffect(() => {
-    fetchChecks();
-    fetchSummary();
+    void fetchChecks();
+    void fetchSummary();
   }, [fetchChecks, fetchSummary]);
 
-  // Realtime subscription: pharmacy.storage.out_of_range
   useEffect(() => {
-    const term = (window as any).terminal;
-    if (!term || typeof term.subscribe !== "function") return;
-
-    const unsubscribe = term.subscribe(
-      "pharmacy.storage.out_of_range",
-      (event: { storage_area?: string; temperature_c?: number }) => {
-        setErrorMessage(
-          `Alert: Out-of-range temperature (${event.temperature_c}°C) recorded for ${event.storage_area || "storage area"}.`
+    if (!canView || capabilityView === "hidden") return;
+    return window.terminal?.subscribe((event) => {
+      if (event.type === "event" && event.event_type === "pharmacy.storage.out_of_range") {
+        const { storage_area, temperature_c } = event.payload ?? {};
+        setStorageAlert(
+          typeof storage_area === "string" && typeof temperature_c === "string"
+            ? t(
+                `Out-of-range temperature: ${temperature_c}°C · ${storage_area}. Check the storage log.`,
+                `درجہ حرارت حد سے باہر: ${temperature_c}°C · ${storage_area}۔ ذخیرہ لاگ دیکھیں۔`,
+              )
+            : t(
+                "An out-of-range temperature was recorded. Check the storage log.",
+                "حد سے باہر درجہ حرارت درج ہوا ہے۔ ذخیرہ لاگ دیکھیں۔",
+              ),
         );
-        fetchChecks();
-        fetchSummary();
+      } else if (!(event.type === "stream" && event.status === "Live" && event.resync)) {
+        return;
       }
-    );
+      void fetchChecks();
+      void fetchSummary();
+    });
+  }, [canView, capabilityView, fetchChecks, fetchSummary]);
 
-    return () => {
-      if (typeof unsubscribe === "function") unsubscribe();
-    };
-  }, [fetchChecks, fetchSummary]);
-
-  // Live limits calculation for the active record form
-  const activeLimits = useMemo(() => {
-    return resolveStorageLimits(
-      (recordForm.storage_kind as StorageKind) || "Refrigerator",
-      useCustomLimits ? recordForm.min_c : null,
-      useCustomLimits ? recordForm.max_c : null,
-      summaryData?.ranges || DEFAULT_STORAGE_RANGES
-    );
-  }, [recordForm.storage_kind, useCustomLimits, recordForm.min_c, recordForm.max_c, summaryData?.ranges]);
+  const activeLimits = useMemo(
+    () =>
+      resolveStorageLimits(
+        (recordForm.storage_kind as StorageKind) || "Refrigerator",
+        useCustomLimits ? (recordForm.min_c as any) : null,
+        useCustomLimits ? (recordForm.max_c as any) : null,
+        summaryData?.ranges || DEFAULT_STORAGE_RANGES,
+      ),
+    [recordForm.storage_kind, useCustomLimits, recordForm.min_c, recordForm.max_c, summaryData?.ranges],
+  );
 
   const liveTempNum = Number(recordForm.temperature_c);
   const isLiveOutOfRange =
-    recordForm.temperature_c !== "" &&
+    (recordForm.temperature_c as any) !== "" &&
+    recordForm.temperature_c !== undefined &&
     !isNaN(liveTempNum) &&
     (liveTempNum < activeLimits.min_c || liveTempNum > activeLimits.max_c);
 
-  // Distinct known storage areas for autocompletion / dropdown
   const knownAreas = useMemo(() => {
     const set = new Set<string>();
     checks.forEach((c) => {
       if (c.storage_area) set.add(c.storage_area);
     });
-    if (summaryData?.areas) {
-      summaryData.areas.forEach((a) => {
-        if (a.storage_area) set.add(a.storage_area);
-      });
-    }
+    summaryData?.areas?.forEach((a) => {
+      if (a.storage_area) set.add(a.storage_area);
+    });
     return Array.from(set).sort();
   }, [checks, summaryData]);
 
-  // Handle form submission
   const handleRecordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canRecord) return;
 
     const payload: StorageCheckIn = {
-      storage_area: recordForm.storage_area!.trim(),
+      storage_area: (recordForm.storage_area || "").trim(),
       storage_kind: recordForm.storage_kind as StorageKind,
       ward_id: recordForm.ward_id ? Number(recordForm.ward_id) : null,
       temperature_c: Number(recordForm.temperature_c),
       humidity_pct:
-        recordForm.humidity_pct !== undefined && recordForm.humidity_pct !== null && recordForm.humidity_pct !== ""
+        recordForm.humidity_pct !== undefined &&
+        recordForm.humidity_pct !== null &&
+        (recordForm.humidity_pct as any) !== ""
           ? Number(recordForm.humidity_pct)
           : null,
-      min_c: useCustomLimits && recordForm.min_c !== "" ? Number(recordForm.min_c) : null,
-      max_c: useCustomLimits && recordForm.max_c !== "" ? Number(recordForm.max_c) : null,
+      min_c: useCustomLimits && (recordForm.min_c as any) !== "" ? Number(recordForm.min_c) : null,
+      max_c: useCustomLimits && (recordForm.max_c as any) !== "" ? Number(recordForm.max_c) : null,
       action_taken: recordForm.action_taken?.trim() || null,
     };
 
@@ -271,19 +228,24 @@ export const PharmacyStorageLog: React.FC<PharmacyStorageLogProps> = ({
     try {
       const result = await recordStorageCheck(payload);
       setSuccessMessage(
-        `Reading saved: ${result.storage_area} at ${result.temperature_c}°C (${
-          result.within_range ? "Within Range" : "Out of Range - Action Logged"
-        }).`
+        t(
+          `Reading saved: ${result.storage_area} at ${result.temperature_c}°C (${
+            result.within_range ? "within range" : "out of range — action logged"
+          }).`,
+          `اندراج محفوظ ہو گیا: ${result.storage_area} پر ${result.temperature_c}°C (${
+            result.within_range ? "حد کے اندر" : "حد سے باہر — اقدام درج"
+          })۔`,
+        ),
       );
       setIsRecording(false);
       setRecordForm({
         storage_area: "",
         storage_kind: "Refrigerator",
         ward_id: null,
-        temperature_c: "",
-        humidity_pct: "",
-        min_c: "",
-        max_c: "",
+        temperature_c: "" as unknown as number,
+        humidity_pct: "" as unknown as number,
+        min_c: "" as unknown as number,
+        max_c: "" as unknown as number,
         action_taken: "",
       });
       setUseCustomLimits(false);
@@ -296,16 +258,25 @@ export const PharmacyStorageLog: React.FC<PharmacyStorageLogProps> = ({
     }
   };
 
-  // PDF Download
   const handleDownloadPdf = async () => {
     setLoading(true);
     setErrorMessage(null);
     try {
-      await storageRegisterPdf({
-        date_from: dateFrom || null,
-        date_to: dateTo || null,
+      const params = new URLSearchParams();
+      if (dateFrom) params.set("date_from", dateFrom);
+      if (dateTo) params.set("date_to", dateTo);
+      const qs = params.toString();
+      const res = await call<{ saved?: boolean }>("clinical-pdf", {
+        path: `/pharmacy/storage-checks/register/pdf${qs ? `?${qs}` : ""}`,
       });
-      setSuccessMessage("Surveyor storage register PDF generated successfully (MSDS MOM 58).");
+      if (res?.saved) {
+        setSuccessMessage(
+          t(
+            "Surveyor storage register PDF saved (MSDS MOM 58).",
+            "سرویئر اسٹوریج رجسٹر پی ڈی ایف محفوظ ہو گیا (MSDS MOM 58)۔",
+          ),
+        );
+      }
     } catch (err: any) {
       setErrorMessage(translateApiError(err));
     } finally {
@@ -313,65 +284,44 @@ export const PharmacyStorageLog: React.FC<PharmacyStorageLogProps> = ({
     }
   };
 
-  // Capability View Handling
-  if (capabilityView === "hidden") {
+  if (capabilityView === "hidden" || !canView) {
     return (
-      <div className="p-6 text-center text-gray-500">
-        <p className="font-semibold text-lg">Medicine storage log is hidden</p>
-        <p className="text-sm">Not configured for this facility profile.</p>
-      </div>
+      <Empty>
+        {t(
+          "Medicine storage log is unavailable for your current permissions or facility profile.",
+          "ادویات کے ذخیرے کا رجسٹر آپ کی موجودہ اجازت یا سہولت پروفائل میں دستیاب نہیں۔",
+        )}
+      </Empty>
     );
   }
 
   const isRecordsOnly = capabilityView === "records";
   const isOpenWorkOnly = capabilityView === "open_work";
+  const formatTime = (iso: string) => (timeZone ? formatHospitalTime(iso, timeZone) : iso);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6" data-screen="pharmacy_storage_log">
-      {/* Capability View Notices */}
-      {isOpenWorkOnly && (
-        <div className="bg-amber-500/10 border border-amber-500 text-amber-900 dark:text-amber-200 px-4 py-3 rounded-lg flex items-center justify-between">
-          <div>
-            <p className="font-semibold text-sm">
-              Service Dispensing is Retiring: No new storage checks from now on
-            </p>
-            <p className="text-xs">
-              اب سے درجہ حرارت کا نیا اندراج نہیں ہوگا؛ صرف سابقہ ریکارڈز اور ان کے آڈٹ دستیاب ہیں۔
-            </p>
-          </div>
-        </div>
-      )}
-
-      {isRecordsOnly && (
-        <div className="bg-blue-500/10 border border-blue-500 text-blue-900 dark:text-blue-200 px-4 py-3 rounded-lg flex items-center justify-between">
-          <div>
-            <p className="font-semibold text-sm">Records Only Mode (صرف ریکارڈز)</p>
-            <p className="text-xs">Historical storage temperature register and surveyor compliance logs.</p>
-          </div>
-        </div>
-      )}
-
-      {/* Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b pb-4">
+    <section data-screen="pharmacy_storage_log">
+      <div className="section-heading">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Medicine Storage Log & Temperature Monitoring
-          </h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            کولڈ چین، ریفریجریٹر و اسٹورز کا درجہ حرارت اور سرویئر رجسٹر (MSDS MOM 58)
+          <span className="eyebrow">{t("PHARMACY & STORAGE", "فارمیسی اور ذخیرہ")}</span>
+          <h1>{t("Medicine storage log", "ادویات کے ذخیرے کا رجسٹر")}</h1>
+          <p>
+            {t(
+              "Twice-daily room, refrigerator, freezer and cold-chain temperature register for MSDS MOM 58.",
+              "کولڈ چین، ریفریجریٹر و اسٹورز کا روزانہ دو بار درجہ حرارت اور سرویئر رجسٹر (MSDS MOM 58)۔",
+            )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="card-actions">
           {canRecord && !isRecordsOnly && !isOpenWorkOnly && (
             <button
               type="button"
+              className="primary"
               onClick={() => setIsRecording(true)}
-              className="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2 rounded-md shadow-sm transition flex items-center gap-2 text-sm"
               data-help="pharmacy_storage_log.open_record_modal_btn"
             >
-              <span>+ Record Check</span>
-              <span className="text-xs opacity-80">(درجہ حرارت کا اندراج)</span>
+              <UiIcon name="add" /> {t("Record check", "درجہ حرارت کا اندراج")}
             </button>
           )}
 
@@ -379,576 +329,520 @@ export const PharmacyStorageLog: React.FC<PharmacyStorageLogProps> = ({
             type="button"
             onClick={handleDownloadPdf}
             disabled={loading}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-medium px-3 py-2 rounded-md shadow-sm transition text-xs flex items-center gap-1"
             data-help="pharmacy_storage_log.download_register_pdf_btn"
           >
-            <span>📄 Print Register PDF</span>
-            <span className="opacity-80">(MSDS MOM 58)</span>
+            <UiIcon name="printer" /> {t("Print register PDF", "رجسٹر پی ڈی ایف پرنٹ")}
           </button>
 
           <button
             type="button"
             onClick={() => {
-              fetchChecks();
-              fetchSummary();
+              void fetchChecks();
+              void fetchSummary();
             }}
             disabled={loading}
-            className="border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-300 px-3 py-2 rounded-md text-sm transition"
             data-help="pharmacy_storage_log.refresh_btn"
           >
-            {loading ? "Refreshing..." : "Refresh"}
+            {loading ? t("Refreshing…", "تازہ ہو رہا ہے…") : t("Refresh", "تازہ کریں")}
           </button>
         </div>
       </div>
 
-      {/* Messages */}
-      {errorMessage && (
-        <div className="bg-red-500/10 border border-red-500 text-red-700 dark:text-red-300 p-4 rounded-md text-sm flex items-center justify-between">
-          <span>{errorMessage}</span>
+      <p role="status" className="muted pharmacy-status-line">
+        {tr(connected ? "Live" : "Offline")} ·{" "}
+        {isRecordsOnly
+          ? t("Records only — historical temperature register.", "صرف ریکارڈ — سابقہ درجہ حرارت رجسٹر۔")
+          : isOpenWorkOnly
+            ? t("Dispensing retiring — no new storage checks from now on.", "فراہمی خدمت ریٹائر — اب نیا اندراج نہیں۔")
+            : t("Expected routine: 2 readings per storage area daily.", "معمول: ہر ذخیرہ گاہ میں روزانہ 2 اندراجات۔")}
+      </p>
+
+      {isOpenWorkOnly && (
+        <p className="notice" role="status">
+          {t(
+            "Dispensing service is retiring: no new storage checks from now on. Existing records remain available for audit.",
+            "اب سے درجہ حرارت کا نیا اندراج نہیں ہوگا؛ صرف سابقہ ریکارڈز اور آڈٹ دستیاب ہیں۔",
+          )}
+        </p>
+      )}
+
+      {isRecordsOnly && (
+        <p className="notice" role="status">
+          {t(
+            "Records-only mode: historical storage temperature register and surveyor compliance logs.",
+            "صرف ریکارڈ موڈ: سابقہ درجہ حرارت رجسٹر اور سرویئر تعمیلی ریکارڈ۔",
+          )}
+        </p>
+      )}
+
+      {storageAlert && (
+        <div role="alert" className="error flex-between">
+          <span>{storageAlert}</span>
           <button
             type="button"
+            data-help="pharmacy_storage_log.dismiss_alert_button"
+            onClick={() => setStorageAlert(null)}
+          >
+            {t("Dismiss alert", "انتباہ بند کریں")}
+          </button>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div role="alert" className="error flex-between">
+          <span>{errorMessage}</span>
+          <button
+            aria-label={t("Close", "بند کریں")}
+            type="button"
             onClick={() => setErrorMessage(null)}
-            className="font-bold ml-4"
             data-help="pharmacy_storage_log.dismiss_error_btn"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
 
       {successMessage && (
-        <div className="bg-emerald-500/10 border border-emerald-500 text-emerald-700 dark:text-emerald-300 p-4 rounded-md text-sm flex items-center justify-between">
+        <div role="status" className="notice flex-between">
           <span>{successMessage}</span>
           <button
+            aria-label={t("Close", "بند کریں")}
             type="button"
             onClick={() => setSuccessMessage(null)}
-            className="font-bold ml-4"
             data-help="pharmacy_storage_log.dismiss_success_btn"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
 
-      {/* Navigation Tabs */}
-      <div className="flex border-b border-gray-200 dark:border-gray-700">
+      <div className="tabs" role="tablist">
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "log_table"}
+          className={activeTab === "log_table" ? "active" : undefined}
           onClick={() => setActiveTab("log_table")}
-          className={`py-2 px-4 font-medium text-sm border-b-2 transition ${
-            activeTab === "log_table"
-              ? "border-emerald-600 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          }`}
           data-help="pharmacy_storage_log.tab_log_table_btn"
         >
-          Storage Checks Log ({checks.length})
+          {t("Storage checks log", "ذخیرہ جانچ ریکارڈ")} ({checks.length})
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "surveyor_summary"}
+          className={activeTab === "surveyor_summary" ? "active" : undefined}
           onClick={() => setActiveTab("surveyor_summary")}
-          className={`py-2 px-4 font-medium text-sm border-b-2 transition ${
-            activeTab === "surveyor_summary"
-              ? "border-emerald-600 text-emerald-600 dark:text-emerald-400"
-              : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-          }`}
           data-help="pharmacy_storage_log.tab_surveyor_summary_btn"
         >
-          Surveyor Compliance Summary
+          {t("Surveyor compliance summary", "سرویئر تعمیلی خلاصہ")}
         </button>
       </div>
 
-      {/* Date Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3 bg-gray-50 dark:bg-gray-800/40 p-3 rounded-lg border border-gray-200 dark:border-gray-700 text-xs">
-        <div className="flex items-center gap-1.5">
-          <span className="font-semibold text-gray-700 dark:text-gray-300">From Date:</span>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="border rounded px-2 py-1 dark:bg-gray-800"
-            data-help="pharmacy_storage_log.filter_date_from_input"
-          />
+      <section className="card">
+        <div className="field-action-row storage-filter-row">
+          <Field label={t("From date", "تاریخ آغاز")}>
+            <input
+              type="date"
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              data-help="pharmacy_storage_log.filter_date_from_input"
+            />
+          </Field>
+
+          <Field label={t("To date", "تاریخ اختتام")}>
+            <input
+              type="date"
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              data-help="pharmacy_storage_log.filter_date_to_input"
+            />
+          </Field>
+
+          <Field label={t("Storage area", "ذخیرہ گاہ")}>
+            <input
+              type="search"
+              placeholder={t("Filter by area name…", "نام سے چھانٹیں…")}
+              value={areaFilter}
+              onChange={(e) => setAreaFilter(e.target.value)}
+              data-help="pharmacy_storage_log.filter_area_input"
+            />
+          </Field>
+
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={outOfRangeOnly}
+              onChange={(e) => setOutOfRangeOnly(e.target.checked)}
+              data-help="pharmacy_storage_log.filter_out_of_range_checkbox"
+            />
+            <span>{t("Out of range only", "صرف حد سے باہر")}</span>
+          </label>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className="font-semibold text-gray-700 dark:text-gray-300">To Date:</span>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="border rounded px-2 py-1 dark:bg-gray-800"
-            data-help="pharmacy_storage_log.filter_date_to_input"
-          />
-        </div>
+        {activeTab === "log_table" && (
+          <>
+            {checks.length === 0 ? (
+              <Empty>
+                {t(
+                  "No storage temperature readings found for the selected period. Use Record check above to log the morning or evening reading.",
+                  "منتخب مدت میں درجہ حرارت کا کوئی اندراج نہیں ملا۔ صبح یا شام کا اندراج کرنے کے لیے اوپر بٹن استعمال کریں۔",
+                )}
+              </Empty>
+            ) : (
+              <div className="table-wrap pharmacy-table" role="region" aria-label={t("Storage temperature checks", "ذخیرہ درجہ حرارت ریکارڈ")} tabIndex={0}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>{t("Recorded at", "وقت")}</th>
+                      <th>{t("Storage area", "ذخیرہ گاہ")}</th>
+                      <th>{t("Kind", "قسم")}</th>
+                      <th>{t("Ward / location", "وارڈ / مقام")}</th>
+                      <th>{t("Temp (°C)", "درجہ حرارت")}</th>
+                      <th>{t("Permitted limits", "مجاز حد")}</th>
+                      <th>{t("Humidity", "نمی")}</th>
+                      <th>{t("Status", "حالت")}</th>
+                      <th>{t("Action taken", "کی گئی کارروائی")}</th>
+                      <th>{t("Recorded by", "درج کنندہ")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {checks.map((c) => {
+                      const isAlert = !c.within_range;
+                      return (
+                        <tr key={c.check_id} className={isAlert ? "storage-row-alert" : undefined}>
+                          <td><bdi>{formatTime(c.recorded_at)}</bdi></td>
+                          <td><strong>{c.storage_area}</strong></td>
+                          <td><span className="badge">{t(STORAGE_KIND_LABELS[c.storage_kind as StorageKind]?.en || c.storage_kind, STORAGE_KIND_LABELS[c.storage_kind as StorageKind]?.ur || c.storage_kind)}</span></td>
+                          <td>{c.ward_name || t("Main pharmacy", "مرکزی فارمیسی")}</td>
+                          <td><strong><bdi>{c.temperature_c.toFixed(1)}°C</bdi></strong></td>
+                          <td className="muted"><bdi>{c.min_c.toFixed(1)}°C – {c.max_c.toFixed(1)}°C</bdi></td>
+                          <td><bdi>{c.humidity_pct !== null ? `${c.humidity_pct.toFixed(0)}%` : "—"}</bdi></td>
+                          <td>
+                            <span className={c.within_range ? "badge badge-info" : "badge badge-critical"}>
+                              {c.within_range ? t("Within range", "حد کے اندر") : t("Out of range", "حد سے باہر")}
+                            </span>
+                          </td>
+                          <td>{c.action_taken || "—"}</td>
+                          <td className="muted">{c.recorded_by_name}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
+        )}
 
-        <div className="flex items-center gap-1.5 flex-1 max-w-xs">
-          <span className="font-semibold text-gray-700 dark:text-gray-300">Storage Area:</span>
-          <input
-            type="text"
-            placeholder="Filter by name..."
-            value={areaFilter}
-            onChange={(e) => setAreaFilter(e.target.value)}
-            className="border rounded px-2 py-1 w-full dark:bg-gray-800"
-            data-help="pharmacy_storage_log.filter_area_input"
-          />
-        </div>
+        {activeTab === "surveyor_summary" && (
+          <div className="pharmacy-stack">
+            {summaryData && (
+              <>
+                <div className="kpi-grid">
+                  <div className="criteria-card">
+                    <div className="fine muted">{t("Audit period", "آڈٹ مدت")}</div>
+                    <p className="kpi-value"><bdi>{summaryData.days}</bdi> {t("days", "دن")}</p>
+                    <small className="muted"><bdi>{summaryData.date_from} – {summaryData.date_to}</bdi></small>
+                  </div>
+                  <div className="criteria-card">
+                    <div className="fine muted">{t("Total checks", "کل اندراجات")}</div>
+                    <p className="kpi-value">{summaryData.checks}</p>
+                    <small className="muted">{t("Routine", "معمول")}: {summaryData.checks_per_day}/day</small>
+                  </div>
+                  <div className="criteria-card">
+                    <div className="fine muted">{t("Out of range", "حد سے باہر")}</div>
+                    <p className="kpi-value">{summaryData.out_of_range}</p>
+                    <small className="muted">
+                      {summaryData.out_of_range > 0
+                        ? t("Remedial action logged", "اصلاحی اقدام درج")
+                        : t("No deviations", "کوئی انحراف نہیں")}
+                    </small>
+                  </div>
+                    <div className="criteria-card">
+                      <div className="fine muted">{t("Standard limits", "معیاری حدود")}</div>
+                      <small className="muted">
+                        {t("Room", "کمرہ")}: <bdi>{summaryData.ranges.room_min} to {summaryData.ranges.room_max}°C</bdi> ·{" "}
+                        {t("Fridge", "فریج")}: <bdi>{summaryData.ranges.fridge_min} to {summaryData.ranges.fridge_max}°C</bdi> ·{" "}
+                        {t("Freezer", "فریزر")}: <bdi>{summaryData.ranges.freezer_min} to {summaryData.ranges.freezer_max}°C</bdi>
+                      </small>
+                    </div>
+                </div>
 
-        <label className="flex items-center gap-1.5 font-semibold text-red-600 cursor-pointer ml-auto">
-          <input
-            type="checkbox"
-            checked={outOfRangeOnly}
-            onChange={(e) => setOutOfRangeOnly(e.target.checked)}
-            data-help="pharmacy_storage_log.filter_out_of_range_checkbox"
-          />
-          <span>Out of Range Only (صرف انحراف)</span>
-        </label>
-      </div>
+                {!summaryData.areas?.length ? (
+                  <Empty>
+                    {t(
+                      "No storage areas have readings in this period.",
+                      "اس مدت میں کسی ذخیرہ گاہ کا اندراج موجود نہیں۔",
+                    )}
+                  </Empty>
+                ) : (
+                  <div className="pharmacy-result-grid">
+                    {summaryData.areas.map((a, i) => {
+                      const complianceGap = a.days_complete < summaryData.days;
+                      return (
+                        <article key={i} className="pharmacy-result-card">
+                          <div className="flex-between">
+                            <div>
+                              <h3>{a.storage_area}</h3>
+                              <small className="muted">
+                                {a.storage_kind} · {a.ward_name || t("Main pharmacy", "مرکزی فارمیسی")}
+                              </small>
+                            </div>
+                            <span className={a.out_of_range > 0 ? "badge badge-critical" : "badge badge-info"}>
+                              {a.out_of_range > 0
+                                ? `${a.out_of_range} ${t("out of range", "حد سے باہر")}`
+                                : t("In range", "حد کے اندر")}
+                            </span>
+                          </div>
+                          <p className="fine">
+                            {t("Lowest", "کم ترین")}: <strong><bdi>{a.min_seen.toFixed(1)}°C</bdi></strong> ·{" "}
+                            {t("Highest", "زیادہ ترین")}: <strong><bdi>{a.max_seen.toFixed(1)}°C</bdi></strong>
+                          </p>
+                          <p className="fine">
+                            {t("Days with both readings", "مکمل معمول والے دن")}:{" "}
+                            <strong>{a.days_complete} / {summaryData.days}</strong>
+                          </p>
+                          {complianceGap ? (
+                            <p className="notice">
+                              <UiIcon name="alert" />{" "}
+                              {t(
+                                `Survey gap: ${summaryData.days - a.days_complete} day(s) missed full twice-daily check.`,
+                                `سروے خلا: ${summaryData.days - a.days_complete} دن مکمل دو بار جانچ سے رہ گئے۔`,
+                              )}
+                            </p>
+                          ) : (
+                            <p className="fine muted">
+                              <UiIcon name="check" /> {t("Full twice-daily routine complete", "مکمل دو بار روزانہ جانچ")}
+                            </p>
+                          )}
+                          <small className="muted">
+                            {t("Last check", "آخری جانچ")}: <bdi>{formatTime(a.last_at)}</bdi>
+                          </small>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </section>
 
-      {/* TAB 1: LOG TABLE */}
-      {activeTab === "log_table" && (
-        <div className="space-y-4">
-          {checks.length === 0 ? (
-            <div className="p-8 text-center border-2 border-dashed rounded-lg text-gray-500">
-              <p className="font-medium">No storage temperature readings found for the selected period.</p>
-              <p className="text-xs mt-1">
-                Click &quot;+ Record Check&quot; above to log the morning or evening routine temperature reading.
+      {isRecording && (
+        <DialogFrame
+          titleId={modalTitleId}
+          onClose={() => setIsRecording(false)}
+          closable={!loading}
+        >
+          <div className="dialog-head">
+            <div>
+              <h2 id={modalTitleId}>
+                {t("Record storage temperature reading", "ذخیرہ درجہ حرارت کا اندراج")}
+              </h2>
+              <p className="fine muted">
+                {t(
+                  "Twice-daily temperature and optional humidity reading (MSDS MOM 58).",
+                  "روزانہ دو بار درجہ حرارت اور اختیاری نمی کا اندراج (MSDS MOM 58)۔",
+                )}
               </p>
             </div>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
-                <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 text-left">
-                  <tr>
-                    <th className="px-3.5 py-3 font-semibold">Timestamp</th>
-                    <th className="px-3.5 py-3 font-semibold">Storage Area</th>
-                    <th className="px-3.5 py-3 font-semibold">Kind</th>
-                    <th className="px-3.5 py-3 font-semibold">Ward / Location</th>
-                    <th className="px-3.5 py-3 font-semibold text-right">Temp (°C)</th>
-                    <th className="px-3.5 py-3 font-semibold text-center">Permitted Limits</th>
-                    <th className="px-3.5 py-3 font-semibold text-right">Humidity</th>
-                    <th className="px-3.5 py-3 font-semibold text-center">Status</th>
-                    <th className="px-3.5 py-3 font-semibold">Action Taken (Out of Range)</th>
-                    <th className="px-3.5 py-3 font-semibold text-right">Checked By</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-900">
-                  {checks.map((c) => {
-                    const isAlert = !c.within_range;
-                    return (
-                      <tr
-                        key={c.check_id}
-                        className={`transition ${
-                          isAlert
-                            ? "bg-red-50/70 dark:bg-red-950/30 text-red-900 dark:text-red-200 font-medium"
-                            : "hover:bg-gray-50 dark:hover:bg-gray-800/50"
-                        }`}
-                      >
-                        <td className="px-3.5 py-2.5 font-mono">
-                          {new Date(c.recorded_at).toLocaleString()}
-                        </td>
-                        <td className="px-3.5 py-2.5 font-bold">{c.storage_area}</td>
-                        <td className="px-3.5 py-2.5">
-                          <span className="px-2 py-0.5 rounded text-[11px] border bg-gray-100 dark:bg-gray-800">
-                            {c.storage_kind}
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-2.5 text-gray-600 dark:text-gray-400">
-                          {c.ward_name || "Main Pharmacy"}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right font-mono font-bold text-sm">
-                          <span
-                            className={
-                              isAlert ? "text-red-600 dark:text-red-400 font-black" : "text-emerald-700"
-                            }
-                          >
-                            {c.temperature_c.toFixed(1)}°C
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center font-mono text-[11px] text-gray-500">
-                          {c.min_c.toFixed(1)}°C – {c.max_c.toFixed(1)}°C
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right font-mono">
-                          {c.humidity_pct !== null ? `${c.humidity_pct.toFixed(0)}%` : "—"}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-center">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              c.within_range
-                                ? "bg-emerald-100 text-emerald-800 border border-emerald-300"
-                                : "bg-red-100 text-red-800 border border-red-300 animate-pulse"
-                            }`}
-                          >
-                            {c.within_range ? "Within Range" : "OUT OF RANGE"}
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-2.5 max-w-xs truncate">
-                          {c.action_taken ? (
-                            <span className="text-red-700 dark:text-red-300 font-medium">
-                              {c.action_taken}
-                            </span>
-                          ) : (
-                            <span className="text-gray-400">—</span>
-                          )}
-                        </td>
-                        <td className="px-3.5 py-2.5 text-right text-gray-500">
-                          {c.recorded_by_name}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* TAB 2: SURVEYOR COMPLIANCE SUMMARY */}
-      {activeTab === "surveyor_summary" && (
-        <div className="space-y-6">
-          {summaryData && (
-            <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-5 shadow-sm space-y-4">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-3">
-                <div>
-                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                    Surveyor Register Audit Summary (MSDS MOM 58)
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    Period: {summaryData.date_from} to {summaryData.date_to} ({summaryData.days} days).
-                    Routine required: {summaryData.checks_per_day} checks per day (Morning & Evening).
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <div className="border rounded px-3 py-1 bg-gray-50 dark:bg-gray-900/40 text-center">
-                    <div className="text-[10px] text-gray-500">Total Checks</div>
-                    <div className="text-base font-bold text-gray-900 dark:text-white">
-                      {summaryData.checks}
-                    </div>
-                  </div>
-                  <div className="border rounded px-3 py-1 bg-gray-50 dark:bg-gray-900/40 text-center">
-                    <div className="text-[10px] text-gray-500">Out of Range</div>
-                    <div
-                      className={`text-base font-bold ${
-                        summaryData.out_of_range > 0 ? "text-red-600" : "text-emerald-600"
-                      }`}
-                    >
-                      {summaryData.out_of_range}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Standard Thresholds in force */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-gray-50 dark:bg-gray-900/30 p-3 rounded">
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">Room Target:</span>{" "}
-                  {summaryData.ranges.room_min}°C – {summaryData.ranges.room_max}°C
-                </div>
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">Refrigerator Target:</span>{" "}
-                  {summaryData.ranges.fridge_min}°C – {summaryData.ranges.fridge_max}°C
-                </div>
-                <div>
-                  <span className="font-semibold text-gray-700 dark:text-gray-300">Freezer Target:</span>{" "}
-                  {summaryData.ranges.freezer_min}°C – {summaryData.ranges.freezer_max}°C
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Area Summary Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {summaryData?.areas?.map((a, i) => {
-              const complianceGap = a.days_complete < summaryData.days;
-              return (
-                <div
-                  key={i}
-                  className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm space-y-3"
-                >
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-bold text-sm text-gray-900 dark:text-white">
-                        {a.storage_area}
-                      </h4>
-                      <p className="text-[11px] text-gray-500">
-                        {a.storage_kind} | {a.ward_name || "Main Pharmacy"}
-                      </p>
-                    </div>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        a.out_of_range > 0
-                          ? "bg-red-100 text-red-800 border border-red-300"
-                          : "bg-emerald-100 text-emerald-800"
-                      }`}
-                    >
-                      {a.out_of_range > 0 ? `${a.out_of_range} Deviations` : "Zero Deviations"}
-                    </span>
-                  </div>
-
-                  {/* Temperature extremes */}
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-gray-50 dark:bg-gray-900/40 p-2 rounded">
-                    <div>
-                      <span className="text-gray-500 text-[10px]">Lowest Seen</span>
-                      <div className="font-bold text-blue-600">{a.min_seen.toFixed(1)}°C</div>
-                    </div>
-                    <div>
-                      <span className="text-gray-500 text-[10px]">Highest Seen</span>
-                      <div className="font-bold text-rose-600">{a.max_seen.toFixed(1)}°C</div>
-                    </div>
-                  </div>
-
-                  {/* Routine Compliance */}
-                  <div className="space-y-1 text-xs">
-                    <div className="flex justify-between text-[11px]">
-                      <span className="text-gray-500">Full Routine Days:</span>
-                      <span className="font-bold">
-                        {a.days_complete} of {summaryData.days} days
-                      </span>
-                    </div>
-
-                    {complianceGap ? (
-                      <div className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold bg-amber-50 dark:bg-amber-950/30 p-1.5 rounded">
-                        ⚠ Survey Gap: {summaryData.days - a.days_complete} day(s) missed full 2x daily check.
-                      </div>
-                    ) : (
-                      <div className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950/30 p-1 rounded text-center">
-                        ✓ 100% Full Routine Complete
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="text-[10px] text-gray-400 border-t pt-2">
-                    Last check: {new Date(a.last_at).toLocaleString()}
-                  </div>
-                </div>
-              );
-            })}
+            <button
+              aria-label={t("Close", "بند کریں")}
+              type="button"
+              onClick={() => setIsRecording(false)}
+              disabled={loading}
+              data-help="pharmacy_storage_log.close_record_modal_btn"
+            >
+              <UiIcon name="close" />
+            </button>
           </div>
-        </div>
-      )}
 
-      {/* MODAL: RECORD STORAGE CHECK */}
-      {isRecording && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4 my-8">
-            <div className="flex justify-between items-center border-b pb-3">
-              <div>
-                <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                  Record Storage Temperature Reading
-                </h3>
-                <p className="text-xs text-gray-500">
-                  MSDS MOM 58: روزانہ دو بار درجہ حرارت و نمی کا اندراج (Rule rule:09925ecb70)
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsRecording(false)}
-                className="text-gray-400 hover:text-gray-600 text-lg"
-                data-help="pharmacy_storage_log.close_record_modal_btn"
-              >
-                ✕
-              </button>
+          <form onSubmit={handleRecordSubmit} className="pharmacy-stack">
+            <Field
+              label={t("Storage area name", "ذخیرہ گاہ کا نام")}
+              hint={t(
+                "Keep one exact spelling per storage place for consistent surveyor registers.",
+                "سرویئر رجسٹر کی یکسانیت کے لیے ہر جگہ کا ایک ہی املا رکھیں۔",
+              )}
+            >
+              <input
+                type="text"
+                placeholder={t("e.g. Pharmacy Main Refrigerator 1", "مثلاً مرکزی ریفریجریٹر 1")}
+                list="known_areas_list"
+                value={recordForm.storage_area || ""}
+                onChange={(e) => setRecordForm((prev) => ({ ...prev, storage_area: e.target.value }))}
+                data-help="pharmacy_storage_log.storage_area_input"
+              />
+            </Field>
+            <datalist id="known_areas_list">
+              {knownAreas.map((area, i) => (
+                <option key={i} value={area} />
+              ))}
+            </datalist>
+
+            <div className="form-grid">
+              <Field label={t("Storage kind", "ذخیرہ کی قسم")}>
+                <select
+                  value={recordForm.storage_kind || "Refrigerator"}
+                  onChange={(e) =>
+                    setRecordForm((prev) => ({ ...prev, storage_kind: e.target.value as StorageKind }))
+                  }
+                  data-help="pharmacy_storage_log.storage_kind_select"
+                >
+                  {STORAGE_KINDS.map((k) => (
+                    <option key={k} value={k}>
+                      {t(STORAGE_KIND_LABELS[k].en, STORAGE_KIND_LABELS[k].ur)}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label={t("Ward (leave empty for main pharmacy)", "وارڈ (مرکزی فارمیسی کے لیے خالی چھوڑیں)")}>
+                <DirectoryPicker
+                  value={recordForm.ward_id || ""}
+                  onChange={(e) =>
+                    setRecordForm((prev) => ({
+                      ...prev,
+                      ward_id: e.target.value ? Number(e.target.value) : null,
+                    }))
+                  }
+                  data-help="pharmacy_storage_log.ward_id_input"
+                  path="/beds/matrix?include_beds=false"
+                  idField="ward_id"
+                  list="wards"
+                />
+              </Field>
             </div>
 
-            <form onSubmit={handleRecordSubmit} className="space-y-3 text-xs">
-              {/* Storage Area */}
-              <div>
-                <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  Storage Area Name *
-                </label>
+            <div className="form-grid">
+              <Field
+                label={t("Temperature (°C)", "درجہ حرارت (°C)")}
+                hint={`${t("Permitted range", "مجاز حد")}: ${activeLimits.min_c}°C – ${activeLimits.max_c}°C`}
+              >
                 <input
-                  type="text"
-                  placeholder="e.g. Pharmacy Main Refrigerator 1 or Ward 4 Cupboard"
-                  list="known_areas_list"
-                  value={recordForm.storage_area || ""}
-                  onChange={(e) => setRecordForm((prev) => ({ ...prev, storage_area: e.target.value }))}
-                  className="w-full border rounded px-3 py-1.5 dark:bg-gray-800"
-                  data-help="pharmacy_storage_log.storage_area_input"
+                  type="number"
+                  step="0.1"
+                  placeholder="4.5"
+                  value={recordForm.temperature_c ?? ""}
+                  onChange={(e) =>
+                    setRecordForm((prev) => ({ ...prev, temperature_c: e.target.value as unknown as number }))
+                  }
+                  data-help="pharmacy_storage_log.temperature_input"
                 />
-                <datalist id="known_areas_list">
-                  {knownAreas.map((area, i) => (
-                    <option key={i} value={area} />
-                  ))}
-                </datalist>
-                <p className="text-[10px] text-gray-400 mt-0.5">
-                  Keep exact same spelling per place for consistency in surveyor register.
-                </p>
-              </div>
+              </Field>
 
-              {/* Kind & Ward */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Storage Kind *
-                  </label>
-                  <select
-                    value={recordForm.storage_kind || "Refrigerator"}
-                    onChange={(e) =>
-                      setRecordForm((prev) => ({ ...prev, storage_kind: e.target.value as StorageKind }))
-                    }
-                    className="w-full border rounded px-2.5 py-1.5 dark:bg-gray-800"
-                    data-help="pharmacy_storage_log.storage_kind_select"
-                  >
-                    {STORAGE_KINDS.map((k) => (
-                      <option key={k} value={k}>
-                        {k} - {STORAGE_KIND_LABELS[k].en}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <Field label={t("Humidity (% optional)", "نمی (% اختیاری)")}>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  placeholder="55"
+                  value={recordForm.humidity_pct ?? ""}
+                  onChange={(e) =>
+                    setRecordForm((prev) => ({ ...prev, humidity_pct: e.target.value as unknown as number }))
+                  }
+                  data-help="pharmacy_storage_log.humidity_input"
+                />
+              </Field>
+            </div>
 
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Ward ID (Null for Pharmacy)
-                  </label>
-                  <DirectoryPicker
-                    value={recordForm.ward_id || ""}
-                    onChange={(e) =>
-                      setRecordForm((prev) => ({
-                        ...prev,
-                        ward_id: e.target.value ? Number(e.target.value) : null,
-                      }))
-                    }
-                    className="w-full border rounded px-3 py-1.5 dark:bg-gray-800"
-                    data-help="pharmacy_storage_log.ward_id_input"
-                   path="/beds/matrix?include_beds=false" idField="ward_id" list="wards" />
-                </div>
-              </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={useCustomLimits}
+                onChange={(e) => setUseCustomLimits(e.target.checked)}
+                data-help="pharmacy_storage_log.custom_limits_checkbox"
+              />
+              <span>
+                {t(
+                  "This unit has custom temperature limits (e.g. vaccine cold-chain box)",
+                  "اس یونٹ کی اپنی مخصوص حدود ہیں (مثلاً ویکسین کولڈ چین باکس)",
+                )}
+              </span>
+            </label>
 
-              {/* Temperature & Humidity */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Temperature (°C) *
-                  </label>
+            {useCustomLimits && (
+              <div className="form-grid">
+                <Field label={t("Custom minimum (°C)", "کم از کم حد (°C)")}>
                   <input
                     type="number"
                     step="0.1"
-                    placeholder="e.g. 4.5"
-                    value={recordForm.temperature_c}
-                    onChange={(e) => setRecordForm((prev) => ({ ...prev, temperature_c: e.target.value }))}
-                    className="w-full border rounded px-3 py-1.5 dark:bg-gray-800 font-mono"
-                    data-help="pharmacy_storage_log.temperature_input"
+                    placeholder="2.0"
+                    value={recordForm.min_c ?? ""}
+                    onChange={(e) =>
+                      setRecordForm((prev) => ({ ...prev, min_c: e.target.value as unknown as number }))
+                    }
+                    data-help="pharmacy_storage_log.custom_min_input"
                   />
-                  <div className="text-[10px] text-gray-500 mt-0.5">
-                    Target range: {activeLimits.min_c}°C to {activeLimits.max_c}°C
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                    Humidity (% optional)
-                  </label>
+                </Field>
+                <Field label={t("Custom maximum (°C)", "زیادہ سے زیادہ حد (°C)")}>
                   <input
                     type="number"
-                    min="0"
-                    max="100"
-                    step="1"
-                    placeholder="e.g. 55"
-                    value={recordForm.humidity_pct || ""}
-                    onChange={(e) => setRecordForm((prev) => ({ ...prev, humidity_pct: e.target.value }))}
-                    className="w-full border rounded px-3 py-1.5 dark:bg-gray-800 font-mono"
-                    data-help="pharmacy_storage_log.humidity_input"
+                    step="0.1"
+                    placeholder="8.0"
+                    value={recordForm.max_c ?? ""}
+                    onChange={(e) =>
+                      setRecordForm((prev) => ({ ...prev, max_c: e.target.value as unknown as number }))
+                    }
+                    data-help="pharmacy_storage_log.custom_max_input"
                   />
-                </div>
+                </Field>
               </div>
+            )}
 
-              {/* Custom Limits toggle */}
-              <div className="border-t pt-2">
-                <label className="flex items-center gap-2 cursor-pointer text-gray-700 dark:text-gray-300">
-                  <input
-                    type="checkbox"
-                    checked={useCustomLimits}
-                    onChange={(e) => setUseCustomLimits(e.target.checked)}
-                    data-help="pharmacy_storage_log.custom_limits_checkbox"
+            {isLiveOutOfRange && (
+              <div className="error" role="alert">
+                <strong>
+                  <UiIcon name="alert" />{" "}
+                  {t("Out-of-range reading:", "حد سے باہر اندراج:")}{" "}
+                  <bdi>{liveTempNum}°C</bdi> ({activeLimits.min_c}°C – {activeLimits.max_c}°C)
+                </strong>
+                <p>
+                  {t(
+                    "Record the immediate remedial action taken before saving.",
+                    "محفوظ کرنے سے پہلے فوری اصلاحی کارروائی درج کرنا لازم ہے۔",
+                  )}
+                </p>
+                <Field label={t("Remedial action taken", "کی گئی اصلاحی کارروائی")}>
+                  <textarea
+                    rows={2}
+                    placeholder={t(
+                      "e.g. Thermostat adjusted, stock moved to backup refrigerator…",
+                      "مثلاً تھرموسٹیٹ درست کیا گیا، ادویات متبادل ریفریجریٹر میں منتقل…",
+                    )}
+                    value={recordForm.action_taken || ""}
+                    onChange={(e) => setRecordForm((prev) => ({ ...prev, action_taken: e.target.value }))}
+                    data-help="pharmacy_storage_log.action_taken_input"
                   />
-                  <span className="font-medium">
-                    Place has own custom limits (e.g. specialized vaccine transport box)
-                  </span>
-                </label>
-
-                {useCustomLimits && (
-                  <div className="grid grid-cols-2 gap-3 mt-2 bg-gray-50 dark:bg-gray-800/40 p-2 rounded">
-                    <div>
-                      <label className="block text-[11px] text-gray-500">Custom Min Temp (°C)</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        placeholder="e.g. 2.0"
-                        value={recordForm.min_c || ""}
-                        onChange={(e) => setRecordForm((prev) => ({ ...prev, min_c: e.target.value }))}
-                        className="w-full border rounded px-2 py-1 dark:bg-gray-800 text-xs"
-                        data-help="pharmacy_storage_log.custom_min_input"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] text-gray-500">Custom Max Temp (°C)</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        placeholder="e.g. 8.0"
-                        value={recordForm.max_c || ""}
-                        onChange={(e) => setRecordForm((prev) => ({ ...prev, max_c: e.target.value }))}
-                        className="w-full border rounded px-2 py-1 dark:bg-gray-800 text-xs"
-                        data-help="pharmacy_storage_log.custom_max_input"
-                      />
-                    </div>
-                  </div>
-                )}
+                </Field>
               </div>
+            )}
 
-              {/* Out of Range Warning & Mandatory Action Taken */}
-              {isLiveOutOfRange && (
-                <div className="border border-red-300 bg-red-50 dark:bg-red-950/40 p-3 rounded space-y-2">
-                  <div className="text-red-800 dark:text-red-300 font-bold flex items-center gap-1.5">
-                    <span>⚠ OUT OF RANGE READING:</span>
-                    <span>
-                      {liveTempNum}°C is outside {activeLimits.min_c}°C – {activeLimits.max_c}°C
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-red-700 dark:text-red-300">
-                    Rule rule:e66d8b92db requires recording the remedial action taken (STORAGE_CHECK_ACTION_REQUIRED).
-                  </p>
-                  <div>
-                    <label className="block font-semibold text-red-800 dark:text-red-300 mb-1">
-                      Action Taken *
-                    </label>
-                    <textarea
-                      rows={2}
-                      placeholder="e.g. Thermostat adjusted, backup generator started, or cold packs replaced..."
-                      value={recordForm.action_taken || ""}
-                      onChange={(e) => setRecordForm((prev) => ({ ...prev, action_taken: e.target.value }))}
-                      className="w-full border border-red-300 rounded px-2.5 py-1.5 dark:bg-gray-800 text-xs"
-                      data-help="pharmacy_storage_log.action_taken_input"
-                    />
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 border-t pt-3">
-                <button
-                  type="button"
-                  onClick={() => setIsRecording(false)}
-                  className="px-3 py-1.5 text-xs text-gray-600 border rounded"
-                  data-help="pharmacy_storage_log.cancel_record_btn"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-4 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded shadow transition"
-                  data-help="pharmacy_storage_log.submit_record_btn"
-                >
-                  {loading ? "Saving..." : "Save Reading"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+            <div className="modal-actions">
+              <button
+                type="button"
+                onClick={() => setIsRecording(false)}
+                disabled={loading}
+                data-help="pharmacy_storage_log.cancel_record_btn"
+              >
+                {t("Cancel", "منسوخ کریں")}
+              </button>
+              <button
+                type="submit"
+                className="primary"
+                disabled={loading}
+                data-help="pharmacy_storage_log.submit_record_btn"
+              >
+                {loading ? t("Saving…", "محفوظ ہو رہا ہے…") : t("Save reading", "اندراج محفوظ کریں")}
+              </button>
+            </div>
+          </form>
+        </DialogFrame>
       )}
-    </div>
+    </section>
   );
 };
 

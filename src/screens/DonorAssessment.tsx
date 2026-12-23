@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState } from "react";
 import {
   Empty,
@@ -438,30 +439,30 @@ export function DonorAssessment({
   };
 
   return (
-    <div className="donor-assessment-screen" style={{ padding: "1rem", maxWidth: "1400px", margin: "0 auto" }}>
+    <div className="donor-assessment-screen">
       {/* Title & Regulatory Header */}
-      <header style={{ marginBottom: "1.25rem", borderBottom: "2px solid #e2e8f0", paddingBottom: "0.75rem" }}>
+      <header style={{ marginBottom: "1.25rem", borderBottom: "2px solid var(--line)", paddingBottom: "0.75rem" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "0.5rem" }}>
           <div>
             <h1 style={{ margin: "0 0 0.25rem 0", fontSize: "1.5rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <span>🩸</span>
+              <span><UiIcon name="blood" /></span>
               <span>{t("Donor Medical Assessment & Deferrals", "عطیہ دہندہ کا طبی معائنہ و التواء")}</span>
             </h1>
-            <p style={{ margin: 0, color: "#64748b", fontSize: "0.875rem" }}>
+            <p style={{ margin: 0, color: "var(--muted)", fontSize: "0.875rem" }}>
               {t(
                 "Punjab Blood Transfusion Authority (PBTA) Standards · Punjab Blood Transfusion Safety Act 2016 s.10",
                 "پنجاب بلڈ ٹرانسفیوژن اتھارٹی معیار اور ایکٹ 2016 کے تحت ڈونر اسکریننگ اور التواء",
               )}
             </p>
           </div>
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
             <button
               type="button"
               data-help="donor_assessment.refresh"
               onClick={() => setRevision((r) => r + 1)}
-              style={{ padding: "0.4rem 0.75rem", borderRadius: "4px", border: "1px solid #cbd5e1", background: "#f8fafc" }}
+              style={{ padding: "0.4rem 0.75rem", borderRadius: "4px", border: "1px solid var(--line-strong)", background: "var(--canvas)" }}
             >
-              🔄 {t("Refresh", "تازہ کریں")}
+              <UiIcon name="refresh" /> {t("Refresh", "تازہ کریں")}
             </button>
           </div>
         </div>
@@ -473,14 +474,14 @@ export function DonorAssessment({
             style={{
               marginTop: "0.75rem",
               padding: "0.75rem 1rem",
-              background: "#fffbeb",
-              border: "1px solid #fde68a",
-              color: "#92400e",
+              background: "var(--warning)",
+              border: "1px solid var(--warning-ink)",
+              color: "var(--warning-ink)",
               borderRadius: "6px",
               fontWeight: 500,
             }}
           >
-            ⚠️ {t(
+            <UiIcon name="alert" /> {t(
               "No new donor assessments from now on (Blood Center service is Retiring) — completing open reviews and deferrals only.",
               "اب سے کوئی نیا ڈونر معائنہ شروع نہیں ہوگا (بلڈ سنٹر سروس ریٹائر ہو رہی ہے) — صرف التواء اور معائنے کا ریکارڈ دیکھا جا سکتا ہے۔",
             )}
@@ -494,13 +495,13 @@ export function DonorAssessment({
             style={{
               marginTop: "0.75rem",
               padding: "0.75rem 1rem",
-              background: "#f1f5f9",
-              border: "1px solid #cbd5e1",
-              color: "#475569",
+              background: "var(--soft)",
+              border: "1px solid var(--line-strong)",
+              color: "var(--muted)",
               borderRadius: "6px",
             }}
           >
-            📋 {t("Records Mode (Service Retired) — Read-only access to donor history and previous deferrals.", "صرف ریکارڈز موڈ — تاریخی ڈونرز اور التواء کا مطالعہ۔")}
+            <UiIcon name="clipboard" /> {t("Records Mode (Service Retired) — Read-only access to donor history and previous deferrals.", "صرف ریکارڈز موڈ — تاریخی ڈونرز اور التواء کا مطالعہ۔")}
           </div>
         )}
 
@@ -511,14 +512,14 @@ export function DonorAssessment({
             style={{
               marginTop: "0.75rem",
               padding: "0.75rem 1rem",
-              background: "#fee2e2",
-              border: "1px solid #fca5a5",
-              color: "#991b1b",
+              background: "var(--error)",
+              border: "1px solid var(--danger-ink)",
+              color: "var(--danger-ink)",
               borderRadius: "6px",
               fontSize: "0.875rem",
             }}
           >
-            ⛔ {t(
+            <UiIcon name="stop" /> {t(
               "Only a medical doctor with PMDC/PMC registration on their staff record is authorized to perform donor assessment, record deferrals, or inform donors (BLOOD_DONOR_DOCTOR_REQUIRED).",
               "صرف پی ایم ڈی سی سے رجسٹرڈ ڈاکٹر ہی ڈونر کا معائنہ، التواء، اور رازداری سے آگاہ کرنے کے مجاز ہیں (قاعدہ 2f34c9a08a)۔",
             )}
@@ -532,14 +533,14 @@ export function DonorAssessment({
             style={{
               marginTop: "0.75rem",
               padding: "0.75rem 1rem",
-              background: "#fef3c7",
-              border: "1px solid #fcd34d",
-              color: "#92400e",
+              background: "var(--warning)",
+              border: "1px solid var(--warning-ink)",
+              color: "var(--warning-ink)",
               borderRadius: "6px",
               fontSize: "0.875rem",
             }}
           >
-            ⚠️ {t("Blood Center capability is currently inactive in facility profile. New assessments are disabled.", "بلڈ سنٹر کی سہولت فعال نہیں ہے۔ نیا معائنہ معطل ہے۔")}
+            <UiIcon name="alert" /> {t("Blood Center capability is currently inactive in facility profile. New assessments are disabled.", "بلڈ سنٹر کی سہولت فعال نہیں ہے۔ نیا معائنہ معطل ہے۔")}
           </div>
         )}
 
@@ -550,69 +551,71 @@ export function DonorAssessment({
             style={{
               marginTop: "0.75rem",
               padding: "0.75rem 1rem",
-              background: "#fef2f2",
-              border: "1px solid #f87171",
-              color: "#b91c1c",
+              background: "var(--error)",
+              border: "1px solid var(--danger-ink)",
+              color: "var(--danger-ink)",
               borderRadius: "6px",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
             }}
           >
-            <span>🔔 {realtimeAlert}</span>
-            <button
+            <span><UiIcon name="bell" /> {realtimeAlert}</span>
+            <button aria-label={t("Close", "بند کریں")}
               type="button"
               data-help="donor_assessment.dismiss_alert"
               onClick={() => setRealtimeAlert(null)}
-              style={{ background: "none", border: "none", color: "#b91c1c", cursor: "pointer", fontWeight: "bold" }}
+              style={{ background: "none", border: "none", color: "var(--danger-ink)", cursor: "pointer", fontWeight: "bold" }}
             >
-              ✕
+              <UiIcon name="close" />
             </button>
           </div>
         )}
       </header>
 
       {/* Tabs navigation */}
-      <nav style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem", borderBottom: "1px solid #e2e8f0" }}>
+      <nav style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1rem", borderBottom: "1px solid var(--line)" }}>
         <button
           type="button"
           data-help="donor_assessment.tab_assess"
           onClick={() => setActiveTab("assess")}
+          aria-pressed={activeTab === "assess"}
           style={{
             padding: "0.6rem 1.25rem",
             border: "none",
-            borderBottom: activeTab === "assess" ? "3px solid #dc2626" : "3px solid transparent",
+            borderBottom: activeTab === "assess" ? "3px solid var(--danger-ink)" : "3px solid transparent",
             background: "none",
             fontWeight: activeTab === "assess" ? "bold" : "normal",
-            color: activeTab === "assess" ? "#dc2626" : "#475569",
+            color: activeTab === "assess" ? "var(--danger-ink)" : "var(--muted)",
             cursor: "pointer",
           }}
         >
-          🩺 {t("Assess Donor", "ڈونر کا معائنہ")}
+          <UiIcon name="stethoscope" /> {t("Assess Donor", "ڈونر کا معائنہ")}
         </button>
         <button
           type="button"
           data-help="donor_assessment.tab_reactive"
           onClick={() => setActiveTab("reactive")}
+          aria-pressed={activeTab === "reactive"}
           style={{
             padding: "0.6rem 1.25rem",
             border: "none",
-            borderBottom: activeTab === "reactive" ? "3px solid #dc2626" : "3px solid transparent",
+            borderBottom: activeTab === "reactive" ? "3px solid var(--danger-ink)" : "3px solid transparent",
             background: "none",
             fontWeight: activeTab === "reactive" ? "bold" : "normal",
-            color: activeTab === "reactive" ? "#dc2626" : "#475569",
+            color: activeTab === "reactive" ? "var(--danger-ink)" : "var(--muted)",
             cursor: "pointer",
             display: "flex",
             alignItems: "center",
             gap: "0.4rem",
           }}
         >
-          <span>⚠️ {t("Reactive Worklist", "رد عمل کی فہرست")}</span>
+          <span><UiIcon name="alert" /> {t("Reactive Worklist", "رد عمل کی فہرست")}</span>
           {reactiveWorklist.data && reactiveWorklist.data.length > 0 && (
             <span
               style={{
-                background: "#dc2626",
-                color: "#fff",
+                background: "var(--danger-action)",
+                color: "var(--accent-text)",
                 borderRadius: "10px",
                 padding: "0.1rem 0.45rem",
                 fontSize: "0.75rem",
@@ -627,17 +630,18 @@ export function DonorAssessment({
           type="button"
           data-help="donor_assessment.tab_donors"
           onClick={() => setActiveTab("donors")}
+          aria-pressed={activeTab === "donors"}
           style={{
             padding: "0.6rem 1.25rem",
             border: "none",
-            borderBottom: activeTab === "donors" ? "3px solid #dc2626" : "3px solid transparent",
+            borderBottom: activeTab === "donors" ? "3px solid var(--danger-ink)" : "3px solid transparent",
             background: "none",
             fontWeight: activeTab === "donors" ? "bold" : "normal",
-            color: activeTab === "donors" ? "#dc2626" : "#475569",
+            color: activeTab === "donors" ? "var(--danger-ink)" : "var(--muted)",
             cursor: "pointer",
           }}
         >
-          📋 {t("Donation History & Audit", "عطیات کا ریکارڈ اور جائزہ")}
+          <UiIcon name="clipboard" /> {t("Donation History & Audit", "عطیات کا ریکارڈ اور جائزہ")}
         </button>
       </nav>
 
@@ -646,28 +650,28 @@ export function DonorAssessment({
 
       {/* TAB 1: ASSESS DONOR */}
       {activeTab === "assess" && (
-        <div className="donor-assessment-layout" style={{ display: "grid", gridTemplateColumns: "360px 1fr", gap: "1.25rem" }}>
+        <div className="donor-assessment-layout">
           {/* Left Column: Search & Donor Profile */}
           <div>
             {/* Search Card */}
-            <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "1rem", marginBottom: "1rem" }}>
-              <h2 style={{ fontSize: "1rem", margin: "0 0 0.5rem 0", color: "#1e293b" }}>
-                🔍 {t("Search Donor", "عطیہ دہندہ تلاش کریں")}
+            <div style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "1rem", marginBottom: "1rem" }}>
+              <h2 style={{ fontSize: "1rem", margin: "0 0 0.5rem 0", color: "var(--ink)" }}>
+                <UiIcon name="search" /> {t("Search Donor", "عطیہ دہندہ تلاش کریں")}
               </h2>
-              <p style={{ margin: "0 0 0.75rem 0", fontSize: "0.75rem", color: "#64748b" }}>
+              <p style={{ margin: "0 0 0.75rem 0", fontSize: "0.75rem", color: "var(--muted)" }}>
                 {t(
                   "PBTA Act s.10 Audit Notice: Every record lookup is logged under your staff ID.",
                   "پی بی ٹی اے ایکٹ کے تحت ہر تلاش اور فائل کھولنے کا اندراج آپ کی شناخت سے ہوتا ہے۔",
                 )}
               </p>
-              <form onSubmit={handleSearch} style={{ display: "flex", gap: "0.5rem", marginBottom: "0.75rem" }}>
+              <form className="field-action-row" onSubmit={handleSearch} style={{ marginBottom: "0.75rem" }}>
                 <input
                   type="text"
                   data-help="donor_assessment.search_input"
                   placeholder={t("Donor #, CNIC, Phone, Name...", "ڈونر نمبر، شناختی کارڈ، فون، نام...")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{ flex: 1, padding: "0.45rem 0.6rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                  style={{ flex: 1, padding: "0.45rem 0.6rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                 />
                 <button
                   type="submit"
@@ -675,8 +679,8 @@ export function DonorAssessment({
                   disabled={isSearching}
                   style={{
                     padding: "0.45rem 0.85rem",
-                    background: "#2563eb",
-                    color: "#fff",
+                    background: "var(--accent)",
+                    color: "var(--accent-text)",
                     border: "none",
                     borderRadius: "4px",
                     cursor: "pointer",
@@ -686,30 +690,30 @@ export function DonorAssessment({
                   {isSearching ? t("Searching...", "تلاش جاری...") : t("Find", "تلاش")}
                 </button>
                 {searchQuery && (
-                  <button
+                  <button aria-label={t("Close", "بند کریں")}
                     type="button"
                     data-help="donor_assessment.search_clear"
                     onClick={() => {
                       setSearchQuery("");
                       setSearchResults([]);
                     }}
-                    style={{ padding: "0.45rem 0.6rem", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                    style={{ padding: "0.45rem 0.6rem", background: "var(--soft)", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                   >
-                    ✕
+                    <UiIcon name="close" />
                   </button>
                 )}
               </form>
 
               {searchError && (
-                <div role="alert" style={{ color: "#dc2626", fontSize: "0.8rem", marginBottom: "0.5rem" }}>
+                <div role="alert" style={{ color: "var(--danger-ink)", fontSize: "0.8rem", marginBottom: "0.5rem" }}>
                   {searchError}
                 </div>
               )}
 
               {/* Search Results List */}
               {searchResults.length > 0 && (
-                <div style={{ maxHeight: "220px", overflowY: "auto", borderTop: "1px solid #e2e8f0", paddingTop: "0.5rem" }}>
-                  <div style={{ fontSize: "0.75rem", color: "#64748b", marginBottom: "0.25rem" }}>
+                <div style={{ maxHeight: "220px", overflowY: "auto", borderTop: "1px solid var(--line)", paddingTop: "0.5rem" }}>
+                  <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginBottom: "0.25rem" }}>
                     {t(`Found ${searchResults.length} donor(s):`, `${searchResults.length} ڈونر ملے:`)}
                   </div>
                   {searchResults.map((d) => (
@@ -720,27 +724,27 @@ export function DonorAssessment({
                       onClick={() => selectDonorById(d.donor_id)}
                       style={{
                         width: "100%",
-                        textAlign: "left",
+                        textAlign: "start",
                         padding: "0.5rem",
                         marginBottom: "0.25rem",
                         borderRadius: "4px",
-                        border: selectedDonor?.donor_id === d.donor_id ? "2px solid #2563eb" : "1px solid #e2e8f0",
-                        background: selectedDonor?.donor_id === d.donor_id ? "#eff6ff" : "#ffffff",
+                        border: selectedDonor?.donor_id === d.donor_id ? "2px solid var(--info-ink)" : "1px solid var(--line)",
+                        background: selectedDonor?.donor_id === d.donor_id ? "var(--info-surface)" : "var(--paper)",
                         cursor: "pointer",
                       }}
                     >
                       <div style={{ fontWeight: "bold", fontSize: "0.85rem" }}>{d.full_name}</div>
-                      <div style={{ fontSize: "0.75rem", color: "#475569", display: "flex", justifyContent: "space-between" }}>
+                      <div style={{ fontSize: "0.75rem", color: "var(--muted)", display: "flex", justifyContent: "space-between" }}>
                         <span>{d.donor_number} · {d.sex} ({d.age_years}y)</span>
                         {d.abo && <span>{d.abo} {d.rh}</span>}
                       </div>
                       <div style={{ fontSize: "0.7rem", marginTop: "0.2rem" }}>
                         {d.permanently_deferred ? (
-                          <span style={{ color: "#dc2626", fontWeight: "bold" }}>● {t("Permanently Deferred", "مستقل مسترد")}</span>
+                          <span style={{ color: "var(--danger-ink)", fontWeight: "bold" }}><UiIcon name="statusSuccess" /> {t("Permanently Deferred", "مستقل مسترد")}</span>
                         ) : d.deferred_now ? (
-                          <span style={{ color: "#d97706", fontWeight: "bold" }}>● {t("Deferred Today", "عارضی التواء")}</span>
+                          <span style={{ color: "var(--warning-ink)", fontWeight: "bold" }}><UiIcon name="statusSuccess" /> {t("Deferred Today", "عارضی التواء")}</span>
                         ) : (
-                          <span style={{ color: "#16a34a" }}>● {t("Eligible to assess", "اہل")}</span>
+                          <span style={{ color: "var(--success-ink)" }}><UiIcon name="statusSuccess" /> {t("Eligible to assess", "اہل")}</span>
                         )}
                       </div>
                     </button>
@@ -752,24 +756,24 @@ export function DonorAssessment({
             {/* Donor Detail Card */}
             {loadingDonor && <LoadState loading={true} error={null} retry={() => {}} />}
             {selectedDonor && !loadingDonor && (
-              <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "1rem" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
+              <div style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "1rem" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.5rem" }}>
                   <div>
-                    <h2 style={{ fontSize: "1.1rem", margin: "0 0 0.2rem 0", color: "#0f172a" }}>
+                    <h2 style={{ fontSize: "1.1rem", margin: "0 0 0.2rem 0", color: "var(--ink)" }}>
                       {selectedDonor.full_name}
                     </h2>
-                    <span style={{ fontSize: "0.8rem", color: "#64748b", fontWeight: "bold" }}>
+                    <span style={{ fontSize: "0.8rem", color: "var(--muted)", fontWeight: "bold" }}>
                       {selectedDonor.donor_number}
                     </span>
                   </div>
                   {selectedDonor.abo && (
-                    <div style={{ background: "#fee2e2", color: "#991b1b", padding: "0.25rem 0.5rem", borderRadius: "4px", fontWeight: "bold", fontSize: "0.85rem" }}>
+                    <div style={{ background: "var(--error)", color: "var(--danger-ink)", padding: "0.25rem 0.5rem", borderRadius: "4px", fontWeight: "bold", fontSize: "0.85rem" }}>
                       {selectedDonor.abo} {selectedDonor.rh}
                     </div>
                   )}
                 </div>
 
-                <div style={{ fontSize: "0.8rem", color: "#334155", lineHeight: "1.5", marginBottom: "0.75rem" }}>
+                <div style={{ fontSize: "0.8rem", color: "var(--ink)", lineHeight: "1.5", marginBottom: "0.75rem" }}>
                   <div><strong>{t("Sex / Age:", "جنس / عمر:")}</strong> {selectedDonor.sex} · {selectedDonor.age_years} {t("years", "سال")}</div>
                   <div><strong>{t("ID Document:", "شناختی دستاویز:")}</strong> {selectedDonor.id_kind}: {selectedDonor.id_number}</div>
                   <div><strong>{t("Phone:", "فون:")}</strong> {selectedDonor.phone || t("None", "کوئی نہیں")}</div>
@@ -787,9 +791,9 @@ export function DonorAssessment({
                   <div
                     role="alert"
                     style={{
-                      background: "#fee2e2",
-                      border: "1px solid #ef4444",
-                      color: "#991b1b",
+                      background: "var(--error)",
+                      border: "1px solid var(--danger-ink)",
+                      color: "var(--danger-ink)",
                       padding: "0.5rem 0.75rem",
                       borderRadius: "6px",
                       marginBottom: "0.75rem",
@@ -797,7 +801,7 @@ export function DonorAssessment({
                       fontWeight: "bold",
                     }}
                   >
-                    🚫 {t("PERMANENTLY DEFERRED — DONATION PROHIBITED BY LAW", "مستقل مسترد شدہ — قانوناً خون لینا سختی سے ممنوع ہے")}
+                    <UiIcon name="stop" /> {t("PERMANENTLY DEFERRED — DONATION PROHIBITED BY LAW", "مستقل مسترد شدہ — قانوناً خون لینا سختی سے ممنوع ہے")}
                   </div>
                 )}
 
@@ -805,9 +809,9 @@ export function DonorAssessment({
                   <div
                     role="status"
                     style={{
-                      background: "#fef3c7",
-                      border: "1px solid #f59e0b",
-                      color: "#92400e",
+                      background: "var(--warning)",
+                      border: "1px solid var(--warning-ink)",
+                      color: "var(--warning-ink)",
                       padding: "0.5rem 0.75rem",
                       borderRadius: "6px",
                       marginBottom: "0.75rem",
@@ -815,7 +819,7 @@ export function DonorAssessment({
                       fontWeight: "bold",
                     }}
                   >
-                    ⏳ {t(`TEMPORARILY DEFERRED until ${selectedDonor.may_donate_from || "future"}`, `عارضی التواء — اگلی اہلیت: ${selectedDonor.may_donate_from}`)}
+                    <UiIcon name="clock" /> {t(`TEMPORARILY DEFERRED until ${selectedDonor.may_donate_from || "future"}`, `عارضی التواء — اگلی اہلیت: ${selectedDonor.may_donate_from}`)}
                   </div>
                 )}
 
@@ -824,16 +828,16 @@ export function DonorAssessment({
                   <div
                     role="alert"
                     style={{
-                      background: "#fef2f2",
-                      border: "1px solid #b91c1c",
-                      color: "#b91c1c",
+                      background: "var(--error)",
+                      border: "1px solid var(--danger-ink)",
+                      color: "var(--danger-ink)",
                       padding: "0.5rem 0.75rem",
                       borderRadius: "6px",
                       marginBottom: "0.75rem",
                       fontSize: "0.8rem",
                     }}
                   >
-                    ⚠️ {t(
+                    <UiIcon name="alert" /> {t(
                       "BLOOD_DONOR_REACTIVE_UNRESOLVED: Earlier donation was reactive. Record a deferral before accepting.",
                       "سابقہ عطیہ ری ایکٹیو پایا گیا تھا۔ ڈونر کو قبول کرنے سے قبل ڈاکٹر کا التواء درج کرنا لازمی ہے۔",
                     )}
@@ -841,14 +845,14 @@ export function DonorAssessment({
                 )}
 
                 {/* Donor Actions */}
-                <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.5rem" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginTop: "0.5rem" }}>
                   <button
                     type="button"
                     data-help="donor_assessment.open_full_donor"
                     onClick={() => setFullDonorModalOpen(true)}
-                    style={{ flex: 1, padding: "0.4rem", background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem", cursor: "pointer" }}
+                    style={{ flex: 1, padding: "0.4rem", background: "var(--canvas)", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem", cursor: "pointer" }}
                   >
-                    📜 {t("Audit File", "مکمل فائل")}
+                    <UiIcon name="document" /> {t("Audit File", "مکمل فائل")}
                   </button>
                   {canWrite && isDoctor && (
                     <button
@@ -861,9 +865,9 @@ export function DonorAssessment({
                         setStandaloneUntil(new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10));
                         setStandaloneDeferralOpen(true);
                       }}
-                      style={{ flex: 1, padding: "0.4rem", background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca", borderRadius: "4px", fontSize: "0.8rem", cursor: "pointer", fontWeight: 500 }}
+                      style={{ flex: 1, padding: "0.4rem", background: "var(--error)", color: "var(--danger-ink)", border: "1px solid var(--danger-ink)", borderRadius: "4px", fontSize: "0.8rem", cursor: "pointer", fontWeight: 500 }}
                     >
-                      ⛔ {t("Add Deferral", "التواء درج کریں")}
+                      <UiIcon name="stop" /> {t("Add Deferral", "التواء درج کریں")}
                     </button>
                   )}
                 </div>
@@ -874,20 +878,20 @@ export function DonorAssessment({
           {/* Right Column: Assessment Examination Form (rule:91e1708abe, rule:eee718a5dc, rule:a8bf19300f) */}
           <div>
             {!selectedDonor ? (
-              <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "2rem", textAlign: "center" }}>
+              <div style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "2rem", textAlign: "center" }}>
                 <Empty>
                   {t("Search and select a blood donor to perform medical assessment.", "طبی معائنہ شروع کرنے کے لیے بائیں جانب سے عطیہ دہندہ تلاش کر کے منتخب کریں۔")}
                 </Empty>
               </div>
             ) : view === "records" ? (
-              <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "1.5rem" }}>
-                <p style={{ color: "#64748b" }}>
+              <div style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "1.5rem" }}>
+                <p style={{ color: "var(--muted)" }}>
                   {t("Screen is in Records mode. New assessments are disabled.", "یہ سکرین صرف ریکارڈز موڈ میں ہے۔ نیا معائنہ معطل ہے۔")}
                 </p>
               </div>
             ) : view === "open_work" ? (
-              <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "1.5rem" }}>
-                <p style={{ color: "#92400e" }}>
+              <div style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "1.5rem" }}>
+                <p style={{ color: "var(--warning-ink)" }}>
                   {t(
                     "Blood Center service is retiring: new assessments cannot be initiated. Review existing donor files or manage deferrals.",
                     "بلڈ سنٹر سروس ختم کی جا رہی ہے: نیا معائنہ شروع نہیں ہو سکتا۔ پرانے ریکارڈ یا التواء کا جائزہ لیں۔",
@@ -895,9 +899,9 @@ export function DonorAssessment({
                 </p>
               </div>
             ) : (
-              <form onSubmit={handleSubmitAssessment} style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "1.25rem" }}>
-                <h2 style={{ fontSize: "1.15rem", margin: "0 0 1rem 0", color: "#0f172a", borderBottom: "1px solid #f1f5f9", paddingBottom: "0.5rem" }}>
-                  🩺 {t(`Medical Assessment for ${selectedDonor.full_name}`, `${selectedDonor.full_name} کا طبی معائنہ`)}
+              <form onSubmit={handleSubmitAssessment} style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "1.25rem" }}>
+                <h2 style={{ fontSize: "1.15rem", margin: "0 0 1rem 0", color: "var(--ink)", borderBottom: "1px solid var(--soft)", paddingBottom: "0.5rem" }}>
+                  <UiIcon name="stethoscope" /> {t(`Medical Assessment for ${selectedDonor.full_name}`, `${selectedDonor.full_name} کا طبی معائنہ`)}
                 </h2>
 
                 {/* Real-time PBTA Eligibility Banner (rule:eee718a5dc) */}
@@ -905,9 +909,9 @@ export function DonorAssessment({
                   <div
                     role="alert"
                     style={{
-                      background: "#fee2e2",
-                      border: "1px solid #ef4444",
-                      color: "#991b1b",
+                      background: "var(--error)",
+                      border: "1px solid var(--danger-ink)",
+                      color: "var(--danger-ink)",
                       padding: "0.75rem 1rem",
                       borderRadius: "6px",
                       marginBottom: "1rem",
@@ -915,7 +919,7 @@ export function DonorAssessment({
                     }}
                   >
                     <div style={{ fontWeight: "bold", marginBottom: "0.25rem" }}>
-                      ⚠️ {t("PBTA Regulatory Eligibility Notice (BLOOD_DONOR_INELIGIBLE):", "پی بی ٹی اے کے ضوابط کے تحت عدم اہلیت کا انتباہ:")}
+                      <UiIcon name="alert" /> {t("PBTA Regulatory Eligibility Notice (BLOOD_DONOR_INELIGIBLE):", "پی بی ٹی اے کے ضوابط کے تحت عدم اہلیت کا انتباہ:")}
                     </div>
                     <ul style={{ margin: "0 0 0.5rem 0", paddingLeft: "1.25rem" }}>
                       {eligibility.issues.map((iss, idx) => (
@@ -932,8 +936,8 @@ export function DonorAssessment({
                       }}
                       style={{
                         padding: "0.3rem 0.65rem",
-                        background: "#dc2626",
-                        color: "#fff",
+                        background: "var(--danger-action)",
+                        color: "var(--accent-text)",
                         border: "none",
                         borderRadius: "4px",
                         fontSize: "0.8rem",
@@ -941,13 +945,13 @@ export function DonorAssessment({
                         fontWeight: 500,
                       }}
                     >
-                      ↩ {t("Switch to Deferral with Reason", "التواء کی طرف منتقل کریں اور وجہ درج کریں")}
+                      <UiIcon name="reply" /> {t("Switch to Deferral with Reason", "التواء کی طرف منتقل کریں اور وجہ درج کریں")}
                     </button>
                   </div>
                 )}
 
                 {/* Section 1: Donation Kind & Venue */}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", marginBottom: "1rem" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: "1rem", marginBottom: "1rem" }}>
                   <div>
                     <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "0.25rem" }}>
                       {t("Donation Kind", "عطیہ کی قسم")} *
@@ -956,7 +960,7 @@ export function DonorAssessment({
                       data-help="donor_assessment.form_donation_kind"
                       value={donationKind}
                       onChange={(e) => setDonationKind(e.target.value as any)}
-                      style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                      style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                     >
                       <option value="Voluntary">{t("Voluntary Non-Remunerated (PBTA Standard)", "رضاکارانہ بلا معاوضہ (معیار)")}</option>
                       <option value="Replacement">{t("Replacement (Family / Directed)", "متبادل (خاندان / نامزد)")}</option>
@@ -972,7 +976,7 @@ export function DonorAssessment({
                       data-help="donor_assessment.form_venue"
                       value={venue}
                       onChange={(e) => setVenue(e.target.value as any)}
-                      style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                      style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                     >
                       <option value="BloodCenter">{t("Blood Center (Fixed Site)", "بلڈ سنٹر (مستقل مرکز)")}</option>
                       <option value="Camp">{t("Mobile Blood Donation Camp", "موبائل بلڈ کیمپ")}</option>
@@ -991,13 +995,13 @@ export function DonorAssessment({
                       placeholder={t("e.g., Punjab University Executive Camp", "مثلاً پنجاب یونیورسٹی کیمپ")}
                       value={venueNote}
                       onChange={(e) => setVenueNote(e.target.value)}
-                      style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                      style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                     />
                   </div>
                 )}
 
                 {/* Section 2: Health History Questionnaire */}
-                <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
+                <div style={{ background: "var(--canvas)", border: "1px solid var(--line)", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
                   <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", fontWeight: "bold", fontSize: "0.875rem" }}>
                     <input
                       type="checkbox"
@@ -1014,22 +1018,22 @@ export function DonorAssessment({
                     placeholder={t("Doctor's clinical questionnaire observations (optional)", "ڈاکٹر کے اضافی طبی مشاہدات (اختیاری)")}
                     value={historyNote}
                     onChange={(e) => setHistoryNote(e.target.value)}
-                    style={{ width: "100%", marginTop: "0.5rem", padding: "0.4rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem" }}
+                    style={{ width: "100%", marginTop: "0.5rem", padding: "0.4rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem" }}
                   />
                 </div>
 
                 {/* Section 3: Physical Examination & PBTA Normatives (rule:eee718a5dc) */}
                 <div style={{ marginBottom: "1rem" }}>
-                  <h3 style={{ fontSize: "0.95rem", margin: "0 0 0.5rem 0", color: "#334155" }}>
-                    📊 {t("Physical Examination & PBTA Standards", "جسمانی معائنہ اور پی بی ٹی اے کے قانونی معیار")}
+                  <h3 style={{ fontSize: "0.95rem", margin: "0 0 0.5rem 0", color: "var(--ink)" }}>
+                    <UiIcon name="chart" /> {t("Physical Examination & PBTA Standards", "جسمانی معائنہ اور پی بی ٹی اے کے قانونی معیار")}
                   </h3>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.75rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: "0.75rem" }}>
                     {/* Weight */}
                     <div>
                       <label style={{ display: "block", fontSize: "0.8rem", fontWeight: "bold", marginBottom: "0.2rem" }}>
                         {t("Weight (kg)", "وزن (کلوگرام)")} *
-                        <span style={{ fontSize: "0.7rem", color: "#64748b", fontWeight: "normal", marginLeft: "0.3rem" }}>
+                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", fontWeight: "normal", marginLeft: "0.3rem" }}>
                           (≥ 50.0 kg)
                         </span>
                       </label>
@@ -1039,7 +1043,7 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_weight"
                         value={weightKg}
                         onChange={(e) => setWeightKg(e.target.value)}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       />
                     </div>
 
@@ -1047,7 +1051,7 @@ export function DonorAssessment({
                     <div>
                       <label style={{ display: "block", fontSize: "0.8rem", fontWeight: "bold", marginBottom: "0.2rem" }}>
                         {t("Haemoglobin (g/dL)", "ہیموگلوبن (گرام/ڈی ایل)")} *
-                        <span style={{ fontSize: "0.7rem", color: "#64748b", fontWeight: "normal", marginLeft: "0.3rem" }}>
+                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", fontWeight: "normal", marginLeft: "0.3rem" }}>
                           ({selectedDonor.sex === "Female" ? "≥ 12.5" : "≥ 13.0"} g/dL)
                         </span>
                       </label>
@@ -1057,7 +1061,7 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_hb"
                         value={hbGDl}
                         onChange={(e) => setHbGDl(e.target.value)}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       />
                     </div>
 
@@ -1070,7 +1074,7 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_hb_method"
                         value={hbMethod}
                         onChange={(e) => setHbMethod(e.target.value as any)}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       >
                         <option value="Photometer">{t("Photometer (Recommended)", "فوٹومیٹر (تجویز کردہ)")}</option>
                         <option value="CopperSulphate">{t("Copper Sulphate Method", "کاپر سلفیٹ طریقہ")}</option>
@@ -1083,7 +1087,7 @@ export function DonorAssessment({
                     <div>
                       <label style={{ display: "block", fontSize: "0.8rem", fontWeight: "bold", marginBottom: "0.2rem" }}>
                         {t("Pulse (bpm)", "نبض (فی منٹ)")}
-                        <span style={{ fontSize: "0.7rem", color: "#64748b", fontWeight: "normal", marginLeft: "0.3rem" }}>
+                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", fontWeight: "normal", marginLeft: "0.3rem" }}>
                           (60–100)
                         </span>
                       </label>
@@ -1092,7 +1096,7 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_pulse"
                         value={pulse}
                         onChange={(e) => setPulse(e.target.value)}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       />
                     </div>
 
@@ -1100,7 +1104,7 @@ export function DonorAssessment({
                     <div>
                       <label style={{ display: "block", fontSize: "0.8rem", fontWeight: "bold", marginBottom: "0.2rem" }}>
                         {t("BP Systolic (mmHg)", "بلڈ پریشر سسٹولک")}
-                        <span style={{ fontSize: "0.7rem", color: "#64748b", fontWeight: "normal", marginLeft: "0.3rem" }}>
+                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", fontWeight: "normal", marginLeft: "0.3rem" }}>
                           (100–140)
                         </span>
                       </label>
@@ -1109,7 +1113,7 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_bp_systolic"
                         value={bpSystolic}
                         onChange={(e) => setBpSystolic(e.target.value)}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       />
                     </div>
 
@@ -1117,7 +1121,7 @@ export function DonorAssessment({
                     <div>
                       <label style={{ display: "block", fontSize: "0.8rem", fontWeight: "bold", marginBottom: "0.2rem" }}>
                         {t("BP Diastolic (mmHg)", "بلڈ پریشر ڈائیسٹولک")}
-                        <span style={{ fontSize: "0.7rem", color: "#64748b", fontWeight: "normal", marginLeft: "0.3rem" }}>
+                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", fontWeight: "normal", marginLeft: "0.3rem" }}>
                           (60–90)
                         </span>
                       </label>
@@ -1126,7 +1130,7 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_bp_diastolic"
                         value={bpDiastolic}
                         onChange={(e) => setBpDiastolic(e.target.value)}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       />
                     </div>
 
@@ -1134,7 +1138,7 @@ export function DonorAssessment({
                     <div>
                       <label style={{ display: "block", fontSize: "0.8rem", fontWeight: "bold", marginBottom: "0.2rem" }}>
                         {t("Temperature (°C)", "درجہ حرارت (سینٹی گریڈ)")}
-                        <span style={{ fontSize: "0.7rem", color: "#64748b", fontWeight: "normal", marginLeft: "0.3rem" }}>
+                        <span style={{ fontSize: "0.7rem", color: "var(--muted)", fontWeight: "normal", marginLeft: "0.3rem" }}>
                           (36.5–37.5)
                         </span>
                       </label>
@@ -1144,19 +1148,19 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_temperature"
                         value={temperatureC}
                         onChange={(e) => setTemperatureC(e.target.value)}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       />
                     </div>
                   </div>
                 </div>
 
                 {/* Section 4: Assessment Outcome Decision */}
-                <div style={{ background: "#f1f5f9", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
+                <div style={{ background: "var(--soft)", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
                   <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "0.5rem" }}>
                     {t("Doctor's Assessment Decision Outcome *", "معائنے کا حتمی طبی فیصلہ *")}
                   </label>
-                  <div style={{ display: "flex", gap: "1rem" }}>
-                    <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", fontWeight: "bold", color: "#15803d" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", fontWeight: "bold", color: "var(--success-ink)" }}>
                       <input
                         type="radio"
                         name="outcome"
@@ -1166,9 +1170,9 @@ export function DonorAssessment({
                         disabled={selectedDonor.permanently_deferred || selectedDonor.deferred_now}
                         style={{ width: "18px", height: "18px" }}
                       />
-                      <span>✅ {t("Accepted for Collection", "قبول برائے انتقال خون")}</span>
+                      <span><UiIcon name="check" /> {t("Accepted for Collection", "قبول برائے انتقال خون")}</span>
                     </label>
-                    <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", fontWeight: "bold", color: "#dc2626" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", fontWeight: "bold", color: "var(--danger-ink)" }}>
                       <input
                         type="radio"
                         name="outcome"
@@ -1177,16 +1181,16 @@ export function DonorAssessment({
                         onChange={() => setOutcome("Deferred")}
                         style={{ width: "18px", height: "18px" }}
                       />
-                      <span>⛔ {t("Deferred (Temporary / Permanent)", "التواء (عارضی یا مستقل)")}</span>
+                      <span><UiIcon name="stop" /> {t("Deferred (Temporary / Permanent)", "التواء (عارضی یا مستقل)")}</span>
                     </label>
                   </div>
                 </div>
 
                 {/* Accepted: Informed Consent & Unpaid Declaration (rule:91e1708abe: separate boxes, NEVER pre-ticked) */}
                 {outcome === "Accepted" && (
-                  <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
-                    <div style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#065f46", marginBottom: "0.5rem" }}>
-                      ✍️ {t("Mandatory Donor Consents (Must be ticked individually by doctor):", "ڈونر کی لازمی قانونی رضامندی:")}
+                  <div style={{ background: "var(--success-surface)", border: "1px solid var(--success-ink)", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
+                    <div style={{ fontSize: "0.85rem", fontWeight: "bold", color: "var(--success-ink)", marginBottom: "0.5rem" }}>
+                      <UiIcon name="edit" /> {t("Mandatory Donor Consents (Must be ticked individually by doctor):", "ڈونر کی لازمی قانونی رضامندی:")}
                     </div>
 
                     <label style={{ display: "flex", alignItems: "flex-start", gap: "0.5rem", marginBottom: "0.5rem", cursor: "pointer", fontSize: "0.85rem" }}>
@@ -1212,7 +1216,7 @@ export function DonorAssessment({
                         data-help="donor_assessment.form_consent_language"
                         value={consentLanguage}
                         onChange={(e) => setConsentLanguage(e.target.value)}
-                        style={{ padding: "0.25rem 0.5rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem" }}
+                        style={{ padding: "0.25rem 0.5rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem" }}
                       >
                         <option value="Urdu">{t("Urdu", "اردو")}</option>
                         <option value="English">{t("English", "انگریزی")}</option>
@@ -1240,12 +1244,12 @@ export function DonorAssessment({
 
                 {/* Deferred: Deferral Particulars & Told In Private (rule:a8bf19300f) */}
                 {outcome === "Deferred" && (
-                  <div style={{ background: "#fff1f2", border: "1px solid #fecdd3", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
-                    <div style={{ fontSize: "0.85rem", fontWeight: "bold", color: "#9f1239", marginBottom: "0.5rem" }}>
-                      ⛔ {t("Deferral Details & Confidential Disclosure (PBTA Act s.10(2)(e)):", "التواء کی تفصیلات اور رازداری سے آگاہی:")}
+                  <div style={{ background: "var(--error)", border: "1px solid var(--danger-ink)", borderRadius: "6px", padding: "0.75rem", marginBottom: "1rem" }}>
+                    <div style={{ fontSize: "0.85rem", fontWeight: "bold", color: "var(--danger-ink)", marginBottom: "0.5rem" }}>
+                      <UiIcon name="stop" /> {t("Deferral Details & Confidential Disclosure (PBTA Act s.10(2)(e)):", "التواء کی تفصیلات اور رازداری سے آگاہی:")}
                     </div>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", marginBottom: "0.5rem" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: "0.75rem", marginBottom: "0.5rem" }}>
                       <div>
                         <label style={{ display: "block", fontSize: "0.8rem", fontWeight: "bold", marginBottom: "0.2rem" }}>
                           {t("Deferral Kind", "التواء کی نوعیت")} *
@@ -1254,7 +1258,7 @@ export function DonorAssessment({
                           data-help="donor_assessment.deferral_kind"
                           value={formDeferralKind}
                           onChange={(e) => setFormDeferralKind(e.target.value as any)}
-                          style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                          style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                         >
                           <option value="Temporary">{t("Temporary (With End Date)", "عارضی (آخری تاریخ کے ساتھ)")}</option>
                           <option value="Permanent">{t("Permanent (Life)", "مستقل (تاحیات)")}</option>
@@ -1271,7 +1275,7 @@ export function DonorAssessment({
                             data-help="donor_assessment.deferral_until"
                             value={formDeferredUntil}
                             onChange={(e) => setFormDeferredUntil(e.target.value)}
-                            style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                            style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                           />
                         </div>
                       )}
@@ -1287,13 +1291,13 @@ export function DonorAssessment({
                         value={formDeferralReason}
                         onChange={(e) => setFormDeferralReason(e.target.value)}
                         placeholder={t("Document detailed clinical deferral reason (min 3 chars)", "طبی التواء کی واضح وجہ درج کریں")}
-                        style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.85rem" }}
+                        style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.85rem" }}
                       />
                     </div>
 
                     {/* Standard PBTA Deferral Guidance Chips */}
                     <div style={{ marginBottom: "0.75rem" }}>
-                      <div style={{ fontSize: "0.75rem", color: "#64748b", marginBottom: "0.25rem" }}>
+                      <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginBottom: "0.25rem" }}>
                         {t("PBTA Guidance Aids (click to insert):", "پی بی ٹی اے رہنمائی (کلک کر کے منتخب کریں):")}
                       </div>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.3rem" }}>
@@ -1316,13 +1320,13 @@ export function DonorAssessment({
                               }
                             }}
                             style={{
-                              background: "#f1f5f9",
-                              border: "1px solid #cbd5e1",
+                              background: "var(--soft)",
+                              border: "1px solid var(--line-strong)",
                               borderRadius: "12px",
                               padding: "0.15rem 0.5rem",
                               fontSize: "0.7rem",
                               cursor: "pointer",
-                              color: "#334155",
+                              color: "var(--ink)",
                             }}
                           >
                             + {item.reason}
@@ -1332,7 +1336,7 @@ export function DonorAssessment({
                     </div>
 
                     {/* Told Now In Private Fields */}
-                    <div style={{ borderTop: "1px solid #fecdd3", paddingTop: "0.5rem" }}>
+                    <div style={{ borderTop: "1px solid var(--danger-ink)", paddingTop: "0.5rem" }}>
                       <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", cursor: "pointer", fontWeight: "bold", fontSize: "0.85rem", marginBottom: "0.4rem" }}>
                         <input
                           type="checkbox"
@@ -1345,14 +1349,14 @@ export function DonorAssessment({
                       </label>
 
                       {formToldNow && (
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem", marginTop: "0.5rem" }}>
+                        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: "0.5rem", marginTop: "0.5rem" }}>
                           <div>
                             <label style={{ fontSize: "0.75rem", fontWeight: "bold", display: "block" }}>{t("Communication Method", "طریقہ کار")}</label>
                             <select
                               data-help="donor_assessment.deferral_communication"
                               value={formCommunication}
                               onChange={(e) => setFormCommunication(e.target.value as any)}
-                              style={{ width: "100%", padding: "0.3rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem" }}
+                              style={{ width: "100%", padding: "0.3rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem" }}
                             >
                               <option value="InPerson">{t("In Person (Face-to-face)", "روبرو / بالمشافہ")}</option>
                               <option value="Phone">{t("Confidential Phone", "فون پر")}</option>
@@ -1381,7 +1385,7 @@ export function DonorAssessment({
                               placeholder={t("e.g., Reference Lab", "مثلاً ریفرنس لیب")}
                               value={formReferredTo}
                               onChange={(e) => setFormReferredTo(e.target.value)}
-                              style={{ width: "100%", padding: "0.3rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem" }}
+                              style={{ width: "100%", padding: "0.3rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem" }}
                             />
                           </div>
                         </div>
@@ -1391,15 +1395,15 @@ export function DonorAssessment({
                 )}
 
                 {/* Form Submit Button (Idempotent write) (rule:eef3feb4b9) */}
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.75rem", marginTop: "1rem" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.75rem", marginTop: "1rem" }}>
                   <button
                     type="submit"
                     data-help="donor_assessment.form_submit"
                     disabled={!canAssessNew || write.busy}
                     style={{
                       padding: "0.6rem 1.5rem",
-                      background: outcome === "Accepted" ? "#16a34a" : "#dc2626",
-                      color: "#ffffff",
+                      background: outcome === "Accepted" ? "var(--accent)" : "var(--danger-action)",
+                      color: "var(--accent-text)",
                       border: "none",
                       borderRadius: "6px",
                       fontWeight: "bold",
@@ -1423,20 +1427,20 @@ export function DonorAssessment({
 
       {/* TAB 2: REACTIVE WORKLIST (rule:d8cd988a65) */}
       {activeTab === "reactive" && (
-        <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "1.25rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
+        <div style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "1.25rem" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem" }}>
             <div>
-              <h2 style={{ fontSize: "1.15rem", margin: "0 0 0.25rem 0", color: "#0f172a" }}>
-                ⚠️ {t("Reactive Donations Worklist", "رد عمل کا شکار عطیات کی فہرست")}
+              <h2 style={{ fontSize: "1.15rem", margin: "0 0 0.25rem 0", color: "var(--ink)" }}>
+                <UiIcon name="alert" /> {t("Reactive Donations Worklist", "رد عمل کا شکار عطیات کی فہرست")}
               </h2>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
+              <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
                 {t(
                   "GET /blood-center/donations?status=Reactive · PBTA requirement: Disclose reactive results in private, counsel donor, and record permanent deferral.",
                   "پی بی ٹی اے ضابطہ: ری ایکٹیو نتائج رازداری میں بتائیں، کونسلنگ کریں اور مستقل التواء درج کریں۔",
                 )}
               </p>
             </div>
-            <span style={{ fontSize: "0.85rem", color: "#475569" }}>
+            <span style={{ fontSize: "0.85rem", color: "var(--muted)" }}>
               {reactiveWorklist.data ? `${reactiveWorklist.data.length} ${t("reactive cases", "کیسز")}` : ""}
             </span>
           </div>
@@ -1453,140 +1457,142 @@ export function DonorAssessment({
           )}
 
           {reactiveWorklist.data && reactiveWorklist.data.length > 0 && (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
-              <thead>
-                <tr style={{ background: "#f8fafc", borderBottom: "2px solid #cbd5e1", textAlign: "left" }}>
-                  <th style={{ padding: "0.6rem" }}>{t("Donation #", "عطیہ نمبر")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Donor", "عطیہ دہندہ")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Collection Date", "تاریخ جمع")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Reactive Screening Markers", "مثبت اسکریننگ مارکرز")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Actions", "اقدامات")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reactiveWorklist.data.map((donation) => (
-                  <tr key={donation.donation_id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                    <td style={{ padding: "0.6rem", fontWeight: "bold" }}>{donation.donation_number}</td>
-                    <td style={{ padding: "0.6rem" }}>
-                      <div>{donation.donor_number} ({donation.donor_sex}, {donation.age_years}y)</div>
-                      <button
-                        type="button"
-                        data-help="donor_assessment.reactive_open_donor"
-                        onClick={() => selectDonorById(donation.donor_id).then(() => setActiveTab("assess"))}
-                        style={{ background: "none", border: "none", color: "#2563eb", cursor: "pointer", fontSize: "0.75rem", padding: 0 }}
-                      >
-                        {t("Open Donor File →", "ڈونر فائل کھولیں →")}
-                      </button>
-                    </td>
-                    <td style={{ padding: "0.6rem" }}>
-                      {new Date(donation.attended_at).toLocaleDateString()}
-                    </td>
-                    <td style={{ padding: "0.6rem" }}>
-                      <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
-                        {donation.reactive_markers?.length > 0 ? (
-                          donation.reactive_markers.map((m) => (
-                            <span
-                              key={m}
-                              style={{
-                                background: "#fee2e2",
-                                color: "#991b1b",
-                                border: "1px solid #f87171",
-                                padding: "0.15rem 0.45rem",
-                                borderRadius: "4px",
-                                fontWeight: "bold",
-                                fontSize: "0.75rem",
-                              }}
-                            >
-                              ⚠️ {m}
-                            </span>
-                          ))
-                        ) : (
-                          <span style={{ color: "#dc2626", fontWeight: "bold" }}>Reactive</span>
-                        )}
-                      </div>
-                    </td>
-                    <td style={{ padding: "0.6rem" }}>
-                      <div style={{ display: "flex", gap: "0.4rem" }}>
+            <div className="table-wrap" role="region" aria-label={t("Reactive donations", "رد عمل والے عطیات")} tabIndex={0}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
+                <thead>
+                  <tr style={{ background: "var(--canvas)", borderBottom: "2px solid var(--line-strong)", textAlign: "start" }}>
+                    <th style={{ padding: "0.6rem" }}>{t("Donation #", "عطیہ نمبر")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Donor", "عطیہ دہندہ")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Collection Date", "تاریخ جمع")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Reactive Screening Markers", "مثبت اسکریننگ مارکرز")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Actions", "اقدامات")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {reactiveWorklist.data.map((donation) => (
+                    <tr key={donation.donation_id} style={{ borderBottom: "1px solid var(--line)" }}>
+                      <td style={{ padding: "0.6rem", fontWeight: "bold" }}>{donation.donation_number}</td>
+                      <td style={{ padding: "0.6rem" }}>
+                        <div>{donation.donor_number} ({donation.donor_sex}, {donation.age_years}y)</div>
                         <button
                           type="button"
-                          data-help="donor_assessment.reactive_inspect"
-                          onClick={() => openDonationInspection(donation.donation_id)}
-                          style={{
-                            padding: "0.35rem 0.65rem",
-                            background: "#f1f5f9",
-                            border: "1px solid #cbd5e1",
-                            borderRadius: "4px",
-                            cursor: "pointer",
-                            fontSize: "0.8rem",
-                          }}
+                          data-help="donor_assessment.reactive_open_donor"
+                          onClick={() => selectDonorById(donation.donor_id).then(() => setActiveTab("assess"))}
+                          style={{ background: "none", border: "none", color: "var(--info-ink)", cursor: "pointer", fontSize: "0.75rem", padding: 0 }}
                         >
-                          🔍 {t("Inspect", "جائزہ")}
+                          {t("Open Donor File →", "ڈونر فائل کھولیں →")}
                         </button>
-                        {canWrite && isDoctor && (
+                      </td>
+                      <td style={{ padding: "0.6rem" }}>
+                        {new Date(donation.attended_at).toLocaleDateString()}
+                      </td>
+                      <td style={{ padding: "0.6rem" }}>
+                        <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
+                          {donation.reactive_markers?.length > 0 ? (
+                            donation.reactive_markers.map((m) => (
+                              <span
+                                key={m}
+                                style={{
+                                  background: "var(--error)",
+                                  color: "var(--danger-ink)",
+                                  border: "1px solid var(--danger-ink)",
+                                  padding: "0.15rem 0.45rem",
+                                  borderRadius: "4px",
+                                  fontWeight: "bold",
+                                  fontSize: "0.75rem",
+                                }}
+                              >
+                                <UiIcon name="alert" /> {m}
+                              </span>
+                            ))
+                          ) : (
+                            <span style={{ color: "var(--danger-ink)", fontWeight: "bold" }}>Reactive</span>
+                          )}
+                        </div>
+                      </td>
+                      <td style={{ padding: "0.6rem" }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
                           <button
                             type="button"
-                            data-help="donor_assessment.reactive_tell_button"
-                            onClick={() => {
-                              getDonor(donation.donor_id).then((d) => {
-                                setStandaloneDeferralDonor(d);
-                                setStandaloneKind("Permanent");
-                                setStandaloneDonationId(donation.donation_id);
-                                setStandaloneReason(
-                                  donation.reactive_markers?.length
-                                    ? `Repeat reactive on screening: ${donation.reactive_markers.join(", ")}`
-                                    : "Repeat reactive on TTI screening",
-                                );
-                                setStandaloneTold(true);
-                                setStandaloneCommunication("InPerson");
-                                setStandaloneCounselled(true);
-                                setStandaloneReferredTo("Provincial Reference Laboratory, Lahore");
-                                setStandaloneDeferralOpen(true);
-                              });
-                            }}
+                            data-help="donor_assessment.reactive_inspect"
+                            onClick={() => openDonationInspection(donation.donation_id)}
                             style={{
                               padding: "0.35rem 0.65rem",
-                              background: "#dc2626",
-                              color: "#fff",
-                              border: "none",
+                              background: "var(--soft)",
+                              border: "1px solid var(--line-strong)",
                               borderRadius: "4px",
                               cursor: "pointer",
                               fontSize: "0.8rem",
-                              fontWeight: 500,
                             }}
                           >
-                            🤫 {t("Inform & Defer in Private", "رازداری سے آگاہ اور التواء")}
+                            <UiIcon name="search" /> {t("Inspect", "جائزہ")}
                           </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                          {canWrite && isDoctor && (
+                            <button
+                              type="button"
+                              data-help="donor_assessment.reactive_tell_button"
+                              onClick={() => {
+                                getDonor(donation.donor_id).then((d) => {
+                                  setStandaloneDeferralDonor(d);
+                                  setStandaloneKind("Permanent");
+                                  setStandaloneDonationId(donation.donation_id);
+                                  setStandaloneReason(
+                                    donation.reactive_markers?.length
+                                      ? `Repeat reactive on screening: ${donation.reactive_markers.join(", ")}`
+                                      : "Repeat reactive on TTI screening",
+                                  );
+                                  setStandaloneTold(true);
+                                  setStandaloneCommunication("InPerson");
+                                  setStandaloneCounselled(true);
+                                  setStandaloneReferredTo("Provincial Reference Laboratory, Lahore");
+                                  setStandaloneDeferralOpen(true);
+                                });
+                              }}
+                              style={{
+                                padding: "0.35rem 0.65rem",
+                                background: "var(--danger-action)",
+                                color: "var(--accent-text)",
+                                border: "none",
+                                borderRadius: "4px",
+                                cursor: "pointer",
+                                fontSize: "0.8rem",
+                                fontWeight: 500,
+                              }}
+                            >
+                              <UiIcon name="lock" /> {t("Inform & Defer in Private", "رازداری سے آگاہ اور التواء")}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}
 
       {/* TAB 3: DONATION HISTORY & AUDIT */}
       {activeTab === "donors" && (
-        <div style={{ background: "#ffffff", border: "1px solid #cbd5e1", borderRadius: "8px", padding: "1.25rem" }}>
+        <div style={{ background: "var(--paper)", border: "1px solid var(--line-strong)", borderRadius: "8px", padding: "1.25rem" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1rem", flexWrap: "wrap", gap: "0.5rem" }}>
             <div>
-              <h2 style={{ fontSize: "1.15rem", margin: "0 0 0.25rem 0", color: "#0f172a" }}>
-                📋 {t("Donations Audit Directory", "عطیات کا مکمل آڈٹ رجسٹر")}
+              <h2 style={{ fontSize: "1.15rem", margin: "0 0 0.25rem 0", color: "var(--ink)" }}>
+                <UiIcon name="clipboard" /> {t("Donations Audit Directory", "عطیات کا مکمل آڈٹ رجسٹر")}
               </h2>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
+              <p style={{ margin: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
                 {t("Comprehensive journey from assessment to testing, components, and transfusion.", "معائنے سے ٹیسٹنگ، اجزاء اور انتقال خون تک تمام مراحل۔")}
               </p>
             </div>
 
             {/* Filter controls */}
-            <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
               <select
                 data-help="donor_assessment.filter_status"
                 value={historyStatusFilter}
                 onChange={(e) => setHistoryStatusFilter(e.target.value)}
-                style={{ padding: "0.4rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem" }}
+                style={{ padding: "0.4rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem" }}
               >
                 <option value="All">{t("All Statuses", "تمام حالتیں")}</option>
                 <option value="Accepted">{t("Accepted", "قبول")}</option>
@@ -1603,7 +1609,7 @@ export function DonorAssessment({
                 value={historyDateFrom}
                 onChange={(e) => setHistoryDateFrom(e.target.value)}
                 placeholder="From"
-                style={{ padding: "0.4rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem" }}
+                style={{ padding: "0.4rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem" }}
               />
 
               <input
@@ -1612,7 +1618,7 @@ export function DonorAssessment({
                 value={historyDateTo}
                 onChange={(e) => setHistoryDateTo(e.target.value)}
                 placeholder="To"
-                style={{ padding: "0.4rem", border: "1px solid #cbd5e1", borderRadius: "4px", fontSize: "0.8rem" }}
+                style={{ padding: "0.4rem", border: "1px solid var(--line-strong)", borderRadius: "4px", fontSize: "0.8rem" }}
               />
             </div>
           </div>
@@ -1629,79 +1635,81 @@ export function DonorAssessment({
           )}
 
           {donationsHistory.data && donationsHistory.data.length > 0 && (
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
-              <thead>
-                <tr style={{ background: "#f8fafc", borderBottom: "2px solid #cbd5e1", textAlign: "left" }}>
-                  <th style={{ padding: "0.6rem" }}>{t("Donation #", "عطیہ نمبر")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Donor", "ڈونر")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Attended Date", "تاریخ حاضری")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Kind / Venue", "قسم / مقام")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Status", "حالت")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Hb / Vitals", "ہیموگلوبن / علامات")}</th>
-                  <th style={{ padding: "0.6rem" }}>{t("Actions", "اقدامات")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {donationsHistory.data.map((d) => (
-                  <tr key={d.donation_id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                    <td style={{ padding: "0.6rem", fontWeight: "bold" }}>{d.donation_number}</td>
-                    <td style={{ padding: "0.6rem" }}>{d.donor_number}</td>
-                    <td style={{ padding: "0.6rem" }}>{new Date(d.attended_at).toLocaleDateString()}</td>
-                    <td style={{ padding: "0.6rem" }}>{d.donation_kind} · {d.venue}</td>
-                    <td style={{ padding: "0.6rem" }}>
-                      <span
-                        style={{
-                          padding: "0.2rem 0.5rem",
-                          borderRadius: "4px",
-                          fontSize: "0.75rem",
-                          fontWeight: "bold",
-                          background:
-                            d.status === "Cleared"
-                              ? "#ecfdf5"
-                              : d.status === "Reactive"
-                              ? "#fee2e2"
-                              : d.status === "Deferred"
-                              ? "#fef3c7"
-                              : "#f1f5f9",
-                          color:
-                            d.status === "Cleared"
-                              ? "#065f46"
-                              : d.status === "Reactive"
-                              ? "#991b1b"
-                              : d.status === "Deferred"
-                              ? "#92400e"
-                              : "#334155",
-                        }}
-                      >
-                        {d.status}
-                      </span>
-                    </td>
-                    <td style={{ padding: "0.6rem" }}>
-                      Hb: {d.hb_g_dl} g/dL
-                      {d.pulse && ` · Pulse: ${d.pulse}`}
-                    </td>
-                    <td style={{ padding: "0.6rem" }}>
-                      <button
-                        type="button"
-                        data-help="donor_assessment.inspect_donation"
-                        onClick={() => openDonationInspection(d.donation_id)}
-                        style={{
-                          padding: "0.3rem 0.6rem",
-                          background: "#2563eb",
-                          color: "#fff",
-                          border: "none",
-                          borderRadius: "4px",
-                          cursor: "pointer",
-                          fontSize: "0.75rem",
-                        }}
-                      >
-                        {t("Inspect Details", "تفصیلات دیکھیں")}
-                      </button>
-                    </td>
+            <div className="table-wrap" role="region" aria-label={t("Donation register", "عطیات کا رجسٹر")} tabIndex={0}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.875rem" }}>
+                <thead>
+                  <tr style={{ background: "var(--canvas)", borderBottom: "2px solid var(--line-strong)", textAlign: "start" }}>
+                    <th style={{ padding: "0.6rem" }}>{t("Donation #", "عطیہ نمبر")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Donor", "ڈونر")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Attended Date", "تاریخ حاضری")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Kind / Venue", "قسم / مقام")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Status", "حالت")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Hb / Vitals", "ہیموگلوبن / علامات")}</th>
+                    <th style={{ padding: "0.6rem" }}>{t("Actions", "اقدامات")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {donationsHistory.data.map((d) => (
+                    <tr key={d.donation_id} style={{ borderBottom: "1px solid var(--line)" }}>
+                      <td style={{ padding: "0.6rem", fontWeight: "bold" }}>{d.donation_number}</td>
+                      <td style={{ padding: "0.6rem" }}>{d.donor_number}</td>
+                      <td style={{ padding: "0.6rem" }}>{new Date(d.attended_at).toLocaleDateString()}</td>
+                      <td style={{ padding: "0.6rem" }}>{d.donation_kind} · {d.venue}</td>
+                      <td style={{ padding: "0.6rem" }}>
+                        <span
+                          style={{
+                            padding: "0.2rem 0.5rem",
+                            borderRadius: "4px",
+                            fontSize: "0.75rem",
+                            fontWeight: "bold",
+                            background:
+                              d.status === "Cleared"
+                                ? "var(--success-surface)"
+                                : d.status === "Reactive"
+                                ? "var(--error)"
+                                : d.status === "Deferred"
+                                ? "var(--warning)"
+                                : "var(--soft)",
+                            color:
+                              d.status === "Cleared"
+                                ? "var(--success-ink)"
+                                : d.status === "Reactive"
+                                ? "var(--danger-ink)"
+                                : d.status === "Deferred"
+                                ? "var(--warning-ink)"
+                                : "var(--ink)",
+                          }}
+                        >
+                          {d.status}
+                        </span>
+                      </td>
+                      <td style={{ padding: "0.6rem" }}>
+                        Hb: {d.hb_g_dl} g/dL
+                        {d.pulse && ` · Pulse: ${d.pulse}`}
+                      </td>
+                      <td style={{ padding: "0.6rem" }}>
+                        <button
+                          type="button"
+                          data-help="donor_assessment.inspect_donation"
+                          onClick={() => openDonationInspection(d.donation_id)}
+                          style={{
+                            padding: "0.3rem 0.6rem",
+                            background: "var(--accent)",
+                            color: "var(--accent-text)",
+                            border: "none",
+                            borderRadius: "4px",
+                            cursor: "pointer",
+                            fontSize: "0.75rem",
+                          }}
+                        >
+                          {t("Inspect Details", "تفصیلات دیکھیں")}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}
@@ -1712,7 +1720,7 @@ export function DonorAssessment({
           title={t(`Record Deferral for ${standaloneDeferralDonor.full_name}`, `${standaloneDeferralDonor.full_name} کا التواء درج کریں`)}
           onClose={() => setStandaloneDeferralOpen(false)}
         >
-          <form onSubmit={handleStandaloneDeferralSubmit} style={{ minWidth: "460px" }}>
+          <form onSubmit={handleStandaloneDeferralSubmit}>
             <div style={{ marginBottom: "0.75rem" }}>
               <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "0.25rem" }}>
                 {t("Deferral Kind", "التواء کی نوعیت")} *
@@ -1721,7 +1729,7 @@ export function DonorAssessment({
                 data-help="donor_assessment.modal_deferral_kind"
                 value={standaloneKind}
                 onChange={(e) => setStandaloneKind(e.target.value as any)}
-                style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
               >
                 <option value="Temporary">{t("Temporary (With Last Day)", "عارضی (آخری تاریخ کے ساتھ)")}</option>
                 <option value="Permanent">{t("Permanent (Life)", "مستقل (تاحیات)")}</option>
@@ -1738,7 +1746,7 @@ export function DonorAssessment({
                   data-help="donor_assessment.modal_deferral_until"
                   value={standaloneUntil}
                   onChange={(e) => setStandaloneUntil(e.target.value)}
-                  style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                  style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                 />
               </div>
             )}
@@ -1753,12 +1761,12 @@ export function DonorAssessment({
                 value={standaloneReason}
                 onChange={(e) => setStandaloneReason(e.target.value)}
                 placeholder={t("Detailed clinical reason (min 3 chars)", "طبی التواء کی واضح وجہ درج کریں")}
-                style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
               />
             </div>
 
             {/* Told In Private Section */}
-            <div style={{ background: "#f8fafc", padding: "0.75rem", borderRadius: "6px", marginBottom: "1rem" }}>
+            <div style={{ background: "var(--canvas)", padding: "0.75rem", borderRadius: "6px", marginBottom: "1rem" }}>
               <label style={{ display: "flex", alignItems: "center", gap: "0.4rem", cursor: "pointer", fontWeight: "bold", fontSize: "0.85rem" }}>
                 <input
                   type="checkbox"
@@ -1771,14 +1779,14 @@ export function DonorAssessment({
 
               {standaloneTold && (
                 <div style={{ marginTop: "0.5rem" }}>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem", marginBottom: "0.5rem" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: "0.5rem", marginBottom: "0.5rem" }}>
                     <div>
                       <label style={{ fontSize: "0.75rem", fontWeight: "bold" }}>{t("Method", "طریقہ")}</label>
                       <select
                         data-help="donor_assessment.modal_deferral_comm"
                         value={standaloneCommunication}
                         onChange={(e) => setStandaloneCommunication(e.target.value as any)}
-                        style={{ width: "100%", padding: "0.3rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.3rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       >
                         <option value="InPerson">{t("In Person", "بالمشافہ")}</option>
                         <option value="Phone">{t("Phone", "فون")}</option>
@@ -1793,7 +1801,7 @@ export function DonorAssessment({
                         placeholder="e.g. Reference Lab"
                         value={standaloneReferredTo}
                         onChange={(e) => setStandaloneReferredTo(e.target.value)}
-                        style={{ width: "100%", padding: "0.3rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                        style={{ width: "100%", padding: "0.3rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
                       />
                     </div>
                   </div>
@@ -1801,12 +1809,12 @@ export function DonorAssessment({
               )}
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.5rem" }}>
               <button
                 type="button"
                 data-help="donor_assessment.modal_deferral_cancel"
                 onClick={() => setStandaloneDeferralOpen(false)}
-                style={{ padding: "0.45rem 0.85rem", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "4px", cursor: "pointer" }}
+                style={{ padding: "0.45rem 0.85rem", background: "var(--soft)", border: "1px solid var(--line-strong)", borderRadius: "4px", cursor: "pointer" }}
               >
                 {t("Cancel", "منسوخ")}
               </button>
@@ -1814,7 +1822,7 @@ export function DonorAssessment({
                 type="submit"
                 data-help="donor_assessment.modal_deferral_submit"
                 disabled={write.busy}
-                style={{ padding: "0.45rem 1rem", background: "#dc2626", color: "#fff", border: "none", borderRadius: "4px", fontWeight: "bold", cursor: "pointer" }}
+                style={{ padding: "0.45rem 1rem", background: "var(--danger-action)", color: "var(--accent-text)", border: "none", borderRadius: "4px", fontWeight: "bold", cursor: "pointer" }}
               >
                 {write.busy ? t("Saving...", "محفوظ ہو رہا ہے...") : t("Save Deferral", "التواء محفوظ کریں")}
               </button>
@@ -1829,7 +1837,7 @@ export function DonorAssessment({
           title={t("Record How Donor Was Told in Private", "ڈونر کو آگاہ کرنے کی تفصیلات")}
           onClose={() => setInformModalOpen(false)}
         >
-          <form onSubmit={handleInformSubmit} style={{ minWidth: "400px" }}>
+          <form onSubmit={handleInformSubmit}>
             <div style={{ marginBottom: "0.75rem" }}>
               <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "0.25rem" }}>
                 {t("Communication Method", "طریقہ کار")} *
@@ -1838,7 +1846,7 @@ export function DonorAssessment({
                 data-help="donor_assessment.inform_communication"
                 value={informCommunication}
                 onChange={(e) => setInformCommunication(e.target.value as any)}
-                style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
               >
                 <option value="InPerson">{t("In Person (Face to face)", "بالمشافہ")}</option>
                 <option value="Phone">{t("Phone Call", "فون کال")}</option>
@@ -1855,7 +1863,7 @@ export function DonorAssessment({
                 data-help="donor_assessment.inform_time"
                 value={informTime}
                 onChange={(e) => setInformTime(e.target.value)}
-                style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
               />
             </div>
 
@@ -1881,16 +1889,16 @@ export function DonorAssessment({
                 value={informReferredTo}
                 onChange={(e) => setInformReferredTo(e.target.value)}
                 placeholder={t("e.g., Provincial Reference Lab, Lahore", "مثلاً پراونشل ریفرنس لیب")}
-                style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
               />
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.5rem" }}>
               <button
                 type="button"
                 data-help="donor_assessment.modal_inform_cancel"
                 onClick={() => setInformModalOpen(false)}
-                style={{ padding: "0.45rem 0.85rem", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "4px", cursor: "pointer" }}
+                style={{ padding: "0.45rem 0.85rem", background: "var(--soft)", border: "1px solid var(--line-strong)", borderRadius: "4px", cursor: "pointer" }}
               >
                 {t("Cancel", "منسوخ")}
               </button>
@@ -1898,7 +1906,7 @@ export function DonorAssessment({
                 type="submit"
                 data-help="donor_assessment.modal_inform_submit"
                 disabled={write.busy}
-                style={{ padding: "0.45rem 1rem", background: "#2563eb", color: "#fff", border: "none", borderRadius: "4px", fontWeight: "bold", cursor: "pointer" }}
+                style={{ padding: "0.45rem 1rem", background: "var(--accent)", color: "var(--accent-text)", border: "none", borderRadius: "4px", fontWeight: "bold", cursor: "pointer" }}
               >
                 {write.busy ? t("Saving...", "محفوظ ہو رہا ہے...") : t("Save Communication", "اندراج مکمل کریں")}
               </button>
@@ -1913,9 +1921,9 @@ export function DonorAssessment({
           title={t("Revoke Deferral Entered in Error", "غلطی سے درج شدہ التواء منسوخ کریں")}
           onClose={() => setRevokeModalOpen(false)}
         >
-          <form onSubmit={handleRevokeSubmit} style={{ minWidth: "420px" }}>
-            <div style={{ background: "#fef3c7", border: "1px solid #fcd34d", padding: "0.75rem", borderRadius: "6px", marginBottom: "0.75rem", fontSize: "0.8rem", color: "#92400e" }}>
-              ⚠️ {t(
+          <form onSubmit={handleRevokeSubmit}>
+            <div style={{ background: "var(--warning)", border: "1px solid var(--warning-ink)", padding: "0.75rem", borderRadius: "6px", marginBottom: "0.75rem", fontSize: "0.8rem", color: "var(--warning-ink)" }}>
+              <UiIcon name="alert" /> {t(
                 "PBTA Standard S.2.3: Revoking a deferral is audited. It is permitted ONLY when entered in error (e.g. misattributed lab reading). Reason is mandatory.",
                 "پی بی ٹی اے معیار: التواء صرف غلط اندراج کی صورت میں منسوخ کیا جا سکتا ہے اور ٹھوس وجہ لکھنا لازمی ہے۔",
               )}
@@ -1935,16 +1943,16 @@ export function DonorAssessment({
                 value={revokeReason}
                 onChange={(e) => setRevokeReason(e.target.value)}
                 placeholder={t("Detailed explanation (min 5 characters)", "تفصیلی وضاحت درج کریں (کم از کم 5 حروف)")}
-                style={{ width: "100%", padding: "0.45rem", border: "1px solid #cbd5e1", borderRadius: "4px" }}
+                style={{ width: "100%", padding: "0.45rem", border: "1px solid var(--line-strong)", borderRadius: "4px" }}
               />
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: "0.5rem" }}>
               <button
                 type="button"
                 data-help="donor_assessment.modal_revoke_cancel"
                 onClick={() => setRevokeModalOpen(false)}
-                style={{ padding: "0.45rem 0.85rem", background: "#f1f5f9", border: "1px solid #cbd5e1", borderRadius: "4px", cursor: "pointer" }}
+                style={{ padding: "0.45rem 0.85rem", background: "var(--soft)", border: "1px solid var(--line-strong)", borderRadius: "4px", cursor: "pointer" }}
               >
                 {t("Cancel", "منسوخ")}
               </button>
@@ -1952,7 +1960,7 @@ export function DonorAssessment({
                 type="submit"
                 data-help="donor_assessment.modal_revoke_submit"
                 disabled={write.busy}
-                style={{ padding: "0.45rem 1rem", background: "#dc2626", color: "#fff", border: "none", borderRadius: "4px", fontWeight: "bold", cursor: "pointer" }}
+                style={{ padding: "0.45rem 1rem", background: "var(--danger-action)", color: "var(--accent-text)", border: "none", borderRadius: "4px", fontWeight: "bold", cursor: "pointer" }}
               >
                 {write.busy ? t("Revoking...", "منسوخ ہو رہا ہے...") : t("Confirm Revoke", "منسوخی کی تصدیق")}
               </button>
@@ -1969,7 +1977,7 @@ export function DonorAssessment({
         >
           <div style={{ maxWidth: "800px", maxHeight: "75vh", overflowY: "auto", fontSize: "0.875rem" }}>
             {/* Header info */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem", background: "#f8fafc", padding: "0.75rem", borderRadius: "6px", marginBottom: "1rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: "0.75rem", background: "var(--canvas)", padding: "0.75rem", borderRadius: "6px", marginBottom: "1rem" }}>
               <div>
                 <div><strong>{t("Donor #:", "ڈونر نمبر:")}</strong> {inspectedDonation.donor_number} ({inspectedDonation.donor_sex}, {inspectedDonation.age_years}y)</div>
                 <div><strong>{t("Attended:", "تاریخ حاضری:")}</strong> {new Date(inspectedDonation.attended_at).toLocaleString()}</div>
@@ -1987,91 +1995,95 @@ export function DonorAssessment({
             </div>
 
             {/* Doctor's Assessment Stamp */}
-            <div style={{ background: "#ecfdf5", padding: "0.5rem 0.75rem", borderRadius: "4px", marginBottom: "1rem", fontSize: "0.8rem", color: "#065f46" }}>
+            <div style={{ background: "var(--success-surface)", padding: "0.5rem 0.75rem", borderRadius: "4px", marginBottom: "1rem", fontSize: "0.8rem", color: "var(--success-ink)" }}>
               <strong>{t("Assessed by:", "معائنہ کنندہ ڈاکٹر:")}</strong> {inspectedDonation.assessed_stamp?.text || "Staff Doctor"}
             </div>
 
             {/* Screening Tests */}
             <h3 style={{ fontSize: "0.95rem", margin: "1rem 0 0.5rem 0" }}>
-              🔬 {t("Screening Tests", "اسکریننگ ٹیسٹ")} ({inspectedDonation.tests?.length || 0})
+              <UiIcon name="flask" /> {t("Screening Tests", "اسکریننگ ٹیسٹ")} ({inspectedDonation.tests?.length || 0})
             </h3>
             {inspectedDonation.tests && inspectedDonation.tests.length > 0 ? (
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem", marginBottom: "1rem" }}>
-                <thead>
-                  <tr style={{ background: "#f1f5f9", textAlign: "left" }}>
-                    <th style={{ padding: "0.4rem" }}>{t("Marker", "مارکر")}</th>
-                    <th style={{ padding: "0.4rem" }}>{t("Method", "طریقہ")}</th>
-                    <th style={{ padding: "0.4rem" }}>{t("Kit Lot", "کٹ لاٹ")}</th>
-                    <th style={{ padding: "0.4rem" }}>{t("Result", "نتیجہ")}</th>
-                    <th style={{ padding: "0.4rem" }}>{t("Tested By", "جانچ کنندہ")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inspectedDonation.tests.map((tst) => (
-                    <tr key={tst.test_id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                      <td style={{ padding: "0.4rem", fontWeight: "bold" }}>{tst.marker}</td>
-                      <td style={{ padding: "0.4rem" }}>{tst.method} ({tst.sample})</td>
-                      <td style={{ padding: "0.4rem" }}>{tst.kit_lot || "—"}</td>
-                      <td style={{ padding: "0.4rem" }}>
-                        <span style={{ color: tst.result === "Reactive" ? "#dc2626" : "#16a34a", fontWeight: "bold" }}>
-                          {tst.result}
-                        </span>
-                      </td>
-                      <td style={{ padding: "0.4rem", fontSize: "0.75rem" }}>{tst.tested_stamp?.name || tst.tested_by}</td>
+              <div className="table-wrap" role="region" aria-label={t("Screening test results", "اسکریننگ ٹیسٹ کے نتائج")} tabIndex={0}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem", marginBottom: "1rem" }}>
+                  <thead>
+                    <tr style={{ background: "var(--soft)", textAlign: "start" }}>
+                      <th style={{ padding: "0.4rem" }}>{t("Marker", "مارکر")}</th>
+                      <th style={{ padding: "0.4rem" }}>{t("Method", "طریقہ")}</th>
+                      <th style={{ padding: "0.4rem" }}>{t("Kit Lot", "کٹ لاٹ")}</th>
+                      <th style={{ padding: "0.4rem" }}>{t("Result", "نتیجہ")}</th>
+                      <th style={{ padding: "0.4rem" }}>{t("Tested By", "جانچ کنندہ")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {inspectedDonation.tests.map((tst) => (
+                      <tr key={tst.test_id} style={{ borderBottom: "1px solid var(--line)" }}>
+                        <td style={{ padding: "0.4rem", fontWeight: "bold" }}>{tst.marker}</td>
+                        <td style={{ padding: "0.4rem" }}>{tst.method} ({tst.sample})</td>
+                        <td style={{ padding: "0.4rem" }}>{tst.kit_lot || "—"}</td>
+                        <td style={{ padding: "0.4rem" }}>
+                          <span style={{ color: tst.result === "Reactive" ? "var(--danger-ink)" : "var(--success-ink)", fontWeight: "bold" }}>
+                            {tst.result}
+                          </span>
+                        </td>
+                        <td style={{ padding: "0.4rem", fontSize: "0.75rem" }}>{tst.tested_stamp?.name || tst.tested_by}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
-              <p style={{ color: "#64748b", fontSize: "0.8rem" }}>{t("No laboratory screening tests recorded yet.", "ابھی کوئی لیب اسکریننگ ریکارڈ نہیں ہوئی۔")}</p>
+              <p style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{t("No laboratory screening tests recorded yet.", "ابھی کوئی لیب اسکریننگ ریکارڈ نہیں ہوئی۔")}</p>
             )}
 
             {/* Components Prepared */}
             <h3 style={{ fontSize: "0.95rem", margin: "1rem 0 0.5rem 0" }}>
-              🩸 {t("Components Prepared", "تیار کردہ اجزاء")} ({inspectedDonation.components?.length || 0})
+              <UiIcon name="blood" /> {t("Components Prepared", "تیار کردہ اجزاء")} ({inspectedDonation.components?.length || 0})
             </h3>
             {inspectedDonation.components && inspectedDonation.components.length > 0 ? (
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem", marginBottom: "1rem" }}>
-                <thead>
-                  <tr style={{ background: "#f1f5f9", textAlign: "left" }}>
-                    <th style={{ padding: "0.4rem" }}>{t("Component", "جزو")}</th>
-                    <th style={{ padding: "0.4rem" }}>{t("Volume", "حجم")}</th>
-                    <th style={{ padding: "0.4rem" }}>{t("Status", "حالت")}</th>
-                    <th style={{ padding: "0.4rem" }}>{t("Expiry", "میعاد")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inspectedDonation.components.map((comp) => (
-                    <tr key={comp.component_id} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                      <td style={{ padding: "0.4rem", fontWeight: "bold" }}>{comp.component}</td>
-                      <td style={{ padding: "0.4rem" }}>{comp.volume_ml} mL</td>
-                      <td style={{ padding: "0.4rem" }}>{comp.status}</td>
-                      <td style={{ padding: "0.4rem" }}>{new Date(comp.expires_at).toLocaleDateString()}</td>
+              <div className="table-wrap" role="region" aria-label={t("Blood components", "خون کے اجزا")} tabIndex={0}>
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.8rem", marginBottom: "1rem" }}>
+                  <thead>
+                    <tr style={{ background: "var(--soft)", textAlign: "start" }}>
+                      <th style={{ padding: "0.4rem" }}>{t("Component", "جزو")}</th>
+                      <th style={{ padding: "0.4rem" }}>{t("Volume", "حجم")}</th>
+                      <th style={{ padding: "0.4rem" }}>{t("Status", "حالت")}</th>
+                      <th style={{ padding: "0.4rem" }}>{t("Expiry", "میعاد")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {inspectedDonation.components.map((comp) => (
+                      <tr key={comp.component_id} style={{ borderBottom: "1px solid var(--line)" }}>
+                        <td style={{ padding: "0.4rem", fontWeight: "bold" }}>{comp.component}</td>
+                        <td style={{ padding: "0.4rem" }}>{comp.volume_ml} mL</td>
+                        <td style={{ padding: "0.4rem" }}>{comp.status}</td>
+                        <td style={{ padding: "0.4rem" }}>{new Date(comp.expires_at).toLocaleDateString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             ) : (
-              <p style={{ color: "#64748b", fontSize: "0.8rem" }}>{t("No components separated.", "اجزاء کی تیاری کا اندراج نہیں ہوا۔")}</p>
+              <p style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{t("No components separated.", "اجزاء کی تیاری کا اندراج نہیں ہوا۔")}</p>
             )}
 
             {/* Deferrals on this donation */}
             {inspectedDonation.deferrals && inspectedDonation.deferrals.length > 0 && (
-              <div style={{ marginTop: "1rem", borderTop: "1px solid #e2e8f0", paddingTop: "0.5rem" }}>
-                <h3 style={{ fontSize: "0.95rem", margin: "0 0 0.5rem 0", color: "#dc2626" }}>
-                  ⛔ {t("Deferrals Associated with this Donation", "اس عطیہ سے متعلق التواء")}
+              <div style={{ marginTop: "1rem", borderTop: "1px solid var(--line)", paddingTop: "0.5rem" }}>
+                <h3 style={{ fontSize: "0.95rem", margin: "0 0 0.5rem 0", color: "var(--danger-ink)" }}>
+                  <UiIcon name="stop" /> {t("Deferrals Associated with this Donation", "اس عطیہ سے متعلق التواء")}
                 </h3>
                 {inspectedDonation.deferrals.map((def) => (
-                  <div key={def.deferral_id} style={{ background: "#fff1f2", border: "1px solid #fecdd3", padding: "0.5rem", borderRadius: "4px", marginBottom: "0.5rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <div key={def.deferral_id} style={{ background: "var(--error)", border: "1px solid var(--danger-ink)", padding: "0.5rem", borderRadius: "4px", marginBottom: "0.5rem" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between" }}>
                       <strong>{def.kind} Deferral: {def.reason}</strong>
                       {def.in_force ? (
-                        <span style={{ color: "#dc2626", fontWeight: "bold" }}>In Force</span>
+                        <span style={{ color: "var(--danger-ink)", fontWeight: "bold" }}>In Force</span>
                       ) : (
-                        <span style={{ color: "#64748b" }}>Revoked</span>
+                        <span style={{ color: "var(--muted)" }}>Revoked</span>
                       )}
                     </div>
-                    <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: "0.2rem" }}>
+                    <div style={{ fontSize: "0.75rem", color: "var(--muted)", marginTop: "0.2rem" }}>
                       Decided by: {def.decided_stamp?.text || def.decided_by}
                     </div>
                     {def.in_force && canWrite && isDoctor && (
@@ -2083,9 +2095,9 @@ export function DonorAssessment({
                           setRevokeReason("");
                           setRevokeModalOpen(true);
                         }}
-                        style={{ marginTop: "0.4rem", padding: "0.2rem 0.5rem", background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca", borderRadius: "4px", fontSize: "0.75rem", cursor: "pointer" }}
+                        style={{ marginTop: "0.4rem", padding: "0.2rem 0.5rem", background: "var(--error)", color: "var(--danger-ink)", border: "1px solid var(--danger-ink)", borderRadius: "4px", fontSize: "0.75rem", cursor: "pointer" }}
                       >
-                        ⚠️ {t("Revoke (Entered in Error)", "منسوخ کریں (غلط اندراج)")}
+                        <UiIcon name="alert" /> {t("Revoke (Entered in Error)", "منسوخ کریں (غلط اندراج)")}
                       </button>
                     )}
                   </div>
@@ -2103,8 +2115,8 @@ export function DonorAssessment({
           onClose={() => setFullDonorModalOpen(false)}
         >
           <div style={{ maxWidth: "750px", maxHeight: "75vh", overflowY: "auto", fontSize: "0.875rem" }}>
-            <div style={{ background: "#f8fafc", padding: "0.75rem", borderRadius: "6px", marginBottom: "1rem" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+            <div style={{ background: "var(--canvas)", padding: "0.75rem", borderRadius: "6px", marginBottom: "1rem" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 13rem), 1fr))", gap: "0.5rem" }}>
                 <div><strong>{t("Donor #:", "ڈونر نمبر:")}</strong> {selectedDonor.donor_number}</div>
                 <div><strong>{t("Full Name:", "پورا نام:")}</strong> {selectedDonor.full_name}</div>
                 <div><strong>{t("CNIC / ID:", "شناختی دستاویز:")}</strong> {selectedDonor.id_kind}: {selectedDonor.id_number}</div>
@@ -2116,39 +2128,39 @@ export function DonorAssessment({
 
             {/* Historical Deferrals list */}
             <h3 style={{ fontSize: "0.95rem", margin: "1rem 0 0.5rem 0" }}>
-              ⛔ {t("Lifetime Deferral History", "التواء کا تاریخی ریکارڈ")} ({selectedDonor.deferrals?.length || 0})
+              <UiIcon name="stop" /> {t("Lifetime Deferral History", "التواء کا تاریخی ریکارڈ")} ({selectedDonor.deferrals?.length || 0})
             </h3>
             {selectedDonor.deferrals && selectedDonor.deferrals.length > 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginBottom: "1rem" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", flexDirection: "column", gap: "0.5rem", marginBottom: "1rem" }}>
                 {selectedDonor.deferrals.map((def) => (
                   <div
                     key={def.deferral_id}
                     style={{
-                      border: "1px solid #e2e8f0",
+                      border: "1px solid var(--line)",
                       borderRadius: "6px",
                       padding: "0.6rem",
-                      background: def.in_force ? "#fff1f2" : "#f8fafc",
+                      background: def.in_force ? "var(--error)" : "var(--canvas)",
                     }}
                   >
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start" }}>
                       <div>
                         <strong>{def.kind} Deferral: {def.reason}</strong>
-                        <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                        <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
                           {t("Decided:", "فیصلہ:")} {new Date(def.decided_at).toLocaleDateString()} · {def.decided_stamp?.text || def.decided_by}
                         </div>
                         {def.deferred_until && (
-                          <div style={{ fontSize: "0.75rem", color: "#991b1b" }}>
+                          <div style={{ fontSize: "0.75rem", color: "var(--danger-ink)" }}>
                             {t("Until:", "مدت:")} {def.deferred_until}
                           </div>
                         )}
                       </div>
                       <div>
                         {def.in_force ? (
-                          <span style={{ background: "#dc2626", color: "#fff", padding: "0.15rem 0.4rem", borderRadius: "4px", fontSize: "0.75rem", fontWeight: "bold" }}>
+                          <span style={{ background: "var(--danger-action)", color: "var(--accent-text)", padding: "0.15rem 0.4rem", borderRadius: "4px", fontSize: "0.75rem", fontWeight: "bold" }}>
                             Active
                           </span>
                         ) : (
-                          <span style={{ background: "#cbd5e1", color: "#334155", padding: "0.15rem 0.4rem", borderRadius: "4px", fontSize: "0.75rem" }}>
+                          <span style={{ background: "var(--line-strong)", color: "var(--ink)", padding: "0.15rem 0.4rem", borderRadius: "4px", fontSize: "0.75rem" }}>
                             Revoked
                           </span>
                         )}
@@ -2156,16 +2168,16 @@ export function DonorAssessment({
                     </div>
 
                     {/* Communication record */}
-                    <div style={{ marginTop: "0.4rem", fontSize: "0.75rem", color: "#475569" }}>
+                    <div style={{ marginTop: "0.4rem", fontSize: "0.75rem", color: "var(--muted)" }}>
                       {def.communicated_at ? (
                         <span>
-                          📢 {t(`Told via ${def.communication} on ${new Date(def.communicated_at).toLocaleDateString()}`, `آگاہی بذریعہ ${def.communication}`)}
+                          <UiIcon name="megaphone" /> {t(`Told via ${def.communication} on ${new Date(def.communicated_at).toLocaleDateString()}`, `آگاہی بذریعہ ${def.communication}`)}
                           {def.counselled && ` · ${t("Counselled", "کونسلنگ شدہ")}`}
                           {def.referred_to && ` · ${t(`Referred to: ${def.referred_to}`, `ریفر کردہ: ${def.referred_to}`)}`}
                         </span>
                       ) : (
-                        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                          <span style={{ color: "#d97706" }}>⚠️ {t("Not yet communicated in private", "ابھی تک رازداری سے آگاہ نہیں کیا گیا")}</span>
+                        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
+                          <span style={{ color: "var(--warning-ink)" }}><UiIcon name="alert" /> {t("Not yet communicated in private", "ابھی تک رازداری سے آگاہ نہیں کیا گیا")}</span>
                           {canWrite && isDoctor && def.in_force && (
                             <button
                               type="button"
@@ -2174,9 +2186,9 @@ export function DonorAssessment({
                                 setInformDeferralId(def.deferral_id);
                                 setInformModalOpen(true);
                               }}
-                              style={{ padding: "0.15rem 0.45rem", background: "#eff6ff", color: "#2563eb", border: "1px solid #bfdbfe", borderRadius: "4px", fontSize: "0.75rem", cursor: "pointer" }}
+                              style={{ padding: "0.15rem 0.45rem", background: "var(--info-surface)", color: "var(--info-ink)", border: "1px solid var(--info-ink)", borderRadius: "4px", fontSize: "0.75rem", cursor: "pointer" }}
                             >
-                              ✍️ {t("Record Disclosure", "آگاہی درج کریں")}
+                              <UiIcon name="edit" /> {t("Record Disclosure", "آگاہی درج کریں")}
                             </button>
                           )}
                         </div>
@@ -2185,8 +2197,8 @@ export function DonorAssessment({
 
                     {/* Revocation notice or button */}
                     {def.revoked_at ? (
-                      <div style={{ marginTop: "0.3rem", fontSize: "0.75rem", color: "#64748b", fontStyle: "italic" }}>
-                        ↩ {t(`Revoked on ${new Date(def.revoked_at).toLocaleDateString()}: "${def.revoke_reason}"`, `منسوخ شدہ: "${def.revoke_reason}"`)}
+                      <div style={{ marginTop: "0.3rem", fontSize: "0.75rem", color: "var(--muted)", fontStyle: "italic" }}>
+                        <UiIcon name="reply" /> {t(`Revoked on ${new Date(def.revoked_at).toLocaleDateString()}: "${def.revoke_reason}"`, `منسوخ شدہ: "${def.revoke_reason}"`)}
                       </div>
                     ) : (
                       canWrite && isDoctor && def.in_force && (
@@ -2199,9 +2211,9 @@ export function DonorAssessment({
                               setRevokeReason("");
                               setRevokeModalOpen(true);
                             }}
-                            style={{ padding: "0.15rem 0.45rem", background: "#fef2f2", color: "#dc2626", border: "1px solid #fecaca", borderRadius: "4px", fontSize: "0.75rem", cursor: "pointer" }}
+                            style={{ padding: "0.15rem 0.45rem", background: "var(--error)", color: "var(--danger-ink)", border: "1px solid var(--danger-ink)", borderRadius: "4px", fontSize: "0.75rem", cursor: "pointer" }}
                           >
-                            ⚠️ {t("Revoke (Entered in Error)", "منسوخ کریں (غلط اندراج)")}
+                            <UiIcon name="alert" /> {t("Revoke (Entered in Error)", "منسوخ کریں (غلط اندراج)")}
                           </button>
                         </div>
                       )
@@ -2210,7 +2222,7 @@ export function DonorAssessment({
                 ))}
               </div>
             ) : (
-              <p style={{ color: "#64748b", fontSize: "0.8rem" }}>{t("No deferrals on record.", "کوئی التواء درج نہیں ہے۔")}</p>
+              <p style={{ color: "var(--muted)", fontSize: "0.8rem" }}>{t("No deferrals on record.", "کوئی التواء درج نہیں ہے۔")}</p>
             )}
           </div>
         </Modal>

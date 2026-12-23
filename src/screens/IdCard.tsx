@@ -1,3 +1,5 @@
+import { UiIcon } from "../UiIcon";
+import { bilingual as t } from "../i18n";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { idCard, whoami, type IdCardOut, type TerminalIdentityOut } from "../generated/id_card";
 import {
@@ -189,27 +191,26 @@ export const IdCard: React.FC<IdCardProps> = ({
       <div className="d-flex flex-wrap justify-content-between align-items-center pb-2 mb-3 border-bottom no-print">
         <div>
           <div className="d-flex align-items-center gap-2">
-            <h4 className="mb-0 fw-bold text-dark">Staff ID Card Designer & Print</h4>
+            <h1 className="mb-0 fw-bold text-dark">{t("Staff ID Card Designer & Print", "عملے کا شناختی کارڈ اور پرنٹنگ")}</h1>
             <span className="badge bg-primary">CR80 PVC (85.6 × 54.0 mm)</span>
-            <span className="badge bg-secondary">Position 147</span>
           </div>
           <p className="text-muted small mb-0 mt-1">
-            Official staff credential card layout, dual barcode/QR rendering, photo verification, and thermal card printer output.
+            {t("Official staff credential card layout, dual barcode/QR rendering, photo verification, and thermal card printer output.", "عملے کے شناختی کارڈ کا پیش نظارہ کریں اور اسے کارڈ پرنٹر سے پرنٹ کریں۔")}
           </p>
         </div>
 
         <div className="d-flex align-items-center gap-2 mt-2 mt-md-0">
           <span className="badge bg-light text-dark border">
-            Operator: {currentUser?.username || "demo.hr"}
+            {t("Operator", "آپریٹر")} · {currentUser?.username}
           </span>
           <button
             type="button"
             className="btn btn-sm btn-outline-secondary"
             onClick={() => onOpenHelp?.("id_card")}
             data-help="id_card.btn_f1_help"
-            title="Press F1 for Staff ID Card Handbook & Role FAQs"
+            title={t("Open the Staff ID Card handbook", "شناختی کارڈ کا رہنما کھولیں")}
           >
-            F1 Help
+            {t("F1 Help", "F1 مدد")}
           </button>
           <button
             type="button"
@@ -218,7 +219,7 @@ export const IdCard: React.FC<IdCardProps> = ({
             disabled={loadingCard || !activeEmployeeId}
             data-help="id_card.btn_refresh"
           >
-            Refresh
+            {t("Refresh", "تازہ کریں")}
           </button>
         </div>
       </div>
@@ -227,8 +228,8 @@ export const IdCard: React.FC<IdCardProps> = ({
       {capability.noticeEn && (
         <div className="alert alert-warning py-2 mb-3 no-print d-flex align-items-center justify-content-between" role="alert">
           <div>
-            <strong>Facility Mode: </strong>
-            <span>{capability.noticeEn}</span>
+            <strong>{t("Facility Mode: ", "سہولت کی حالت۔ ")}</strong>
+            <span>{t(capability.noticeEn, capability.noticeUr ?? capability.noticeEn)}</span>
           </div>
           <span className="badge bg-dark text-white text-uppercase">{capability.mode}</span>
         </div>
@@ -239,13 +240,13 @@ export const IdCard: React.FC<IdCardProps> = ({
         <div className="card-body py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div className="d-flex align-items-center gap-2 flex-wrap">
             <span className="fw-semibold small text-uppercase text-secondary">
-              Terminal Identity:
+              {t("Terminal Identity:", "ٹرمینل کی شناخت")}
             </span>
             <span className={`badge ${printerStatus.statusBadgeClass}`}>
               {printerStatus.locationLabel}
             </span>
             <span className="small text-muted">
-              {printerStatus.statusTextEn}
+              {t(printerStatus.statusTextEn, printerStatus.statusTextUr)}
             </span>
           </div>
 
@@ -256,9 +257,9 @@ export const IdCard: React.FC<IdCardProps> = ({
               onClick={() => void loadTerminalIdentity()}
               disabled={loadingTerminal}
               data-help="id_card.btn_check_printer"
-              title="Query GET /terminals/whoami for mapped hardware"
+              title={t("Check the card printer assigned to this terminal", "اس ٹرمینل کے لیے مقرر کارڈ پرنٹر چیک کریں")}
             >
-              {loadingTerminal ? "Checking..." : "Re-check Printer"}
+              {loadingTerminal ? t("Checking…", "جانچ جاری ہے…") : t("Re-check Printer", "پرنٹر دوبارہ چیک کریں")}
             </button>
           </div>
         </div>
@@ -270,11 +271,11 @@ export const IdCard: React.FC<IdCardProps> = ({
           {/* Staff Search Box */}
           <div className="card shadow-sm mb-3">
             <div className="card-header bg-white py-2">
-              <strong className="text-dark small text-uppercase">1. Staff Employee Lookup</strong>
+              <strong className="text-dark small text-uppercase">{t("Staff selection", "ملازم کا انتخاب")}</strong>
             </div>
             <div className="card-body">
               <button type="button" data-help="id_card.btn_load_card" onClick={() => onNavigateToStaff?.()}>
-                Choose staff member / ملازم چنیں
+                {t("Choose staff member", "ملازم چنیں")}
               </button>
             </div>
           </div>
@@ -282,12 +283,12 @@ export const IdCard: React.FC<IdCardProps> = ({
           {/* Card Presentation Settings */}
           <div className="card shadow-sm mb-3">
             <div className="card-header bg-white py-2">
-              <strong className="text-dark small text-uppercase">2. Designer & Preview Options</strong>
+              <strong className="text-dark small text-uppercase">{t("Design and preview options", "ڈیزائن اور پیش نظارہ")}</strong>
             </div>
             <div className="card-body">
               <div className="mb-3">
                 <label htmlFor="card-side-select" className="form-label small fw-semibold text-secondary">
-                  Display Side
+                  {t("Display Side", "کارڈ کا رخ")}
                 </label>
                 <select
                   id="card-side-select"
@@ -296,9 +297,9 @@ export const IdCard: React.FC<IdCardProps> = ({
                   onChange={(e) => setCardSide(e.target.value as any)}
                   data-help="id_card.select_orientation"
                 >
-                  <option value="front">Front Side Only (Official Credentials)</option>
-                  <option value="back">Back Side Only (Policies & Emergency Contacts)</option>
-                  <option value="both">Dual Sided (Front & Back Layouts)</option>
+                  <option value="front">{t("Front Side Only (Official Credentials)", "صرف سامنے کا رخ")}</option>
+                  <option value="back">{t("Back Side Only (Policies & Emergency Contacts)", "صرف پچھلا رخ")}</option>
+                  <option value="both">{t("Dual Sided (Front & Back Layouts)", "دونوں رخ")}</option>
                 </select>
               </div>
 
@@ -313,14 +314,14 @@ export const IdCard: React.FC<IdCardProps> = ({
                     data-help="id_card.btn_toggle_guide"
                   />
                   <label className="form-check-label small" htmlFor="bleed-guide-toggle">
-                    Show Lanyard Slot & 2mm Bleed Guidelines
+                    {t("Show Lanyard Slot & 2mm Bleed Guidelines", "لینیارڈ کے سوراخ اور 2 ملی میٹر کٹائی کی حد دکھائیں")}
                   </label>
                 </div>
               </div>
 
               <div className="mb-2">
                 <label className="form-label small fw-semibold text-secondary mb-1">
-                  Card Theme Preset
+                  {t("Card Theme Preset", "کارڈ کا رنگ")}
                 </label>
                 <div className="d-flex gap-2">
                   <button
@@ -329,7 +330,7 @@ export const IdCard: React.FC<IdCardProps> = ({
                     onClick={() => setCardTheme("standard")}
                     data-help="id_card.btn_toggle_theme"
                   >
-                    Hospital Navy
+                    {t("Hospital Navy", "گہرا نیلا")}
                   </button>
                   <button
                     type="button"
@@ -337,7 +338,7 @@ export const IdCard: React.FC<IdCardProps> = ({
                     onClick={() => setCardTheme("clinical")}
                     data-help="id_card.btn_theme_clinical"
                   >
-                    Clinical Teal
+                    {t("Clinical Teal", "سبزی مائل نیلا")}
                   </button>
                   <button
                     type="button"
@@ -345,7 +346,7 @@ export const IdCard: React.FC<IdCardProps> = ({
                     onClick={() => setCardTheme("executive")}
                     data-help="id_card.btn_theme_executive"
                   >
-                    Executive Slate
+                    {t("Executive Slate", "سلیٹی")}
                   </button>
                 </div>
               </div>
@@ -355,12 +356,12 @@ export const IdCard: React.FC<IdCardProps> = ({
           {/* Print Actions Box */}
           <div className="card shadow-sm mb-3">
             <div className="card-header bg-white py-2">
-              <strong className="text-dark small text-uppercase">3. Card Printer Output</strong>
+              <strong className="text-dark small text-uppercase">{t("Card printing", "کارڈ پرنٹنگ")}</strong>
             </div>
             <div className="card-body">
               {!canPrintPermission && (
                 <div className="alert alert-danger py-2 small mb-2" role="alert">
-                  Permission 'hr.idcard.print' required to print ID cards.
+                  {t("Permission 'hr.idcard.print' required to print ID cards.", "شناختی کارڈ پرنٹ کرنے کے لیے hr.idcard.print کی اجازت درکار ہے۔")}
                 </div>
               )}
 
@@ -372,7 +373,7 @@ export const IdCard: React.FC<IdCardProps> = ({
                   disabled={!cardData || !canPrintPermission || !capability.canPrintIdCard || loadingCard}
                   data-help="id_card.btn_print"
                 >
-                  Print to PVC Card Printer
+                  {t("Print to PVC Card Printer", "پی وی سی کارڈ پرنٹ کریں")}
                 </button>
 
                 <button
@@ -382,7 +383,7 @@ export const IdCard: React.FC<IdCardProps> = ({
                   disabled={!cardData}
                   data-help="id_card.btn_export_json"
                 >
-                  Download Designer JSON (Audit)
+                  {t("Download Designer JSON (Audit)", "آڈٹ کے لیے JSON ڈاؤن لوڈ کریں")}
                 </button>
 
                 {printingStatus === "failed" && (
@@ -392,7 +393,7 @@ export const IdCard: React.FC<IdCardProps> = ({
                     onClick={handlePrintCard}
                     data-help="id_card.btn_reprint_recovery"
                   >
-                    Reprint Card (Safe Retry)
+                    {t("Reprint Card (Safe Retry)", "کارڈ دوبارہ پرنٹ کریں")}
                   </button>
                 )}
               </div>
@@ -420,7 +421,7 @@ export const IdCard: React.FC<IdCardProps> = ({
           <div className="card shadow-sm h-100">
             <div className="card-header bg-white py-2 d-flex justify-content-between align-items-center no-print">
               <strong className="text-dark small text-uppercase">
-                CR80 Standard Card Preview ({formatCardSize(cardData?.card_size_mm)})
+                {t("CR80 card preview", "CR80 کارڈ کا پیش نظارہ")} ({formatCardSize(cardData?.card_size_mm)})
               </strong>
               {cardData && (
                 <span className="badge bg-light text-dark border">
@@ -433,7 +434,7 @@ export const IdCard: React.FC<IdCardProps> = ({
               {/* Error Display */}
               {cardError && (
                 <div className="alert alert-danger w-100 mb-3" role="alert">
-                  <strong>Error: </strong>
+                  <strong>{t("Error: ", "خرابی۔ ")}</strong>
                   <span>{cardError}</span>
                 </div>
               )}
@@ -442,17 +443,17 @@ export const IdCard: React.FC<IdCardProps> = ({
               {loadingCard && (
                 <div className="text-center py-5">
                   <div className="spinner-border text-primary mb-2" role="status" />
-                  <div className="text-muted small">Loading official card payload from server...</div>
+                  <div className="text-muted small">{t("Loading official card payload from server...", "شناختی کارڈ سرور سے لوڈ ہو رہا ہے…")}</div>
                 </div>
               )}
 
               {/* Empty State */}
               {!loadingCard && !cardData && !cardError && (
                 <div className="text-center py-5 text-muted">
-                  <div className="fs-1 mb-2">💳</div>
-                  <h6>No Staff ID Card Loaded</h6>
+                  <div className="fs-1 mb-2"><UiIcon name="card" /></div>
+                  <h6>{t("No Staff ID Card Loaded", "کوئی شناختی کارڈ منتخب نہیں ہے")}</h6>
                   <p className="small mb-0">
-                    Enter a staff employee identifier on the left and click "Load Card" to preview the official PVC layout.
+                    {t("Choose a staff member from the directory to preview their ID card.", "رسمی کارڈ کا پیش نظارہ دیکھنے کے لیے عملے کی فہرست سے ملازم منتخب کریں۔")}
                   </p>
                 </div>
               )}
@@ -535,7 +536,7 @@ export const IdCard: React.FC<IdCardProps> = ({
                                 />
                               ) : (
                                 <div className="text-muted text-center p-1">
-                                  <div className="fs-3 mb-1">👤</div>
+                                  <div className="fs-3 mb-1"><UiIcon name="user" /></div>
                                   <div style={{ fontSize: "10px" }}>PHOTO</div>
                                 </div>
                               )}

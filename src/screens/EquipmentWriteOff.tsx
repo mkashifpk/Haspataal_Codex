@@ -200,7 +200,7 @@ export function EquipmentWriteOff({ revision, user, onOpenHelp, connected }: Pro
             <p><strong>{t("Total drills held", "کل مشقیں")}:</strong> {sData.drills.drills}</p>
             {sData.drills.departments_not_drilled.length > 0 ? (
               <div>
-                <strong style={{ color: "var(--color-danger, #d9534f)" }}>
+                <strong style={{ color: "var(--danger-ink)" }}>
                   {t("Departments not drilled", "جن شعبوں کی مشق نہیں ہوئی")}:
                 </strong>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
@@ -248,7 +248,7 @@ export function EquipmentWriteOff({ revision, user, onOpenHelp, connected }: Pro
 
         {/* Write-Off Form Modal (rule:129f9cf3d6) */}
         {disposingAsset && (
-          <form className="card" onSubmit={submitDispose} style={{ marginBottom: "16px", borderColor: "var(--color-danger, #d9534f)" }}>
+          <form className="card" onSubmit={submitDispose} style={{ marginBottom: "16px", borderColor: "var(--danger-ink)" }}>
             <h3>
               {t("Approve Equipment Write-Off", "آلات رائٹ آف کی منظوری")} · {disposingAsset.asset_tag} ({disposingAsset.name})
             </h3>
@@ -385,7 +385,7 @@ export function EquipmentWriteOff({ revision, user, onOpenHelp, connected }: Pro
 
         {/* Selected Equipment Detail View */}
         {selectedAsset && (
-          <div className="card" style={{ marginTop: "16px", background: "var(--color-bg-secondary, #fafafa)", padding: "12px" }}>
+          <div className="card" style={{ marginTop: "16px", background: "var(--soft)", padding: "12px" }}>
             <h3>{selectedAsset.asset_tag} · {selectedAsset.name}</h3>
             {loadingDetail && <p>{t("Loading equipment details...", "آلے کی تفصیلات لوڈ ہو رہی ہیں...")}</p>}
             {assetDetail && (

@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useEffect, useState } from "react";
 import {
   Empty,
@@ -312,7 +313,7 @@ export function BloodCenterRelease({
   });
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="lab-form-screen blood-release-screen">
       {/* Top Banner & Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-gray-200 dark:border-gray-700 gap-4">
         <div>
@@ -328,9 +329,6 @@ export function BloodCenterRelease({
               }`}
             >
               {establishment.profile?.label || "Blood Center"}
-            </span>
-            <span className="text-xs px-2 py-0.5 bg-blue-100 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 rounded font-mono">
-              Position 80
             </span>
           </div>
           <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
@@ -401,6 +399,7 @@ export function BloodCenterRelease({
               ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-semibold"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           }`}
+          aria-pressed={activeTab === "clearance"}
           data-help="blood_center_release.tab_clearance"
         >
           {t("1. Donation Clearance & Screening", "۱. عطیہ کی جانچ و منظوری")}
@@ -418,6 +417,7 @@ export function BloodCenterRelease({
               ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-semibold"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           }`}
+          aria-pressed={activeTab === "quarantine"}
           data-help="blood_center_release.tab_quarantine"
         >
           {t("2. Quarantine Release to Inventory", "۲. قرنطینہ سے انوینٹری اخراج")}
@@ -435,6 +435,7 @@ export function BloodCenterRelease({
               ? "border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400 font-semibold"
               : "border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
           }`}
+          aria-pressed={activeTab === "trace"}
           data-help="blood_center_release.tab_trace"
         >
           {t("3. Blood Bank Unit Traceability", "۳. بلڈ بینک یونٹ ٹریس ایبلٹی")}
@@ -497,7 +498,7 @@ export function BloodCenterRelease({
             </Empty>
           )}
           {!donationsLoad.loading && !donationsLoad.error && filteredDonations.length > 0 && (
-            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
+            <div className="table-wrap laboratory-table" role="region" aria-label={t("Donations for clearance", "منظوری کے لیے عطیات")} tabIndex={0}>
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
                   <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-semibold">
                     <tr>
@@ -642,7 +643,7 @@ export function BloodCenterRelease({
             </Empty>
           )}
           {!componentsLoad.loading && !componentsLoad.error && components.length > 0 && (
-            <div className="overflow-x-auto border border-gray-200 dark:border-gray-700 rounded-lg shadow-sm">
+            <div className="table-wrap laboratory-table" role="region" aria-label={t("Quarantine inventory", "قرنطینہ انوینٹری")} tabIndex={0}>
                 <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-xs">
                   <thead className="bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-semibold">
                     <tr>
@@ -757,27 +758,29 @@ export function BloodCenterRelease({
       {activeTab === "trace" && (
         <div className="space-y-4">
           {/* Lookup Input */}
-          <div className="p-4 bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 rounded-lg flex flex-col sm:flex-row items-center gap-3">
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 whitespace-nowrap">
-              {t("Lookup Blood Unit ID:", "بلڈ یونٹ تلاش کریں:")}
+          <form className="card field-action-row" onSubmit={(event) => {
+            event.preventDefault();
+            if (!loadingTrace && traceUnitIdInput.trim()) void handleTraceLookup();
+          }}>
+            <label htmlFor="blood-release-trace-unit" className="field">
+              <span>{t("Blood unit ID", "بلڈ یونٹ کا نمبر")}</span>
+              <input
+                id="blood-release-trace-unit"
+                type="number"
+                value={traceUnitIdInput}
+                onChange={(e) => setTraceUnitIdInput(e.target.value)}
+                data-help="blood_center_release.trace_unit_id_input"
+              />
             </label>
-            <input
-              type="number"
-              placeholder="e.g. 1, 2, 3..."
-              value={traceUnitIdInput}
-              onChange={(e) => setTraceUnitIdInput(e.target.value)}
-              className="px-3 py-1.5 text-xs rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 w-full sm:w-48 font-mono"
-              data-help="blood_center_release.trace_unit_id_input"
-            />
             <button
-              onClick={() => handleTraceLookup()}
+              type="submit"
               disabled={loadingTrace || !traceUnitIdInput.trim()}
-              className="px-4 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm disabled:opacity-50"
+              className="primary"
               data-help="blood_center_release.trace_lookup_btn"
             >
               {loadingTrace ? t("Tracing...", "تلاش جاری...") : t("Trace Unit", "یونٹ تلاش کریں")}
             </button>
-          </div>
+          </form>
 
           {traceError && <ErrorBox error={traceError} />}
 
@@ -970,7 +973,7 @@ export function BloodCenterRelease({
                     {t("No laboratory tests recorded yet.", "ابھی تک کوئی لیب ٹیسٹ درج نہیں کیا گیا۔")}
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
+                  <div className="table-wrap laboratory-table" role="region" aria-label={t("Traceability history", "ٹریس ایبلٹی کی تاریخ")} tabIndex={0}>
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700 text-[11px]">
                       <thead className="bg-gray-50 dark:bg-gray-800">
                         <tr>
@@ -1209,7 +1212,7 @@ export function BloodCenterRelease({
                         className="px-2.5 py-1 text-xs font-semibold bg-blue-600 text-white rounded hover:bg-blue-700 shadow-sm"
                         data-help="blood_center_release.print_component_label_btn"
                       >
-                        {labelPrinted ? t("✓ Label Printed", "✓ لیبل پرنٹ ہو گیا") : t("Print Label", "لیبل پرنٹ کریں")}
+                        {labelPrinted ? <><UiIcon name="check" /> {t("Label Printed", "لیبل پرنٹ ہو گیا")}</> : t("Print Label", "لیبل پرنٹ کریں")}
                       </button>
                     </div>
 

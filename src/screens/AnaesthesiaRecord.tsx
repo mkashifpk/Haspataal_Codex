@@ -1,3 +1,5 @@
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import type {
@@ -574,7 +576,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
   const booking = surgicalRecord?.booking;
 
   return (
-    <div className="p-4 max-w-7xl mx-auto space-y-6">
+    <div className="clinical-form-screen">
       {/* Capability View Mode Banner */}
       {viewMode === "open_work" && (
         <div className="p-3 bg-amber-100 border border-amber-300 text-amber-900 rounded-md">
@@ -590,38 +592,43 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
       {/* Header and Case Selection */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Anaesthesia Record & Flowsheet</h1>
+          <h1 className="text-2xl font-bold text-gray-900">{translate("Anaesthesia Record & Flowsheet", "بے ہوشی کا ریکارڈ اور مشاہدات")}</h1>
           <p className="text-sm text-gray-600">
             Intra-operative monitoring, pre-induction evaluation, drug administration, and recovery handover (MSDS COP 34, 36, 37, 40).
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <input
-            type="text"
-            placeholder="Search cases (name, MRN, procedure)..."
-            value={caseSearch}
-            onChange={(e) => setCaseSearch(e.target.value)}
-            className="px-3 py-1.5 border rounded-md text-sm w-64"
-            data-help="anaesthesia_record.case_search"
-          />
+        <div className="theatre-scan-fields">
+          <label className="field">
+            <span>{translate("Find a case", "کیس تلاش کریں")}</span>
+            <input
+              type="text"
+              value={caseSearch}
+              onChange={(e) => setCaseSearch(e.target.value)}
+              className="px-3 py-1.5 border rounded-md text-sm w-64"
+              data-help="anaesthesia_record.case_search"
+            />
+          </label>
 
-          <select
-            value={selectedBookingId || ""}
-            onChange={(e) => setSelectedBookingId(Number(e.target.value))}
-            className="px-3 py-1.5 border rounded-md text-sm bg-white"
-            data-help="anaesthesia_record.case_select"
-          >
-            {filteredWorklist.length === 0 ? (
-              <option value="">No active surgical cases</option>
-            ) : (
-              filteredWorklist.map((c) => (
-                <option key={c.booking_id} value={c.booking_id}>
-                  {c.booking_number} - {c.patient_name} ({c.mrn}) [{c.status}]
-                </option>
-              ))
-            )}
-          </select>
+          <label className="field">
+            <span>{translate("Surgical case", "جراحی کیس")}</span>
+            <select
+              value={selectedBookingId || ""}
+              onChange={(e) => setSelectedBookingId(Number(e.target.value))}
+              className="px-3 py-1.5 border rounded-md text-sm bg-white"
+              data-help="anaesthesia_record.case_select"
+            >
+              {filteredWorklist.length === 0 ? (
+                <option value="">{translate("No active surgical cases", "کوئی فعال جراحی کیس نہیں")}</option>
+              ) : (
+                filteredWorklist.map((c) => (
+                  <option key={c.booking_id} value={c.booking_id}>
+                    {c.booking_number} - {c.patient_name} ({c.mrn}) [{c.status}]
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
         </div>
       </div>
 
@@ -642,7 +649,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
       {booking && (
         <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 text-sm">
           <div>
-            <span className="text-gray-500 block text-xs">Patient Name</span>
+            <span className="text-gray-500 block text-xs">{translate("Patient Name", "مریض کا نام")}</span>
             <span className="font-bold text-gray-900">{booking.patient_name}</span>
           </div>
           <div>
@@ -650,15 +657,15 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
             <span className="font-mono">{booking.mrn}</span> {booking.gender} {booking.age_years}y
           </div>
           <div>
-            <span className="text-gray-500 block text-xs">Procedure</span>
+            <span className="text-gray-500 block text-xs">{translate("Procedure", "عمل")}</span>
             <span className="font-medium text-indigo-700">{booking.procedure_name}</span>
           </div>
           <div>
-            <span className="text-gray-500 block text-xs">Theatre Room</span>
+            <span className="text-gray-500 block text-xs">{translate("Theatre Room", "آپریشن تھیٹر")}</span>
             <span>{booking.ot_name || "Main OT"}</span>
           </div>
           <div>
-            <span className="text-gray-500 block text-xs">Primary Surgeon</span>
+            <span className="text-gray-500 block text-xs">{translate("Primary Surgeon", "مرکزی سرجن")}</span>
             <span>{booking.surgeon_name}</span>
           </div>
           <div>
@@ -678,11 +685,9 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
       {anaesthesia && anaesthesia.chart_gaps && anaesthesia.chart_gaps.length > 0 && (
         <div className="p-4 bg-amber-50 border-l-4 border-amber-500 rounded-md text-amber-900">
           <div className="font-bold flex items-center gap-2">
-            <span>⚠️ Monitoring Chart Gap Detected</span>
+            <span><UiIcon name="alert" />{" "}{translate("Monitoring Chart Gap Detected", "نگرانی کی پیمائش میں وقفہ پایا گیا")}</span>
           </div>
-          <div className="text-sm mt-1">
-            Readings are further apart than hospital standard policy. Please chart patient vitals immediately:
-            <ul className="list-disc ml-5 mt-1">
+          <div className="text-sm mt-1">{translate("Readings are further apart than hospital standard policy. Please chart patient vitals immediately:", "پیمائش کا وقفہ ہسپتال کے مقررہ معیار سے زیادہ ہے۔ مریض کی حیاتیاتی علامات فوراً درج کریں:")}<ul className="list-disc ml-5 mt-1">
               {anaesthesia.chart_gaps.map((g, idx) => (
                 <li key={idx}>
                   Gap from {new Date(g.from_at).toLocaleTimeString()} to {new Date(g.to_at).toLocaleTimeString()} ({g.minutes} minutes)
@@ -694,12 +699,12 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
       )}
 
       {/* Main Grid: 2 Columns */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="theatre-split">
         {/* Left Column (1 col): Pre-Induction & Operative Times */}
         <div className="space-y-6">
           {/* Pre-Induction Panel (Rule eda7089766) */}
           <div className="bg-white border rounded-lg p-4 shadow-sm space-y-4">
-            <h2 className="text-lg font-bold text-gray-900 border-b pb-2">Pre-Induction Evaluation</h2>
+            <h2 className="text-lg font-bold text-gray-900 border-b pb-2">{translate("Pre-Induction Evaluation", "بے ہوشی شروع کرنے سے پہلے جائزہ")}</h2>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -966,9 +971,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
                 disabled={!isFinal || !canCorrect}
                 className="py-2 px-3 border border-amber-300 bg-amber-50 text-amber-800 rounded text-xs font-medium hover:bg-amber-100 disabled:opacity-50"
                 data-help="anaesthesia_record.open_correction_btn"
-              >
-                Add Correction Addendum
-              </button>
+              >{translate("Add Correction Addendum", "تصحیح کا ضمیمہ درج کریں")}</button>
             </div>
           </div>
         </div>
@@ -977,7 +980,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
         <div className="lg:col-span-2 space-y-6">
           {/* Vitals Flowsheet Form & Table (Rule c7bd8c2650, MSDS 36) */}
           <div className="bg-white border rounded-lg p-4 shadow-sm space-y-4">
-            <h2 className="text-lg font-bold text-gray-900 border-b pb-2">Periodic Vitals Charting</h2>
+            <h2 className="text-lg font-bold text-gray-900 border-b pb-2">{translate("Periodic Vitals Charting", "وقفے وقفے سے حیاتیاتی علامات")}</h2>
 
             <form onSubmit={handleChartVitals} className="space-y-3 bg-slate-50 p-3 rounded-md border">
               <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
@@ -1124,18 +1127,16 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
                   disabled={isReadonly || submitting}
                   className="px-4 py-1.5 bg-indigo-600 text-white rounded text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
                   data-help="anaesthesia_record.chart_vitals_btn"
-                >
-                  Record Vitals Reading
-                </button>
+                >{translate("Record Vitals Reading", "حیاتیاتی پیمائش درج کریں")}</button>
               </div>
             </form>
 
             {/* Vitals History Table */}
-            <div className="overflow-x-auto border rounded-md">
+            <div className="table-wrap ward-data-table" role="region" aria-label={translate("Intra-operative observations", "آپریشن کے دوران مشاہدات")} tabIndex={0}>
               <table className="w-full text-left text-xs">
                 <thead className="bg-gray-100 text-gray-700 border-b">
                   <tr>
-                    <th className="p-2">Time</th>
+                    <th className="p-2">{translate("Time", "وقت")}</th>
                     <th className="p-2">HR</th>
                     <th className="p-2">Rhythm</th>
                     <th className="p-2">BP</th>
@@ -1143,8 +1144,8 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
                     <th className="p-2">SpO2</th>
                     <th className="p-2">EtCO2</th>
                     <th className="p-2">Temp</th>
-                    <th className="p-2">Airway</th>
-                    <th className="p-2">Recorded By</th>
+                    <th className="p-2">{translate("Airway", "راہِ تنفس")}</th>
+                    <th className="p-2">{translate("Recorded By", "درج کرنے والا")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -1263,16 +1264,16 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
             </form>
 
             {/* Events History Table */}
-            <div className="overflow-x-auto border rounded-md">
+            <div className="table-wrap ward-data-table" role="region" aria-label={translate("Anaesthesia events", "اینستھیزیا واقعات")} tabIndex={0}>
               <table className="w-full text-left text-xs">
                 <thead className="bg-gray-100 text-gray-700 border-b">
                   <tr>
-                    <th className="p-2">Time</th>
+                    <th className="p-2">{translate("Time", "وقت")}</th>
                     <th className="p-2">Category</th>
                     <th className="p-2">Description</th>
                     <th className="p-2">Dose</th>
                     <th className="p-2">Route</th>
-                    <th className="p-2">Recorded By</th>
+                    <th className="p-2">{translate("Recorded By", "درج کرنے والا")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -1315,9 +1316,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
 
           {/* Post-Procedure Summary & Recovery Handover (Rule 2fc0c843dc) */}
           <div className="bg-white border rounded-lg p-4 shadow-sm space-y-4">
-            <h2 className="text-lg font-bold text-gray-900 border-b pb-2">
-              Post-Procedure Summary & Recovery Handover
-            </h2>
+            <h2 className="text-lg font-bold text-gray-900 border-b pb-2">{translate("Post-Procedure Summary & Recovery Handover", "عمل کے بعد خلاصہ اور بحالی کی حوالگی")}</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
@@ -1393,9 +1392,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
                 disabled={isReadonly || submitting}
                 className="px-4 py-2 bg-slate-800 text-white rounded text-sm font-medium hover:bg-slate-700 disabled:opacity-50"
                 data-help="anaesthesia_record.save_summary_btn"
-              >
-                Save Handover Draft
-              </button>
+              >{translate("Save Handover Draft", "حوالگی کا مسودہ محفوظ کریں")}</button>
 
               <button
                 type="button"
@@ -1420,7 +1417,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
                     <div key={c.correction_id} className="p-2 bg-white rounded border border-amber-200 text-xs">
                       <div className="font-semibold text-gray-900">{c.correction_text}</div>
                       <div className="text-gray-600 mt-0.5">
-                        <span className="font-medium">Reason:</span> {c.correction_reason} |{" "}
+                        <span className="font-medium">{translate("Reason:", "وجہ:")}</span> {c.correction_reason} |{" "}
                         <span className="text-gray-500">By {c.author_stamp.name} on {new Date(c.created_at).toLocaleString()}</span>
                       </div>
                     </div>
@@ -1473,9 +1470,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
                   onClick={() => setShowCorrectionModal(false)}
                   className="px-4 py-2 border rounded text-sm text-gray-700 hover:bg-gray-100"
                   data-help="anaesthesia_record.corr_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -1535,9 +1530,7 @@ export const AnaesthesiaRecord: React.FC<AnaesthesiaRecordProps> = ({
                   onClick={() => setShowIncidentModal(false)}
                   className="px-4 py-2 border rounded text-sm text-gray-700 hover:bg-gray-100"
                   data-help="anaesthesia_record.incident_cancel_btn"
-                >
-                  Cancel
-                </button>
+                >{translate("Cancel", "منسوخ کریں")}</button>
                 <button
                   type="submit"
                   disabled={submitting}

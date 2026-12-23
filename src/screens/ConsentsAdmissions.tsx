@@ -748,7 +748,7 @@ export function ConsentsAdmissions({
       data-unsaved={!!draft}
       data-write-pending={locked ? "true" : "false"}
     >
-      <div className="bed-board-heading">
+      <div className="bed-board-heading admissions-consent-heading">
         <div>
           <h1>
             {isDoctor
@@ -886,7 +886,7 @@ export function ConsentsAdmissions({
                   }{" "}
                   · {r.admission_number || r.booking_number} · {time(r.due_at)}
                   {r.overdue && (
-                    <span style={{ color: "var(--danger, #c00)", fontWeight: "bold" }}>
+                    <span style={{ color: "var(--danger-ink)", fontWeight: "bold" }}>
                       {" · " + t("Overdue", "تاخیر")}
                     </span>
                   )}
@@ -1013,6 +1013,7 @@ export function ConsentsAdmissions({
             </select>
           </Field>
           <form
+            className="field-action-row"
             onSubmit={(e) => {
               e.preventDefault();
               if (/^\d+$/.test(known) && Number(known) > 0)
@@ -1042,6 +1043,7 @@ export function ConsentsAdmissions({
           </form>
           <LoadState {...list} retry={list.reload} />
           <form
+            className="field-action-row"
             onSubmit={(e) => {
               e.preventDefault();
               void openBarcode();

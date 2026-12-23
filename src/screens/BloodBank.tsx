@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useEffect, useState } from "react";
 import {
   Empty,
@@ -494,14 +495,14 @@ export function BloodBank({
       <ClinicalWriteFeedback write={write} onReviewed={() => setRevision((r) => r + 1)} />
 
       {realtimeNotice && (
-        <div className="notice" style={{ borderColor: "red", color: "darkred" }}>
+        <div className="notice" style={{ borderColor: "var(--danger-ink)", color: "var(--danger-ink)" }}>
           <strong>{realtimeNotice}</strong>
-          <button
+          <button aria-label={t("Close", "بند کریں")}
             data-help="blood_bank.dialog_close"
             style={{ float: "right", padding: "0 0.5rem" }}
             onClick={() => setRealtimeNotice(null)}
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -534,11 +535,11 @@ export function BloodBank({
       )}
 
       {/* Navigation tabs */}
-      <div className="card" style={{ display: "flex", gap: "0.5rem", marginBottom: "1rem" }}>
+      <div className="card toolbar">
         <button
           data-help="blood_bank.tab_stock"
           className={activeTab === "stock" ? "primary" : ""}
-          onClick={() => setActiveTab("stock")}
+          onClick={() => setActiveTab("stock")} aria-pressed={activeTab === "stock"}
         >
           {t("Blood Stock & Shelves", "خون کا ذخیرہ (اسٹاک)")} ({units.length})
         </button>
@@ -546,7 +547,7 @@ export function BloodBank({
           <button
             data-help="blood_bank.tab_receive"
             className={activeTab === "receive" ? "primary" : ""}
-            onClick={() => setActiveTab("receive")}
+            onClick={() => setActiveTab("receive")} aria-pressed={activeTab === "receive"}
             disabled={!live || write.busy}
           >
             {t("Receive New Units", "نئے یونٹس وصول کریں")}
@@ -555,14 +556,14 @@ export function BloodBank({
         <button
           data-help="blood_bank.tab_worklist"
           className={activeTab === "worklist" ? "primary" : ""}
-          onClick={() => setActiveTab("worklist")}
+          onClick={() => setActiveTab("worklist")} aria-pressed={activeTab === "worklist"}
         >
           {t("Clinical Requests & Issue", "طبی درخواستیں اور ترسیل")} ({requests.length})
         </button>
         <button
           data-help="blood_bank.tab_storage"
           className={activeTab === "storage" ? "primary" : ""}
-          onClick={() => setActiveTab("storage")}
+          onClick={() => setActiveTab("storage")} aria-pressed={activeTab === "storage"}
         >
           {t("Storage Temperature Logs", "درجہ حرارت کا لاگ")}
         </button>
@@ -572,7 +573,7 @@ export function BloodBank({
       {activeTab === "stock" && (
         <div>
           {/* Filters */}
-          <div className="card" style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1rem" }}>
+          <div className="card form-grid laboratory-filters">
             <Field label={t("Component", "جزو")}>
               <select
                 data-help="blood_bank.filter_component"
@@ -634,102 +635,104 @@ export function BloodBank({
           {filteredUnits.length === 0 ? (
             <Empty>{t("No blood units found in stock.", "بلڈ بینک میں خون کا کوئی بیگ موجود نہیں ہے۔")}</Empty>
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{t("Unit #", "بیگ نمبر")}</th>
-                  <th>{t("Component", "جزو")}</th>
-                  <th>{t("ABO / Rh", "بلڈ گروپ")}</th>
-                  <th>{t("Source / Donation", "ذریعہ / عطیہ")}</th>
-                  <th>{t("Expiry Date", "میعاد ختم ہونے کی تاریخ")}</th>
-                  <th>{t("Status", "کیفیت")}</th>
-                  <th>{t("Actions", "اقدامات")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredUnits.map((u) => {
-                  const isExpired = new Date(u.expires_at).getTime() < Date.now();
-                  return (
-                    <tr
-                      key={u.unit_id}
-                      style={{
-                        backgroundColor: isExpired ? "#fff0f0" : undefined,
-                      }}
-                    >
-                      <td>
-                        <strong>{u.unit_number}</strong>
-                        {u.volume_ml && <small> ({u.volume_ml} mL)</small>}
-                      </td>
-                      <td>{u.component}</td>
-                      <td>
-                        <strong>{u.abo} {u.rh}</strong>
-                      </td>
-                      <td>
-                        {u.source_name || "—"}
-                        {u.donation_number && (
-                          <div style={{ fontSize: "0.8rem", color: "var(--muted, #666)" }}>
-                            {t("Donation", "عطیہ")}: {u.donation_number}
-                          </div>
-                        )}
-                      </td>
-                      <td>
-                        <span style={{ color: isExpired ? "red" : undefined, fontWeight: isExpired ? "bold" : "normal" }}>
-                          {new Date(u.expires_at).toLocaleDateString()}
-                        </span>
-                        {isExpired && (
-                          <span className="badge badge-danger" style={{ marginLeft: "0.5rem" }}>
-                            {t("EXPIRED", "میعاد ختم")}
+            <div className="table-wrap laboratory-table" role="region" aria-label={t("Blood stock", "خون کا ذخیرہ")} tabIndex={0}>
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>{t("Unit #", "بیگ نمبر")}</th>
+                    <th>{t("Component", "جزو")}</th>
+                    <th>{t("ABO / Rh", "بلڈ گروپ")}</th>
+                    <th>{t("Source / Donation", "ذریعہ / عطیہ")}</th>
+                    <th>{t("Expiry Date", "میعاد ختم ہونے کی تاریخ")}</th>
+                    <th>{t("Status", "کیفیت")}</th>
+                    <th>{t("Actions", "اقدامات")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredUnits.map((u) => {
+                    const isExpired = new Date(u.expires_at).getTime() < Date.now();
+                    return (
+                      <tr
+                        key={u.unit_id}
+                        style={{
+                          backgroundColor: isExpired ? "var(--error)" : undefined,
+                        }}
+                      >
+                        <td>
+                          <strong>{u.unit_number}</strong>
+                          {u.volume_ml && <small> ({u.volume_ml} mL)</small>}
+                        </td>
+                        <td>{u.component}</td>
+                        <td>
+                          <strong>{u.abo} {u.rh}</strong>
+                        </td>
+                        <td>
+                          {u.source_name || "—"}
+                          {u.donation_number && (
+                            <div style={{ fontSize: "0.8rem", color: "var(--muted, #666)" }}>
+                              {t("Donation", "عطیہ")}: {u.donation_number}
+                            </div>
+                          )}
+                        </td>
+                        <td>
+                          <span style={{ color: isExpired ? "var(--danger-ink)" : undefined, fontWeight: isExpired ? "bold" : "normal" }}>
+                            {new Date(u.expires_at).toLocaleDateString()}
                           </span>
-                        )}
-                      </td>
-                      <td>
-                        <span
-                          className={`badge ${
-                            u.status === "InStock"
-                              ? "badge-success"
-                              : u.status === "Reserved"
-                              ? "badge-warning"
-                              : "badge-secondary"
-                          }`}
-                        >
-                          {u.status}
-                        </span>
-                      </td>
-                      <td>
-                        <div style={{ display: "flex", gap: "0.25rem" }}>
-                          {access.discard && (u.status === "InStock" || isExpired) && (
-                            <button
-                              data-help="blood_bank.discard_dialog"
-                              className="danger"
-                              onClick={() => {
-                                setDiscardUnitTarget(u);
-                                setDiscardReason(isExpired ? "Expired" : "BagDamaged");
-                                setDiscardNote("");
-                              }}
-                              disabled={!live || write.busy}
-                            >
-                              {t("Discard", "تلف کریں")}
-                            </button>
+                          {isExpired && (
+                            <span className="badge badge-danger" style={{ marginInlineStart: "0.5rem" }}>
+                              {t("EXPIRED", "میعاد ختم")}
+                            </span>
                           )}
-                          {access.returnToSource && u.status === "InStock" && !isExpired && (
-                            <button
-                              data-help="blood_bank.return_source_dialog"
-                              onClick={() => {
-                                setReturnSourceTarget(u);
-                                setReturnSourceNote("");
-                              }}
-                              disabled={!live || write.busy}
-                            >
-                              {t("Return to source", "واپس کریں")}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              u.status === "InStock"
+                                ? "badge-success"
+                                : u.status === "Reserved"
+                                ? "badge-warning"
+                                : "badge-secondary"
+                            }`}
+                          >
+                            {u.status}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+                            {access.discard && (u.status === "InStock" || isExpired) && (
+                              <button
+                                data-help="blood_bank.discard_dialog"
+                                className="danger"
+                                onClick={() => {
+                                  setDiscardUnitTarget(u);
+                                  setDiscardReason(isExpired ? "Expired" : "BagDamaged");
+                                  setDiscardNote("");
+                                }}
+                                disabled={!live || write.busy}
+                              >
+                                {t("Discard", "تلف کریں")}
+                              </button>
+                            )}
+                            {access.returnToSource && u.status === "InStock" && !isExpired && (
+                              <button
+                                data-help="blood_bank.return_source_dialog"
+                                onClick={() => {
+                                  setReturnSourceTarget(u);
+                                  setReturnSourceNote("");
+                                }}
+                                disabled={!live || write.busy}
+                              >
+                                {t("Return to source", "واپس کریں")}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}
@@ -773,7 +776,7 @@ export function BloodBank({
               />
             </Field>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "0.5rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.5rem" }}>
               <Field label={t("Component", "جزو")} hint={validationErrors.component}>
                 <select
                   data-help="blood_bank.receive_component"
@@ -816,7 +819,7 @@ export function BloodBank({
               </Field>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.5rem" }}>
               <Field label={t("Volume (mL)", "مقدار (ملی لیٹر)")}>
                 <input
                   data-help="blood_bank.receive_volume"
@@ -852,7 +855,7 @@ export function BloodBank({
                 )}
               </label>
               {validationErrors.screened && (
-                <div style={{ color: "red", fontSize: "0.85rem", marginTop: "0.25rem" }}>
+                <div style={{ color: "var(--danger-ink)", fontSize: "0.85rem", marginTop: "0.25rem" }}>
                   {validationErrors.screened}
                 </div>
               )}
@@ -878,81 +881,83 @@ export function BloodBank({
           {sortedRequests.length === 0 ? (
             <Empty>{t("No pending blood requests.", "خون کی کوئی منتظر درخواست موجود نہیں ہے۔")}</Empty>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: selectedRequest ? "1.2fr 1fr" : "1fr", gap: "1rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 24rem), 1fr))", gap: "1rem" }}>
               <div>
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t("Request #", "درخواست نمبر")}</th>
-                      <th>{t("Patient / MRN", "مریض / ایم آر این")}</th>
-                      <th>{t("Component", "جزو")}</th>
-                      <th>{t("Issued / Req", "جاری / طلب")}</th>
-                      <th>{t("Urgency", "فوری ضرورت")}</th>
-                      <th>{t("Action", "عمل")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sortedRequests.map((req) => (
-                      <tr
-                        key={req.request_id}
-                        style={{
-                          backgroundColor:
-                            selectedRequest?.request_id === req.request_id
-                              ? "var(--selection-bg, #f0f7ff)"
-                              : req.urgency === "Emergency"
-                              ? "#fff5f5"
-                              : undefined,
-                        }}
-                      >
-                        <td>
-                          <strong>{req.request_number}</strong>
-                        </td>
-                        <td>
-                          <div>{req.patient_name}</div>
-                          <small>{req.mrn} {req.blood_group ? `(${req.blood_group})` : ""}</small>
-                        </td>
-                        <td>{req.component}</td>
-                        <td>
-                          <strong>{req.units_issued}</strong> / {req.units_requested}
-                        </td>
-                        <td>
-                          <span
-                            className={`badge ${
-                              req.urgency === "Emergency"
-                                ? "badge-danger"
-                                : req.urgency === "Urgent"
-                                ? "badge-warning"
-                                : "badge-info"
-                            }`}
-                          >
-                            {req.urgency}
-                          </span>
-                        </td>
-                        <td>
-                          <button
-                            data-help="blood_bank.select_request"
-                            onClick={async () => {
-                              try {
-                                const detail = await getRequest(req.request_id);
-                                setSelectedRequest(detail);
-                              } catch (e) {
-                                setError(e);
-                              }
-                            }}
-                          >
-                            {t("Process request", "پروسیس کریں")}
-                          </button>
-                        </td>
+                <div className="table-wrap laboratory-table" role="region" aria-label={t("Clinical blood requests", "خون کی طبی درخواستیں")} tabIndex={0}>
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>{t("Request #", "درخواست نمبر")}</th>
+                        <th>{t("Patient / MRN", "مریض / ایم آر این")}</th>
+                        <th>{t("Component", "جزو")}</th>
+                        <th>{t("Issued / Req", "جاری / طلب")}</th>
+                        <th>{t("Urgency", "فوری ضرورت")}</th>
+                        <th>{t("Action", "عمل")}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {sortedRequests.map((req) => (
+                        <tr
+                          key={req.request_id}
+                          style={{
+                            backgroundColor:
+                              selectedRequest?.request_id === req.request_id
+                                ? "var(--info-surface)"
+                                : req.urgency === "Emergency"
+                                ? "var(--error)"
+                                : undefined,
+                          }}
+                        >
+                          <td>
+                            <strong>{req.request_number}</strong>
+                          </td>
+                          <td>
+                            <div>{req.patient_name}</div>
+                            <small>{req.mrn} {req.blood_group ? `(${req.blood_group})` : ""}</small>
+                          </td>
+                          <td>{req.component}</td>
+                          <td>
+                            <strong>{req.units_issued}</strong> / {req.units_requested}
+                          </td>
+                          <td>
+                            <span
+                              className={`badge ${
+                                req.urgency === "Emergency"
+                                  ? "badge-danger"
+                                  : req.urgency === "Urgent"
+                                  ? "badge-warning"
+                                  : "badge-info"
+                              }`}
+                            >
+                              {req.urgency}
+                            </span>
+                          </td>
+                          <td>
+                            <button
+                              data-help="blood_bank.select_request"
+                              onClick={async () => {
+                                try {
+                                  const detail = await getRequest(req.request_id);
+                                  setSelectedRequest(detail);
+                                } catch (e) {
+                                  setError(e);
+                                }
+                              }}
+                            >
+                              {t("Process request", "پروسیس کریں")}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               {/* Selected Request Detail Drawer */}
               {selectedRequest && (
                 <div className="card">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", justifyContent: "space-between", alignItems: "center" }}>
                     <h3>{selectedRequest.request_number}</h3>
                     <button
                       data-help="blood_bank.dialog_close"
@@ -973,7 +978,7 @@ export function BloodBank({
                   </p>
 
                   {selectedRequest.uncrossmatched_note && (
-                    <div className="notice" style={{ borderColor: "red", color: "darkred" }}>
+                    <div className="notice" style={{ borderColor: "var(--danger-ink)", color: "var(--danger-ink)" }}>
                       <strong>{t("Emergency Uncrossmatched Authorization Note", "ہنگامی بغیر کراس میچ نوٹ")}:</strong>
                       <p>{selectedRequest.uncrossmatched_note}</p>
                     </div>
@@ -981,7 +986,7 @@ export function BloodBank({
 
                   {/* Compatibility tests list */}
                   <div style={{ marginTop: "1rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", justifyContent: "space-between", alignItems: "center" }}>
                       <h4>{t("Crossmatch Compatibility Tests", "کراس میچ مطابقت ٹیسٹ")}</h4>
                       {access.crossmatch && (
                         <button
@@ -1003,11 +1008,11 @@ export function BloodBank({
                         {t("No compatibility test recorded yet.", "ابھی تک کوئی کراس میچ نہیں ہوا۔")}
                       </p>
                     ) : (
-                      <ul style={{ paddingLeft: "1.2rem" }}>
+                      <ul style={{ paddingInlineStart: "1.2rem" }}>
                         {selectedRequest.crossmatches?.map((cm) => (
                           <li key={cm.crossmatch_id} style={{ margin: "0.25rem 0" }}>
                             Unit {cm.unit_number} ({cm.unit_abo} {cm.unit_rh}) →{" "}
-                            <strong style={{ color: cm.result === "Compatible" ? "green" : "red" }}>
+                            <strong style={{ color: cm.result === "Compatible" ? "var(--success-ink)" : "var(--danger-ink)" }}>
                               {cm.result}
                             </strong>{" "}
                             ({cm.method})
@@ -1019,7 +1024,7 @@ export function BloodBank({
 
                   {/* Transfusion / Issued units list */}
                   <div style={{ marginTop: "1rem" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)", justifyContent: "space-between", alignItems: "center" }}>
                       <h4>{t("Issued Blood Units", "جاری شدہ بیگز")}</h4>
                       {access.issue && (
                         <button
@@ -1044,14 +1049,14 @@ export function BloodBank({
                         {t("No units issued for this request yet.", "اس درخواست پر ابھی کوئی خون جاری نہیں ہوا۔")}
                       </p>
                     ) : (
-                      <ul style={{ paddingLeft: "1.2rem" }}>
+                      <ul style={{ paddingInlineStart: "1.2rem" }}>
                         {selectedRequest.transfusions?.map((tr) => (
                           <li key={tr.transfusion_id} style={{ margin: "0.25rem 0" }}>
                             Unit <strong>{tr.unit_number}</strong>: {tr.status}
                             {tr.status === "Issued" && access.returnUnit && (
                               <button
                                 data-help="blood_bank.return_unit_dialog"
-                                style={{ marginLeft: "0.5rem", padding: "0.1rem 0.4rem", fontSize: "0.8rem" }}
+                                style={{ marginInlineStart: "0.5rem", padding: "0.1rem 0.4rem", fontSize: "0.8rem" }}
                                 onClick={() => {
                                   setReturnTransfusionId(tr.transfusion_id);
                                   setReturnFitForUse(true);
@@ -1076,7 +1081,7 @@ export function BloodBank({
 
       {/* TAB 4: STORAGE TEMPERATURE LOGS */}
       {activeTab === "storage" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "1rem" }}>
           <div className="card">
             <h3>{t("Log Storage Temperature Reading", "کولڈ چین درجہ حرارت درج کریں")}</h3>
             <p>
@@ -1139,7 +1144,7 @@ export function BloodBank({
               </div>
 
               {isStorageTempOutOfRange(storageKind, Number(storageTemp)).outOfRange && (
-                <div className="notice" style={{ borderColor: "red", color: "darkred" }}>
+                <div className="notice" style={{ borderColor: "var(--danger-ink)", color: "var(--danger-ink)" }}>
                   <strong>{t("TEMPERATURE OUT OF SAFE RANGE!", "انتباہ: درجہ حرارت محفوظ حد سے باہر ہے!")}</strong>
                   <Field label={t("Corrective action taken", "کی گئی اصلاحی کارروائی")} hint={validationErrors.action_taken}>
                     <textarea
@@ -1173,40 +1178,42 @@ export function BloodBank({
               {storageChecks.length === 0 ? (
                 <Empty>{t("No temperature checks recorded today.", "آج کا کوئی لاگ درج نہیں ہے۔")}</Empty>
               ) : (
-                <table className="table">
-                  <thead>
-                    <tr>
-                      <th>{t("Time", "وقت")}</th>
-                      <th>{t("Equipment", "آلہ")}</th>
-                      <th>{t("Temp (°C)", "درجہ حرارت")}</th>
-                      <th>{t("Alarm", "الارم")}</th>
-                      <th>{t("Action", "کارروائی")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {storageChecks.map((sc) => (
-                      <tr
-                        key={sc.check_id}
-                        style={{
-                          backgroundColor: !sc.within_range ? "#fff0f0" : undefined,
-                        }}
-                      >
-                        <td>{new Date(sc.recorded_at).toLocaleTimeString()}</td>
-                        <td>{sc.equipment}</td>
-                        <td>
-                          <strong>{sc.temperature_c}°C</strong>
-                          {!sc.within_range && (
-                            <span className="badge badge-danger" style={{ marginLeft: "0.25rem" }}>
-                              {t("ALERT", "انتباہ")}
-                            </span>
-                          )}
-                        </td>
-                        <td>{sc.alarm_working ? "✓" : "✗"}</td>
-                        <td>{sc.action_taken || "—"}</td>
+                <div className="table-wrap laboratory-table" role="region" aria-label={t("Temperature logs", "درجہ حرارت کے لاگ")} tabIndex={0}>
+                  <table className="table">
+                    <thead>
+                      <tr>
+                        <th>{t("Time", "وقت")}</th>
+                        <th>{t("Equipment", "آلہ")}</th>
+                        <th>{t("Temp (°C)", "درجہ حرارت")}</th>
+                        <th>{t("Alarm", "الارم")}</th>
+                        <th>{t("Action", "کارروائی")}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {storageChecks.map((sc) => (
+                        <tr
+                          key={sc.check_id}
+                          style={{
+                            backgroundColor: !sc.within_range ? "var(--error)" : undefined,
+                          }}
+                        >
+                          <td>{new Date(sc.recorded_at).toLocaleTimeString()}</td>
+                          <td>{sc.equipment}</td>
+                          <td>
+                            <strong>{sc.temperature_c}°C</strong>
+                            {!sc.within_range && (
+                              <span className="badge badge-danger" style={{ marginInlineStart: "0.25rem" }}>
+                                {t("ALERT", "انتباہ")}
+                              </span>
+                            )}
+                          </td>
+                          <td>{sc.alarm_working ? <UiIcon name="check" label={t("Check mark", "تصدیق کا نشان")} /> : <UiIcon name="close" label={t("Cross mark", "ضرب کا نشان")} />}</td>
+                          <td>{sc.action_taken || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           </div>
@@ -1346,7 +1353,7 @@ export function BloodBank({
               </select>
             </Field>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.5rem" }}>
               <Field label={t("Patient ABO", "مریض کا اے بی او")}>
                 <select
                   data-help="blood_bank.crossmatch_abo"
@@ -1374,7 +1381,7 @@ export function BloodBank({
               </Field>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 15rem), 1fr))", gap: "0.5rem" }}>
               <Field label={t("Method / Technique", "ٹیسٹنگ طریقہ کار")}>
                 <input
                   data-help="blood_bank.crossmatch_method"
@@ -1463,7 +1470,7 @@ export function BloodBank({
               </select>
             </Field>
 
-            <div className="notice" style={{ borderColor: "#2563eb", background: "#f8faff" }}>
+            <div className="notice" style={{ borderColor: "var(--info-ink)", background: "var(--info-surface)" }}>
               <strong>{t("Collector Sign-in Verification (STEP_UP_REQUIRED)", "وصول کنندہ عملے کا باضابطہ دستخط")}</strong>
               <p style={{ fontSize: "0.85rem", margin: "0.25rem 0" }}>
                 {t(

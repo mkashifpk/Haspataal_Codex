@@ -36,12 +36,14 @@ export function QualityPeriod({
   disabled,
   children,
   maxDays,
+  controlClassName = "toolbar",
 }: {
   range: DateRange;
   apply: (range: DateRange) => void;
   disabled?: boolean;
   children?: ReactNode;
   maxDays?: number;
+  controlClassName?: string;
 }) {
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -77,7 +79,7 @@ export function QualityPeriod({
         ).setCustomValidity("")
       }
     >
-      <fieldset disabled={disabled} className="toolbar">
+      <fieldset disabled={disabled} className={controlClassName}>
         <Field label={t("From", "سے")}>
           <input
             data-help="p9.period"
@@ -108,14 +110,16 @@ export function QualityTable({
   columns,
   rows,
   empty,
+  label,
 }: {
   columns: string[];
   rows: { key: string | number; cells: ReactNode[] }[];
   empty: string;
+  label?: string;
 }) {
   if (!rows.length) return <p role="status">{empty}</p>;
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" role={label ? "region" : undefined} aria-label={label} tabIndex={label ? 0 : undefined}>
       <table>
         <thead>
           <tr>

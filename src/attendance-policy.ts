@@ -1,3 +1,5 @@
+import type { EstablishmentOut } from "./generated/workspace_picker";
+
 // Attendance domain policy, statutory rules, validations, and formatting
 // Phase 8 Screen 150: attendance (Staff attendance, punches & timecards)
 
@@ -13,7 +15,7 @@ export interface AttendanceCapabilityView {
   canRollCall: boolean;
 }
 
-export function getAttendanceCapabilityView(establishment?: any, userPermissions?: string[]): AttendanceCapabilityView {
+export function getAttendanceCapabilityView(establishment?: Pick<EstablishmentOut, "views">, userPermissions?: string[]): AttendanceCapabilityView {
   const perms = new Set(userPermissions || []);
   const canView = perms.has("hr.attendance.view") || perms.has("*");
   const canCorrect = perms.has("hr.attendance.manual") || perms.has("*");
@@ -22,7 +24,7 @@ export function getAttendanceCapabilityView(establishment?: any, userPermissions
   const canRollCall = perms.has("attendance.roll_call") || perms.has("*");
 
   // Check establishment screen visibility if provided
-  if (establishment?.views?.screens && !establishment.views.screens.includes("attendance")) {
+  if (establishment?.views?.screens.some(screen => screen.screen_id === "attendance" && screen.view === "hidden")) {
     return {
       mode: "hidden",
       reason: "Attendance module is not enabled for this facility profile.",

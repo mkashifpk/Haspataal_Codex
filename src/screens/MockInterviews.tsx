@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import React, { useState, useEffect } from "react";
 import { bilingual as t } from "../i18n";
 import { ClinicalUser } from "../clinical-context";
@@ -436,7 +437,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
               className={`btn ${activeTab === "conduct" ? "btn-primary" : "btn-secondary"}`}
               style={{ padding: "6px 12px", fontSize: "0.85rem", fontWeight: activeTab === "conduct" ? "bold" : "normal" }}
             >
-              🎯 {t("Conduct interview", "انٹرویو منعقد کریں")}
+              <UiIcon name="target" /> {t("Conduct interview", "انٹرویو منعقد کریں")}
             </button>
             <button
               type="button"
@@ -445,7 +446,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
               className={`btn ${activeTab === "history" ? "btn-primary" : "btn-secondary"}`}
               style={{ padding: "6px 12px", fontSize: "0.85rem", fontWeight: activeTab === "history" ? "bold" : "normal" }}
             >
-              📋 {t("Past sessions", "سابقہ سیشنز")}
+              <UiIcon name="clipboard" /> {t("Past sessions", "سابقہ سیشنز")}
             </button>
           </div>
         </div>
@@ -459,7 +460,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
             className="btn btn-secondary"
             style={{ fontSize: "0.85rem", padding: "6px 12px" }}
           >
-            🌐 {activeLang === "en" ? "اردو" : "English"}
+            <UiIcon name="globe" /> {activeLang === "en" ? "اردو" : "English"}
           </button>
 
           {/* Help Button */}
@@ -470,7 +471,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
             className="btn btn-secondary"
             style={{ padding: "6px 12px", fontSize: "0.85rem" }}
           >
-            ❓ {t("Help", "مدد")}
+            <UiIcon name="help" /> {t("Help", "مدد")}
           </button>
         </div>
       </header>
@@ -488,7 +489,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
             borderRadius: "6px",
           }}
         >
-          ℹ️{" "}
+          <UiIcon name="info" />{" "}
           {t(
             "You have view access for past mock interview rounds. Conducting mock interviews requires the msds.interview.conduct permission.",
             "آپ کے پاس سابقہ فرضی انٹرویوز کے جائزے کی اجازت ہے۔ نئے انٹرویو کے انعقاد کے لیے msds.interview.conduct اجازت درکار ہے۔"
@@ -512,7 +513,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
               }}
             >
               <h3 style={{ margin: "0 0 8px 0" }}>
-                🎉 {t("Mock interview saved successfully!", "فرضی انٹرویو کامیابی سے محفوظ ہو گیا!")}
+                <UiIcon name="spark" /> {t("Mock interview saved successfully!", "فرضی انٹرویو کامیابی سے محفوظ ہو گیا!")}
               </h3>
               <p style={{ margin: "0 0 12px 0", fontSize: "0.95rem" }}>
                 <strong>{completedSessionResult.interview_number}</strong> —{" "}
@@ -536,7 +537,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
               {completedSessionResult.actions && completedSessionResult.actions.length > 0 && (
                 <div style={{ background: "#ffffff", padding: "12px", borderRadius: "6px", border: "1px solid #c3e6cb" }}>
                   <strong style={{ display: "block", marginBottom: "6px" }}>
-                    📝 {t("Corrective actions registered:", "اصلاحی اقدامات درج کیے گئے:")}
+                    <UiIcon name="edit" /> {t("Corrective actions registered:", "اصلاحی اقدامات درج کیے گئے:")}
                   </strong>
                   <ul style={{ margin: 0, paddingLeft: "20px" }}>
                     {completedSessionResult.actions.map((act) => (
@@ -559,7 +560,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                   className="btn btn-primary"
                   style={{ padding: "6px 16px" }}
                 >
-                  ➕ {t("Conduct another mock interview", "ایک اور انٹرویو منعقد کریں")}
+                  <UiIcon name="add" /> {t("Conduct another mock interview", "ایک اور انٹرویو منعقد کریں")}
                 </button>
               </div>
             </div>
@@ -569,14 +570,14 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
           {!examSessionStarted && !completedSessionResult && canConduct && (
             <div className="card" style={{ background: "#f8f9fa", border: "1px solid #dee2e6", padding: "20px", borderRadius: "8px" }}>
               <h3 style={{ margin: "0 0 16px 0", fontSize: "1.15rem" }}>
-                🎯 {t("Plan a mock PHC inspection interview", "فرضی معائنہ انٹرویو کی منصوبہ بندی")}
+                <UiIcon name="target" /> {t("Plan a mock PHC inspection interview", "فرضی معائنہ انٹرویو کی منصوبہ بندی")}
               </h3>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px", marginBottom: "16px" }}>
                 {/* 1. Staff Picker (rule:cf99be4eab) */}
                 <div>
                   <label style={{ display: "block", fontWeight: "bold", marginBottom: "6px", fontSize: "0.88rem" }}>
-                    👤 {t("Member of staff:", "عملے کا رکن:")}
+                    <UiIcon name="user" /> {t("Member of staff:", "عملے کا رکن:")}
                   </label>
                   <select
                     data-help="mock_interviews.staff"
@@ -601,7 +602,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                 {/* 2. Role Picker */}
                 <div>
                   <label style={{ display: "block", fontWeight: "bold", marginBottom: "6px", fontSize: "0.88rem" }}>
-                    💼 {t("Role examined:", "متعلقہ کردار:")}
+                    <UiIcon name="briefcase" /> {t("Role examined:", "متعلقہ کردار:")}
                   </label>
                   <select
                     data-help="mock_interviews.role"
@@ -649,7 +650,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
 
               {planError && (
                 <div style={{ marginTop: "12px", background: "#f8d7da", color: "#721c24", padding: "10px", borderRadius: "4px" }}>
-                  ⚠️ {planError}
+                  <UiIcon name="alert" /> {planError}
                 </div>
               )}
             </div>
@@ -661,7 +662,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px" }}>
                 <div>
                   <h3 style={{ margin: "0 0 4px 0", fontSize: "1.1rem" }}>
-                    📋 {t("Planned 6-question mock interview", "منصوبہ بندی شدہ 6 سوالات")}
+                    <UiIcon name="clipboard" /> {t("Planned 6-question mock interview", "منصوبہ بندی شدہ 6 سوالات")}
                   </h3>
                   <span style={{ fontSize: "0.85rem", color: "#6c757d" }}>
                     {planData.employee.full_name} ({planData.employee.emp_number}) — {planData.role_name}
@@ -675,7 +676,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                   className="btn btn-primary"
                   style={{ padding: "8px 20px", fontWeight: "bold" }}
                 >
-                  🚀 {t("Start mock interview now", "انٹرویو سیشن شروع کریں")}
+                  <UiIcon name="arrowRight" /> {t("Start mock interview now", "انٹرویو سیشن شروع کریں")}
                 </button>
               </div>
 
@@ -720,7 +721,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                             borderRadius: "4px",
                           }}
                         >
-                          💡 {item.reason}
+                          <UiIcon name="light" /> {item.reason}
                         </span>
                       </div>
                       <p style={{ margin: 0, fontSize: "0.92rem", fontWeight: "500" }}>{item.question}</p>
@@ -733,7 +734,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                       className="btn btn-secondary"
                       style={{ fontSize: "0.82rem", padding: "4px 10px" }}
                     >
-                      🔄 {t("Swap question", "سوال تبدیل کریں")}
+                      <UiIcon name="refresh" /> {t("Swap question", "سوال تبدیل کریں")}
                     </button>
                   </div>
                 ))}
@@ -772,9 +773,9 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                   <span style={{ fontSize: "0.9rem" }}>
                     <strong>{t("Live score:", "لائیو اسکور:")}</strong> {liveScorePct}%
                   </span>
-                  <span style={{ fontSize: "0.85rem", color: "#28a745" }}>✓ {metCount} {t("Met", "کامیاب")}</span>
+                  <span style={{ fontSize: "0.85rem", color: "#28a745" }}><UiIcon name="check" /> {metCount} {t("Met", "کامیاب")}</span>
                   <span style={{ fontSize: "0.85rem", color: "#e65100" }}>~ {partlyCount} {t("Partly", "جزوی")}</span>
-                  <span style={{ fontSize: "0.85rem", color: "#dc3545" }}>✗ {notMetCount} {t("Not Met", "ناکام")}</span>
+                  <span style={{ fontSize: "0.85rem", color: "#dc3545" }}><UiIcon name="close" /> {notMetCount} {t("Not Met", "ناکام")}</span>
                 </div>
               </div>
 
@@ -812,7 +813,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                         Indicator #{cur.indicator} ({cur.framework}) — {cur.question_key}
                       </span>
                       <span style={{ fontSize: "0.78rem", background: "#e8f4fd", color: "#004085", padding: "2px 8px", borderRadius: "4px" }}>
-                        💡 {cur.reason}
+                        <UiIcon name="light" /> {cur.reason}
                       </span>
                     </div>
 
@@ -833,7 +834,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                         }}
                       >
                         <strong style={{ display: "block", marginBottom: "8px", color: "#2d3748", fontSize: "0.88rem" }}>
-                          ✓ {t("Key points surveyor expects to hear:", "اہم نکات جو معائنہ کار سننا چاہتا ہے:")}
+                          <UiIcon name="check" /> {t("Key points surveyor expects to hear:", "اہم نکات جو معائنہ کار سننا چاہتا ہے:")}
                         </strong>
                         <ul style={{ margin: 0, paddingLeft: "20px", fontSize: "0.88rem" }}>
                           {activeQuestionDetail.key_points.map((pt, pIdx) => (
@@ -854,7 +855,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                         className="btn btn-secondary"
                         style={{ fontSize: "0.85rem", padding: "6px 14px" }}
                       >
-                        {revealModelAnswer ? "🙈 " + t("Hide model answer", "ماڈل جواب چھپائیں") : "👁️ " + t("Reveal model answer (Examiner only)", "ماڈل جواب دیکھیں (صرف ممتحن کے لیے)")}
+                        <UiIcon name={revealModelAnswer ? "eyeOff" : "eye"} /> {revealModelAnswer ? t("Hide model answer", "ماڈل جواب چھپائیں") : t("Reveal model answer (Examiner only)", "ماڈل جواب دیکھیں (صرف ممتحن کے لیے)")}
                       </button>
 
                       {revealModelAnswer && activeQuestionDetail && (
@@ -875,7 +876,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
 
                           {activeQuestionDetail.follow_ups && activeQuestionDetail.follow_ups.length > 0 && (
                             <div style={{ marginTop: "10px", fontSize: "0.84rem" }}>
-                              <strong>❓ {t("The surveyor may ask next:", "معائنہ کار مزید پوچھ سکتا ہے:")}</strong>
+                              <strong><UiIcon name="help" /> {t("The surveyor may ask next:", "معائنہ کار مزید پوچھ سکتا ہے:")}</strong>
                               <ul style={{ margin: "4px 0 0 0", paddingLeft: "20px" }}>
                                 {activeQuestionDetail.follow_ups.map((f, fi) => (
                                   <li key={fi}>{f}</li>
@@ -886,7 +887,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
 
                           {activeQuestionDetail.pitfalls && activeQuestionDetail.pitfalls.length > 0 && (
                             <div style={{ marginTop: "8px", fontSize: "0.84rem", color: "#721c24" }}>
-                              <strong>⚠️ {t("Avoid:", "احتیاط:")}</strong>
+                              <strong><UiIcon name="alert" /> {t("Avoid:", "احتیاط:")}</strong>
                               <ul style={{ margin: "4px 0 0 0", paddingLeft: "20px" }}>
                                 {activeQuestionDetail.pitfalls.map((p, pi) => (
                                   <li key={pi}>{p}</li>
@@ -907,7 +908,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                       }}
                     >
                       <label style={{ display: "block", fontWeight: "bold", marginBottom: "10px", fontSize: "0.9rem" }}>
-                        ⚖️ {t("Evaluate staff response:", "عملے کے جواب کا جائزہ:")}
+                        <UiIcon name="clipboard" /> {t("Evaluate staff response:", "عملے کے جواب کا جائزہ:")}
                       </label>
 
                       <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "12px" }}>
@@ -924,7 +925,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                             borderColor: cur.result === "Met" ? "#28a745" : undefined,
                           }}
                         >
-                          ✓ {t("Met", "کامیاب")}
+                          <UiIcon name="check" /> {t("Met", "کامیاب")}
                         </button>
                         <button
                           type="button"
@@ -954,14 +955,14 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                             borderColor: cur.result === "NotMet" ? "#dc3545" : undefined,
                           }}
                         >
-                          ✗ {t("Not Met", "ناکام")}
+                          <UiIcon name="close" /> {t("Not Met", "ناکام")}
                         </button>
                       </div>
 
                       {/* Examiner Note (Mandatory if PartlyMet or NotMet) */}
                       <div>
                         <label style={{ display: "block", fontWeight: "bold", marginBottom: "4px", fontSize: "0.85rem" }}>
-                          📝 {t("Examiner note & observations:", "ممتحن کا تبصرہ و مشاہدات:")}{" "}
+                          <UiIcon name="edit" /> {t("Examiner note & observations:", "ممتحن کا تبصرہ و مشاہدات:")}{" "}
                           {(cur.result === "PartlyMet" || cur.result === "NotMet") && (
                             <span style={{ color: "#dc3545" }}>* ({t("Required", "لازمی")})</span>
                           )}
@@ -997,7 +998,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                         >
                           <div>
                             <strong>
-                              ⚡ {cur.action.action_type}: {cur.action.description}
+                              <UiIcon name="zap" /> {cur.action.action_type}: {cur.action.description}
                             </strong>
                             <div style={{ fontSize: "0.82rem", color: "#6c757d", marginTop: "2px" }}>
                               {t("Owner user ID:", "ذمہ دار صارف:")} {cur.action.owner_user_id} | {t("Due:", "میعاد:")} {cur.action.due_date}
@@ -1010,7 +1011,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                             className="btn btn-secondary"
                             style={{ fontSize: "0.75rem", padding: "4px 8px" }}
                           >
-                            ✖ {t("Remove action", "اقدام ختم کریں")}
+                            <UiIcon name="close" /> {t("Remove action", "اقدام ختم کریں")}
                           </button>
                         </div>
                       ) : (
@@ -1027,7 +1028,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                           className="btn btn-secondary"
                           style={{ fontSize: "0.85rem", padding: "6px 12px" }}
                         >
-                          ⚡ {t("Raise corrective action for practice gap", "عملی خلا کے لیے اصلاحی اقدام درج کریں")}
+                          <UiIcon name="zap" /> {t("Raise corrective action for practice gap", "عملی خلا کے لیے اصلاحی اقدام درج کریں")}
                         </button>
                       )}
                     </div>
@@ -1042,7 +1043,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                         className="btn btn-secondary"
                         style={{ padding: "8px 16px" }}
                       >
-                        ◀ {t("Previous question", "پچھلا سوال")}
+                        <UiIcon name="arrowLeft" /> {t("Previous question", "پچھلا سوال")}
                       </button>
 
                       <div style={{ display: "flex", gap: "6px" }}>
@@ -1082,7 +1083,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                           className="btn btn-primary"
                           style={{ padding: "8px 16px" }}
                         >
-                          {t("Next question", "اگلا سوال")} ▶
+                          {t("Next question", "اگلا سوال")} <UiIcon name="play" />
                         </button>
                       ) : (
                         <button
@@ -1093,14 +1094,14 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                           className="btn btn-primary"
                           style={{ padding: "8px 20px", fontWeight: "bold", background: "#28a745", borderColor: "#28a745" }}
                         >
-                          💾 {submittingSession ? t("Saving mock interview...", "محفوظ ہو رہا ہے...") : t("Finalize & Save session", "انٹرویو سیشن مکمل کریں")}
+                          <UiIcon name="save" /> {submittingSession ? t("Saving mock interview...", "محفوظ ہو رہا ہے...") : t("Finalize & Save session", "انٹرویو سیشن مکمل کریں")}
                         </button>
                       )}
                     </div>
 
                     {submitError && (
                       <div style={{ marginTop: "12px", background: "#f8d7da", color: "#721c24", padding: "10px", borderRadius: "4px" }}>
-                        ⚠️ {submitError}
+                        <UiIcon name="alert" /> {submitError}
                       </div>
                     )}
                   </div>
@@ -1130,7 +1131,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
           >
             <div>
               <label style={{ marginRight: "6px", fontSize: "0.85rem", fontWeight: "bold" }}>
-                💼 {t("Role:", "کردار:")}
+                <UiIcon name="briefcase" /> {t("Role:", "کردار:")}
               </label>
               <select
                 data-help="mock_interviews.history_filter"
@@ -1149,7 +1150,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
 
             <div>
               <label style={{ marginRight: "6px", fontSize: "0.85rem", fontWeight: "bold" }}>
-                👤 {t("Staff member:", "عملے کا رکن:")}
+                <UiIcon name="user" /> {t("Staff member:", "عملے کا رکن:")}
               </label>
               <select
                 data-help="mock_interviews.history_filter"
@@ -1192,7 +1193,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                   {mocksHistory.length === 0 ? (
                     <tr>
                       <td colSpan={8} style={{ textAlign: "center", padding: "30px", color: "#6c757d" }}>
-                        ℹ️ {t("No mock interview sessions recorded matching filters.", "فلٹر کے مطابق کوئی فرضی انٹرویو نہیں ملا۔")}
+                        <UiIcon name="info" /> {t("No mock interview sessions recorded matching filters.", "فلٹر کے مطابق کوئی فرضی انٹرویو نہیں ملا۔")}
                       </td>
                     </tr>
                   ) : (
@@ -1231,7 +1232,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                             className="btn btn-secondary"
                             style={{ fontSize: "0.8rem", padding: "4px 8px" }}
                           >
-                            🔍 {t("Review", "جائزہ")}
+                            <UiIcon name="search" /> {t("Review", "جائزہ")}
                           </button>
                         </td>
                       </tr>
@@ -1277,25 +1278,25 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3 style={{ margin: 0, fontSize: "1.1rem" }}>
-                🔄 {t("Swap Question for Role:", "کردار کے لیے متبادل سوال:")} {selectedRoleCode}
+                <UiIcon name="refresh" /> {t("Swap Question for Role:", "کردار کے لیے متبادل سوال:")} {selectedRoleCode}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help="mock_interviews.swap"
                 onClick={() => setSwappingIndex(null)}
                 style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer" }}
               >
-                ✖
+                <UiIcon name="close" />
               </button>
             </div>
 
             {loadingSwapQuestions ? (
               <div style={{ textAlign: "center", padding: "30px", color: "#6c757d" }}>
-                ⏳ {t("Loading alternative questions...", "متبادل سوالات لوڈ ہو رہے ہیں...")}
+                <UiIcon name="clock" /> {t("Loading alternative questions...", "متبادل سوالات لوڈ ہو رہے ہیں...")}
               </div>
             ) : availableSwapQuestions.length === 0 ? (
               <div style={{ textAlign: "center", padding: "20px", color: "#6c757d" }}>
-                ℹ️ {t("No alternative questions found for this role.", "اس کردار کے لیے مزید متبادل سوالات دستیاب نہیں۔")}
+                <UiIcon name="info" /> {t("No alternative questions found for this role.", "اس کردار کے لیے مزید متبادل سوالات دستیاب نہیں۔")}
               </div>
             ) : (
               <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px" }}>
@@ -1379,15 +1380,15 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <h3 style={{ margin: 0, fontSize: "1.1rem" }}>
-                ⚡ {t("Raise action for practice gap", "عملی خلا کے لیے اقدام درج کریں")}
+                <UiIcon name="zap" /> {t("Raise action for practice gap", "عملی خلا کے لیے اقدام درج کریں")}
               </h3>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help="mock_interviews.action"
                 onClick={() => setEditingActionForIndex(null)}
                 style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer" }}
               >
-                ✖
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1426,7 +1427,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
 
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "4px" }}>
-                  👤 {t("Action Owner (User ID):", "ذمہ دار افسر:")} *
+                  <UiIcon name="user" /> {t("Action Owner (User ID):", "ذمہ دار افسر:")} *
                 </label>
                 <select
                   data-help="mock_interviews.action"
@@ -1446,7 +1447,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
 
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "4px" }}>
-                  🏢 {t("Department (Optional):", "شعبہ (اختیاری):")}
+                  <UiIcon name="building" /> {t("Department (Optional):", "شعبہ (اختیاری):")}
                 </label>
                 <select
                   data-help="mock_interviews.action"
@@ -1465,7 +1466,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
 
               <div>
                 <label style={{ display: "block", fontSize: "0.85rem", fontWeight: "bold", marginBottom: "4px" }}>
-                  📅 {t("Due Date:", "تکمیل کی آخری تاریخ:")} *
+                  <UiIcon name="calendar" /> {t("Due Date:", "تکمیل کی آخری تاریخ:")} *
                 </label>
                 <input
                   data-help="mock_interviews.action"
@@ -1495,7 +1496,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                 className="btn btn-primary"
                 style={{ padding: "6px 16px" }}
               >
-                ✓ {t("Save action", "اقدام محفوظ کریں")}
+                <UiIcon name="check" /> {t("Save action", "اقدام محفوظ کریں")}
               </button>
             </div>
           </div>
@@ -1536,25 +1537,25 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
               <div>
                 <h3 style={{ margin: "0 0 4px 0", fontSize: "1.2rem" }}>
-                  🔍 {detailMock?.interview_number} — {detailMock?.employee_name}
+                  <UiIcon name="search" /> {detailMock?.interview_number} — {detailMock?.employee_name}
                 </h3>
                 <span style={{ fontSize: "0.85rem", color: "#6c757d" }}>
                   {detailMock?.role_name || detailMock?.role_code} | {t("Held:", "تاریخ:")} {detailMock && new Date(detailMock.held_at).toLocaleString()}
                 </span>
               </div>
-              <button
+              <button aria-label={t("Close", "بند کریں")}
                 type="button"
                 data-help="mock_interviews.detail"
                 onClick={() => setSelectedDetailMockId(null)}
                 style={{ background: "none", border: "none", fontSize: "1.2rem", cursor: "pointer" }}
               >
-                ✖
+                <UiIcon name="close" />
               </button>
             </div>
 
             {loadingDetailMock ? (
               <div style={{ textAlign: "center", padding: "40px", color: "#6c757d" }}>
-                ⏳ {t("Loading interview detail...", "تفصیلات لوڈ ہو رہی ہیں...")}
+                <UiIcon name="clock" /> {t("Loading interview detail...", "تفصیلات لوڈ ہو رہی ہیں...")}
               </div>
             ) : detailMock ? (
               <div>
@@ -1608,7 +1609,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                       <p style={{ margin: "0 0 6px 0", fontSize: "0.9rem" }}>{it.question}</p>
                       {it.note && (
                         <div style={{ fontSize: "0.82rem", color: "#6c757d", fontStyle: "italic" }}>
-                          📝 {it.note}
+                          <UiIcon name="edit" /> {it.note}
                         </div>
                       )}
                     </div>
@@ -1618,7 +1619,7 @@ export function MockInterviews({ revision, user, onOpenHelp, connected }: Props)
                 {detailMock.actions && detailMock.actions.length > 0 && (
                   <div style={{ borderTop: "1px solid #dee2e6", paddingTop: "12px" }}>
                     <strong style={{ display: "block", marginBottom: "6px" }}>
-                      ⚡ {t("Corrective actions:", "اصلاحی اقدامات:")}
+                      <UiIcon name="zap" /> {t("Corrective actions:", "اصلاحی اقدامات:")}
                     </strong>
                     <ul style={{ margin: 0, paddingLeft: "20px", fontSize: "0.85rem" }}>
                       {detailMock.actions.map((act) => (

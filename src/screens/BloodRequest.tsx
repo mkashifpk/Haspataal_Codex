@@ -344,7 +344,7 @@ export function BloodRequest({
       )}
 
       {/* Filters and search bar */}
-      <div className="card" style={{ display: "flex", gap: "1rem", alignItems: "center", marginBottom: "1rem" }}>
+      <div className="card form-grid blood-request-filters">
         <Field label={t("Status filter", "حالت کا فلٹر")}>
           <select
             data-help="blood_request.filter_status"
@@ -373,9 +373,9 @@ export function BloodRequest({
       {filteredRequests.length === 0 ? (
         <Empty>{t("No blood requests found.", "خون کی کوئی درخواست موصول نہیں ہوئی۔")}</Empty>
       ) : (
-          <div style={{ display: "grid", gridTemplateColumns: selectedRequestId ? "1fr 1fr" : "1fr", gap: "1rem" }}>
+          <div className="doctor-columns">
             {/* Requests list */}
-            <div>
+            <div className="table-wrap blood-request-table" role="region" aria-label={t("Blood request results", "خون کی درخواستوں کے نتائج")} tabIndex={0}>
               <table className="table">
                 <thead>
                   <tr>
@@ -393,7 +393,7 @@ export function BloodRequest({
                     <tr
                       key={req.request_id}
                       style={{
-                        backgroundColor: selectedRequestId === req.request_id ? "var(--selection-bg, #f0f7ff)" : undefined,
+                        backgroundColor: selectedRequestId === req.request_id ? "var(--info-surface)" : undefined,
                       }}
                     >
                       <td>
@@ -600,7 +600,7 @@ export function BloodRequest({
               />
             </Field>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+              <div className="doctor-columns">
               <Field
                 label={t("Admission ID (Inpatient)", "داخلہ نمبر")}
                 hint={validationErrors.stay}
@@ -674,7 +674,7 @@ export function BloodRequest({
               )}
             </Field>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+            <div className="doctor-columns">
               <Field label={t("Blood component", "خون کا جزو")} hint={validationErrors.component}>
                 <select
                   data-help="blood_request.component"

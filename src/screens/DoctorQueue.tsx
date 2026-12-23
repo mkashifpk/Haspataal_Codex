@@ -1,3 +1,4 @@
+import { UiIcon } from "../UiIcon";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../bridge";
 import {
@@ -317,7 +318,7 @@ export function DoctorQueue({
               )}
               {r.is_rerouted && (
                 <p className="notice">
-                  <strong>↪ {tr("Re-routed patient")}</strong> ·{" "}
+                  <strong><UiIcon name="arrowRight" /> {tr("Re-routed patient")}</strong> ·{" "}
                   {r.reroute_reason || tr("Not recorded")}
                 </p>
               )}

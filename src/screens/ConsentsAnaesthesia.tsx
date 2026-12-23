@@ -1,4 +1,8 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
+import { bilingual as translate } from "../i18n";
 import {DirectoryPicker} from "../DirectoryPicker";
+import {bilingual as t} from "../i18n";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import type { EstablishmentOut } from "../generated/facility_profile";
 import type {
@@ -38,7 +42,6 @@ export interface ConsentsAnaesthesiaProps {
   establishment?: EstablishmentOut | null;
   currentUser?: ClinicalUser | null;
   connected?: boolean;
-  stream?: any;
   timeZone?: string;
   onNavigate?: (screenId: string) => void;
   onNavigateScreen?: (screenId: string) => void;
@@ -48,7 +51,6 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
   establishment,
   currentUser,
   connected = true,
-  stream,
   timeZone = "Asia/Karachi",
   onNavigate,
   onNavigateScreen,
@@ -77,6 +79,8 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
   // Active / Selected Consent
   const [selectedConsentId, setSelectedConsentId] = useState<number | null>(null);
   const [activeConsent, setActiveConsent] = useState<ConsentOut | null>(null);
+  const [draftVersion, setDraftVersion] = useState<number>();
+  const draftChanged = activeConsent?.status === "Draft" && draftVersion !== activeConsent.row_version;
 
   // Form edit states
   const [formCode, setFormCode] = useState<string>("ANAESTHESIA");
@@ -185,6 +189,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
       const data = await getConsent(consentId);
       setActiveConsent(data);
       setSelectedConsentId(data.consent_id);
+      setDraftVersion(data.row_version);
 
       // Populate draft fields
       setFormCode(data.form_code);
@@ -224,14 +229,24 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
   }, [loadAvailableForms, loadWorklist]);
 
   useEffect(() => {
-    if (!stream?.subscribe) return;
-    const unsub = stream.subscribe("consent.updated", () => {
-      loadWorklist();
-      if (activeTab === "register") loadConsentRegister();
-      if (selectedConsentId) loadConsentDetail(selectedConsentId);
+    if (viewMode === "hidden") return;
+    let active = true;
+    const stop = window.terminal?.subscribe((event) => {
+      const resync = event.type === "stream" && event.status === "Live" && event.resync;
+      if (!resync && !(event.type === "event" && event.event_type === "consent.updated")) return;
+      void loadWorklist();
+      if (activeTab === "register") void loadConsentRegister();
+      if (activeTab === "detail" && selectedConsentId && (resync || event.payload?.consent_id === selectedConsentId)) {
+        void getConsent(selectedConsentId).then((record) => {
+          if (active) setActiveConsent((current) => current?.consent_id === record.consent_id &&
+            current.row_version <= record.row_version ? record : current);
+        }).catch((error) => {
+          if (active) setErrorBanner(explainConsentError(error?.code || "INTERNAL_ERROR", error?.details));
+        });
+      }
     });
-    return unsub;
-  }, [stream, activeTab, selectedConsentId, loadWorklist, loadConsentRegister, loadConsentDetail]);
+    return () => { active = false; stop?.(); };
+  }, [viewMode, activeTab, selectedConsentId, loadWorklist, loadConsentRegister]);
 
   // Filtered worklist items
   const filteredWorklist = useMemo(() => {
@@ -279,7 +294,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
 
   // Save Draft updates (Rule d84307d9b2)
   const handleSaveDraft = async () => {
-    if (!activeConsent) return;
+    if (!activeConsent || activeConsent.status !== "Draft" || draftChanged) return;
     const val = validateConsentDraft({
       form_code: formCode,
       language,
@@ -300,9 +315,10 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
         benefits: benefits.trim() || null,
         alternatives: alternatives.trim() || null,
         language,
-        expected_version: activeConsent.row_version,
+        expected_version: draftVersion,
       });
       setActiveConsent(updated);
+      setDraftVersion(updated.row_version);
       setSuccessBanner({
         en: "Consent draft updated successfully.",
         ur: "رضامندی ڈرافٹ کامیابی سے اپ ڈیٹ ہو گیا۔",
@@ -316,7 +332,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
 
   // Sign consent (Rule b7bacc1ffb & Rule cb2f327ee7)
   const handleConfirmSign = async () => {
-    if (!activeConsent) return;
+    if (!activeConsent || activeConsent.status !== "Draft" || draftChanged) return;
 
     const payload: any = {
       mode: signMode,
@@ -337,7 +353,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
       understanding_confirmed: understandingConfirmed,
       emergency_note: signMode === "EmergencyNote" ? emergencyNote.trim() : undefined,
       second_doctor_id: signMode === "EmergencyNote" ? secondDoctorId : undefined,
-      expected_version: activeConsent.row_version,
+      expected_version: draftVersion,
     };
 
     const val = validateConsentSign(payload, activeConsent.who_decides);
@@ -366,13 +382,13 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
 
   // Refuse consent (Rule b7bacc1ffb)
   const handleConfirmRefuse = async () => {
-    if (!activeConsent) return;
+    if (!activeConsent || activeConsent.status !== "Draft" || draftChanged) return;
 
     const payload: any = {
       mode: refuseMode,
       refusal_reason: refuseReason.trim(),
       witness_name: refuseWitness.trim() || undefined,
-      expected_version: activeConsent.row_version,
+      expected_version: draftVersion,
     };
 
     const val = validateConsentRefuse(payload);
@@ -525,14 +541,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
     activeConsent?.status === "Cancelled";
 
   return (
-    <div className="space-y-4 p-4 max-w-7xl mx-auto">
+    <div className="clinical-form-screen">
       {/* Top Banner & Mode indicator */}
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-lg font-bold text-slate-900 tracking-tight">
-              Consents to Anaesthesia
-            </h1>
+            <h1 className="text-lg font-bold text-slate-900 tracking-tight">{translate("Consents to Anaesthesia", "بے ہوشی کی رضامندیاں")}</h1>
             <span className="text-xs font-urdu text-slate-500 font-medium">
               اینستھیزیا اور جراحی کی باضابطہ رضامندی
             </span>
@@ -546,6 +560,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
         <div className="flex flex-wrap items-center gap-2">
           <button
             data-help="consents_anaesthesia.tab_worklist_button"
+            aria-pressed={activeTab === "worklist"}
             onClick={() => setActiveTab("worklist")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
               activeTab === "worklist"
@@ -557,6 +572,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
           </button>
           <button
             data-help="consents_anaesthesia.tab_register_button"
+            aria-pressed={activeTab === "register"}
             onClick={() => {
               setActiveTab("register");
               loadConsentRegister();
@@ -575,7 +591,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
             disabled={loading}
             className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1"
           >
-            <span>↻ Refresh</span>
+            <span>{translate("↻ Refresh", "↻ تازہ کریں")}</span>
           </button>
         </div>
       </div>
@@ -583,7 +599,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
       {/* Retiring / Capability Banners */}
       {viewMode === "open_work" && (
         <div className="p-3 bg-amber-50 border border-amber-300 text-amber-800 rounded-lg text-xs font-medium">
-          ⚠️ Surgery service is retiring. Existing consents may be concluded, but no new operations can be booked.
+          <UiIcon name="alert" /> Surgery service is retiring. Existing consents may be concluded, but no new operations can be booked.
         </div>
       )}
 
@@ -594,12 +610,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
             <p className="font-bold">{errorBanner.en}</p>
             <p className="text-[11px] font-urdu mt-0.5">{errorBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="consents_anaesthesia.dismiss_alert_button"
             onClick={() => setErrorBanner(null)}
             className="text-rose-500 hover:text-rose-700 font-bold px-2"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -610,12 +626,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
             <p className="font-bold">{successBanner.en}</p>
             <p className="text-[11px] font-urdu mt-0.5">{successBanner.ur}</p>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             data-help="consents_anaesthesia.dismiss_alert_button"
             onClick={() => setSuccessBanner(null)}
             className="text-emerald-500 hover:text-emerald-700 font-bold px-2"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -640,33 +656,33 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
               </label>
 
               <div className="flex items-center gap-1.5 text-xs">
-                <span className="text-slate-600 font-medium">Timeframe:</span>
+                <span className="text-slate-600 font-medium">{translate("Timeframe:", "مدت:")}</span>
                 <select
-                  data-help="consents_anaesthesia.filter_days_select"
+                  data-help="consents_anaesthesia.filter_days_select" aria-label={translate("Timeframe", "مدت")}
                   value={filterDays}
                   onChange={(e) => setFilterDays(Number(e.target.value))}
                   className="p-1.5 border rounded-lg bg-white text-slate-800 text-xs font-semibold"
                 >
                   <option value={1}>Next 24 Hours</option>
-                  <option value={3}>Next 3 Days</option>
-                  <option value={7}>Next 7 Days</option>
-                  <option value={14}>Next 14 Days</option>
+                  <option value={3}>{translate("Next 3 Days", "اگلے 3 دن")}</option>
+                  <option value={7}>{translate("Next 7 Days", "اگلے 7 دن")}</option>
+                  <option value={14}>{translate("Next 14 Days", "اگلے 14 دن")}</option>
                 </select>
               </div>
 
               <div className="flex items-center gap-1.5 text-xs">
                 <span className="text-slate-600 font-medium">Type:</span>
                 <select
-                  data-help="consents_anaesthesia.filter_kind_select"
+                  data-help="consents_anaesthesia.filter_kind_select" aria-label={translate("Consent type", "رضامندی کی قسم")}
                   value={filterKind}
                   onChange={(e) => setFilterKind(e.target.value)}
                   className="p-1.5 border rounded-lg bg-white text-slate-800 text-xs font-semibold"
                 >
                   <option value="all">All Requirements</option>
-                  <option value="AnaesthesiaConsent">Anaesthesia Consent</option>
-                  <option value="OperationConsent">Operation Consent</option>
-                  <option value="GeneralConsent">General Admission Consent</option>
-                  <option value="Scan">Signed Forms to Scan</option>
+                  <option value="AnaesthesiaConsent">{translate("Anaesthesia Consent", "بے ہوشی کی رضامندی")}</option>
+                  <option value="OperationConsent">{translate("Operation Consent", "آپریشن کی رضامندی")}</option>
+                  <option value="GeneralConsent">{translate("General Admission Consent", "داخلے کی عمومی رضامندی")}</option>
+                  <option value="Scan">{translate("Signed Forms to Scan", "اسکین کے منتظر دستخط شدہ فارم")}</option>
                 </select>
               </div>
             </div>
@@ -674,8 +690,8 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
             <div className="w-full sm:w-64">
               <input
                 type="text"
-                data-help="consents_anaesthesia.search_input"
-                placeholder="Search patient, MRN, procedure..."
+                data-help="consents_anaesthesia.search_input" aria-label={translate("Find a consent task", "رضامندی کا کام تلاش کریں")}
+                placeholder={translate("Search patient, MRN, procedure...", "مریض، ایم آر این یا عمل تلاش کریں…")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full p-2 text-xs border rounded-lg bg-white text-slate-900"
@@ -684,16 +700,16 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
           </div>
 
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div className="table-wrap ward-data-table" role="region" aria-label={translate("Anaesthesia consent worklist", "اینستھیزیا رضامندی کی فہرست")} tabIndex={0}>
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 text-slate-700 border-b uppercase text-[10px] tracking-wider font-bold">
-                  <th className="p-3">Status</th>
-                  <th className="p-3">Required Consent</th>
-                  <th className="p-3">Patient / MRN</th>
-                  <th className="p-3">Procedure / Context</th>
-                  <th className="p-3">Deadline / Due</th>
-                  <th className="p-3 text-right">Actions</th>
+                  <th className="p-3">{translate("Status", "حالت")}</th>
+                  <th className="p-3">{translate("Required Consent", "درکار رضامندی")}</th>
+                  <th className="p-3">{translate("Patient / MRN", "مریض / ایم آر این")}</th>
+                  <th className="p-3">{translate("Procedure / Context", "عمل اور متعلقہ تفصیل")}</th>
+                  <th className="p-3">{translate("Deadline / Due", "مقررہ آخری وقت")}</th>
+                  <th className="p-3 text-right">{translate("Actions", "اعمال")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -714,23 +730,21 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                       <td className="p-3">
                         {item.overdue ? (
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-300">
-                            🚨 Overdue
+                            <UiIcon name="siren" /> Overdue
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">
-                            Pending
-                          </span>
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">{translate("Pending", "منتظر")}</span>
                         )}
                       </td>
                       <td className="p-3 font-semibold text-slate-900">
                         {item.kind === "AnaesthesiaConsent" ? (
-                          <span className="text-indigo-700 font-bold">Anaesthesia Consent</span>
+                          <span className="text-indigo-700 font-bold">{translate("Anaesthesia Consent", "بے ہوشی کی رضامندی")}</span>
                         ) : item.kind === "OperationConsent" ? (
-                          <span className="text-emerald-700 font-bold">Operation Consent</span>
+                          <span className="text-emerald-700 font-bold">{translate("Operation Consent", "آپریشن کی رضامندی")}</span>
                         ) : item.kind === "GeneralConsent" ? (
-                          <span className="text-slate-800">General Admission Consent</span>
+                          <span className="text-slate-800">{translate("General Admission Consent", "داخلے کی عمومی رضامندی")}</span>
                         ) : (
-                          <span className="text-amber-700 font-bold">Scan Paperwork</span>
+                          <span className="text-amber-700 font-bold">{translate("Scan Paperwork", "کاغذی فارم اسکین کریں")}</span>
                         )}
                       </td>
                       <td className="p-3">
@@ -792,17 +806,17 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="table-wrap ward-data-table" role="region" aria-label={translate("Anaesthesia consent register", "اینستھیزیا رضامندی رجسٹر")} tabIndex={0}>
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-100 text-slate-700 border-b uppercase text-[10px] tracking-wider font-bold">
                   <th className="p-3">Consent #</th>
                   <th className="p-3">Form</th>
-                  <th className="p-3">Patient / MRN</th>
-                  <th className="p-3">Status</th>
+                  <th className="p-3">{translate("Patient / MRN", "مریض / ایم آر این")}</th>
+                  <th className="p-3">{translate("Status", "حالت")}</th>
                   <th className="p-3">Signer</th>
                   <th className="p-3">Decided At</th>
-                  <th className="p-3 text-right">Actions</th>
+                  <th className="p-3 text-right">{translate("Actions", "اعمال")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -866,6 +880,10 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
       {/* ========================================================= */}
       {/* TAB 3: DETAIL / PREPARATION & SIGNING (Rule d84307d9b2) */}
       {/* ========================================================= */}
+      {activeTab === "detail" && draftChanged && <p role="status" className="notice">
+        {t("This consent changed on another terminal. Reopen it from the worklist or register before saving or recording a decision.",
+           "یہ رضامندی دوسرے ٹرمینل پر تبدیل ہوئی ہے۔ محفوظ کرنے یا فیصلہ درج کرنے سے پہلے اسے فہرست سے دوبارہ کھولیں۔")}
+      </p>}
       {activeTab === "detail" && activeConsent && (
         <div className="space-y-4">
           {/* Header Card */}
@@ -890,7 +908,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 </span>
                 {activeConsent.document_id && (
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">
-                    📎 Scanned Paperwork Attached
+                    <UiIcon name="paperclip" /> Scanned Paperwork Attached
                   </span>
                 )}
               </div>
@@ -913,9 +931,9 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 onClick={handleFetchPrint}
                 className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs"
               >
-                🖨️ Print Form / پرنٹ
+                <UiIcon name="printer" /> Print Form / پرنٹ
               </button>
-              {!isDecided && (
+              {!isDecided && !draftChanged && (
                 <>
                   <button
                     data-help="consents_anaesthesia.open_refuse_modal_button"
@@ -940,7 +958,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                     onClick={() => setShowScanModal(true)}
                     className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold rounded-lg text-xs"
                   >
-                    📎 Attach Signed Scan / اسکین
+                    <UiIcon name="paperclip" /> Attach Signed Scan / اسکین
                   </button>
                   <button
                     data-help="consents_anaesthesia.open_withdraw_modal_button"
@@ -956,9 +974,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                   data-help="consents_anaesthesia.open_cancel_modal_button"
                   onClick={() => setShowCancelModal(true)}
                   className="px-3 py-1.5 text-slate-400 hover:text-rose-600 font-medium text-xs"
-                >
-                  Cancel Draft
-                </button>
+                >{translate("Cancel Draft", "مسودہ منسوخ کریں")}</button>
               )}
             </div>
           </div>
@@ -966,7 +982,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
           {/* Missing fields alert banner (Rule d84307d9b2) */}
           {activeConsent.missing && activeConsent.missing.length > 0 && !isDecided && (
             <div className="p-3 bg-amber-50 border border-amber-300 text-amber-800 rounded-xl text-xs space-y-1">
-              <p className="font-bold">Required fields missing before signing:</p>
+              <p className="font-bold">{translate("Required fields missing before signing:", "دستخط سے پہلے یہ خانے پُر کریں:")}</p>
               <ul className="list-disc list-inside text-[11px] space-y-0.5">
                 {activeConsent.missing.map((m, i) => (
                   <li key={i}>{m}</li>
@@ -976,7 +992,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
           )}
 
           {/* 2-Column Preparation & Explanation Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="theatre-split">
             {/* Left Column: Form Text & Bilingual Declaration (Rule fea5622fc5) */}
             <div className="p-4 bg-white rounded-xl shadow-sm border border-slate-200 space-y-3">
               <h2 className="font-bold text-xs uppercase tracking-wide text-slate-800 border-b pb-2">
@@ -1154,10 +1170,10 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                     <button
                       data-help="consents_anaesthesia.save_draft_button"
                       onClick={handleSaveDraft}
-                      disabled={loading}
+                      disabled={loading || draftChanged || activeConsent?.status !== "Draft"}
                       className="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-lg text-xs"
                     >
-                      💾 Save Consent Draft / ڈرافٹ محفوظ کریں
+                      <UiIcon name="save" /> Save Consent Draft / ڈرافٹ محفوظ کریں
                     </button>
                   </div>
                 )}
@@ -1182,12 +1198,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                   Signer authorization checked against server who_decides policy (Rule cb2f327ee7)
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="consents_anaesthesia.close_sign_modal_button"
                 onClick={() => setShowSignModal(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1201,21 +1217,17 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                   onChange={(e) => setSignMode(e.target.value as any)}
                   className="p-1.5 border rounded-lg bg-white text-slate-800 font-bold"
                 >
-                  <option value="Signed">Standard Signed Consent</option>
-                  <option value="EmergencyNote">Emergency Note (Treatment cannot wait)</option>
+                  <option value="Signed">{translate("Standard Signed Consent", "معمول کی دستخط شدہ رضامندی")}</option>
+                  <option value="EmergencyNote">{translate("Emergency Note (Treatment cannot wait)", "ہنگامی نوٹ (علاج ملتوی نہیں ہو سکتا)")}</option>
                 </select>
               </label>
             </div>
 
             {signMode === "EmergencyNote" ? (
               <div className="space-y-3 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs">
-                <p className="font-bold text-rose-800">
-                  🚨 Emergency Consent: Nobody available to consent and procedure cannot wait.
-                </p>
+                <p className="font-bold text-rose-800"><UiIcon name="siren" />{" "}{translate("Emergency Consent: Nobody available to consent and procedure cannot wait.", "ہنگامی صورت: رضامندی دینے والا دستیاب نہیں اور عمل ملتوی نہیں ہو سکتا۔")}</p>
                 <div>
-                  <label className="block text-slate-700 font-semibold mb-1">
-                    Emergency Clinical Justification:
-                  </label>
+                  <label className="block text-slate-700 font-semibold mb-1">{translate("Emergency Clinical Justification:", "ہنگامی طبی وجہ:")}</label>
                   <textarea
                     data-help="consents_anaesthesia.input_emergency_note"
                     value={emergencyNote}
@@ -1245,7 +1257,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 {/* Signer: Patient vs DecisionMaker */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-semibold text-slate-700">Signer Authority:</label>
+                    <label className="block font-semibold text-slate-700">{translate("Signer Authority:", "دستخط کرنے والے کا اختیار:")}</label>
                     <select
                       data-help="consents_anaesthesia.select_signer_type"
                       value={signerType}
@@ -1284,7 +1296,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 {signerType === "DecisionMaker" && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-slate-600 font-semibold">Signer Legal Name:</label>
+                      <label className="block text-slate-600 font-semibold">{translate("Signer Legal Name:", "دستخط کرنے والے کا قانونی نام:")}</label>
                       <input
                         type="text"
                         data-help="consents_anaesthesia.input_signer_name"
@@ -1295,7 +1307,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-600 font-semibold">Incapacity Reason:</label>
+                      <label className="block text-slate-600 font-semibold">{translate("Incapacity Reason:", "فیصلہ کرنے کی عدم اہلیت کی وجہ:")}</label>
                       <select
                         data-help="consents_anaesthesia.select_incapacity_reason"
                         value={incapacityReason}
@@ -1352,7 +1364,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-600">Witness Name (Required for Thumb):</label>
+                    <label className="block text-slate-600">{translate("Witness Name (Required for Thumb):", "گواہ کا نام (انگوٹھے کے نشان کے لیے لازم):")}</label>
                     <input
                       type="text"
                       data-help="consents_anaesthesia.input_witness_name"
@@ -1385,7 +1397,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                     className="rounded text-emerald-600 focus:ring-emerald-500"
                   />
                   <span>
-                    ✓ The patient (or guardian) explained the procedure back in their own words / مریض نے اپنی زبان میں سمجھ کر تصدیق کی
+                    <UiIcon name="check" /> The patient (or guardian) explained the procedure back in their own words / مریض نے اپنی زبان میں سمجھ کر تصدیق کی
                   </span>
                 </label>
               </div>
@@ -1396,17 +1408,13 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 data-help="consents_anaesthesia.close_sign_modal_button"
                 onClick={() => setShowSignModal(false)}
                 className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 text-xs font-medium"
-              >
-                Cancel
-              </button>
+              >{translate("Cancel", "منسوخ کریں")}</button>
               <button
                 data-help="consents_anaesthesia.submit_sign_button"
                 onClick={handleConfirmSign}
-                disabled={loading}
+                disabled={loading || draftChanged || activeConsent?.status !== "Draft"}
                 className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-sm"
-              >
-                ✓ Finalize & Sign Consent (Given)
-              </button>
+              ><UiIcon name="check" />{" "}{translate("Finalize & Sign Consent (Given)", "رضامندی مکمل کریں اور دستخط درج کریں")}</button>
             </div>
           </div>
         </div>
@@ -1422,12 +1430,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
               <h3 className="font-bold text-sm text-rose-800">
                 Record Informed Refusal / رضامندی سے انکار
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="consents_anaesthesia.close_refuse_modal_button"
                 onClick={() => setShowRefuseModal(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1441,7 +1449,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                   className="w-full mt-1 p-2 border rounded-lg bg-white text-slate-900 font-bold"
                 >
                   <option value="Signed">Signed Refusal (Patient/Guardian signed refusal)</option>
-                  <option value="VerbalRefusal">Verbal Refusal (Declined to sign; witnessed)</option>
+                  <option value="VerbalRefusal">{translate("Verbal Refusal (Declined to sign; witnessed)", "زبانی انکار (دستخط سے انکار؛ گواہ موجود)")}</option>
                 </select>
               </div>
 
@@ -1461,9 +1469,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
 
               {refuseMode === "VerbalRefusal" && (
                 <div>
-                  <label className="block text-slate-700 font-semibold">
-                    Witness Name (Mandatory for verbal refusal):
-                  </label>
+                  <label className="block text-slate-700 font-semibold">{translate("Witness Name (Mandatory for verbal refusal):", "گواہ کا نام (زبانی انکار کے لیے لازم):")}</label>
                   <input
                     type="text"
                     data-help="consents_anaesthesia.input_refusal_witness"
@@ -1481,13 +1487,11 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 data-help="consents_anaesthesia.close_refuse_modal_button"
                 onClick={() => setShowRefuseModal(false)}
                 className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 text-xs font-medium"
-              >
-                Back
-              </button>
+              >{translate("Back", "واپس")}</button>
               <button
                 data-help="consents_anaesthesia.submit_refuse_button"
                 onClick={handleConfirmRefuse}
-                disabled={loading}
+                disabled={loading || draftChanged || activeConsent?.status !== "Draft"}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg text-xs"
               >
                 Record Refusal / انکار محفوظ کریں
@@ -1507,12 +1511,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
               <h3 className="font-bold text-sm text-amber-800">
                 Withdraw Consent / رضامندی کی تنسیخ
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="consents_anaesthesia.close_withdraw_modal_button"
                 onClick={() => setShowWithdrawModal(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1540,9 +1544,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 data-help="consents_anaesthesia.close_withdraw_modal_button"
                 onClick={() => setShowWithdrawModal(false)}
                 className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 text-xs font-medium"
-              >
-                Back
-              </button>
+              >{translate("Back", "واپس")}</button>
               <button
                 data-help="consents_anaesthesia.submit_withdraw_button"
                 onClick={handleConfirmWithdraw}
@@ -1566,12 +1568,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
               <h3 className="font-bold text-sm text-slate-800">
                 Cancel Draft Consent / ڈرافٹ کینسل کریں
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="consents_anaesthesia.close_cancel_modal_button"
                 onClick={() => setShowCancelModal(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1596,17 +1598,13 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 data-help="consents_anaesthesia.close_cancel_modal_button"
                 onClick={() => setShowCancelModal(false)}
                 className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 text-xs font-medium"
-              >
-                Back
-              </button>
+              >{translate("Back", "واپس")}</button>
               <button
                 data-help="consents_anaesthesia.submit_cancel_button"
                 onClick={handleConfirmCancel}
                 disabled={loading}
                 className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-bold rounded-lg text-xs"
-              >
-                Cancel Draft
-              </button>
+              >{translate("Cancel Draft", "مسودہ منسوخ کریں")}</button>
             </div>
           </div>
         </div>
@@ -1622,12 +1620,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
               <h3 className="font-bold text-sm text-blue-800">
                 Attach Scanned Consent Paperwork / اسکین منسلک کریں
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="consents_anaesthesia.close_scan_modal_button"
                 onClick={() => setShowScanModal(false)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -1648,9 +1646,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">
-                  Select File:
-                </label>
+                <label className="block text-slate-700 font-semibold mb-1">{translate("Select File:", "فائل چنیں:")}</label>
                 <input
                   type="file"
                   data-help="consents_anaesthesia.file_scan_input"
@@ -1666,9 +1662,7 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
                 data-help="consents_anaesthesia.close_scan_modal_button"
                 onClick={() => setShowScanModal(false)}
                 className="px-3 py-1.5 border border-slate-300 rounded-lg text-slate-700 text-xs font-medium"
-              >
-                Cancel
-              </button>
+              >{translate("Cancel", "منسوخ کریں")}</button>
               <button
                 data-help="consents_anaesthesia.submit_scan_button"
                 onClick={handleConfirmScan}
@@ -1692,12 +1686,12 @@ export const ConsentsAnaesthesia: React.FC<ConsentsAnaesthesiaProps> = ({
               <h3 className="font-bold text-sm text-slate-900">
                 Consent Document Print Preview / پرنٹ کا پیش نظارہ
               </h3>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 data-help="consents_anaesthesia.close_print_modal_button"
                 onClick={() => setPrintPayload(null)}
                 className="text-slate-400 hover:text-slate-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 

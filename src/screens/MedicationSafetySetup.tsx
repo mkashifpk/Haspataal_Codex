@@ -1,3 +1,5 @@
+import { bilingual as symbolLabel } from "../i18n";
+import { UiIcon } from "../UiIcon";
 /**
  * Screen 136: medication_safety_setup
  * "High-alert and look-alike medicines"
@@ -321,7 +323,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
             disabled={loading}
             className="px-3 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg hover:bg-rose-700 disabled:opacity-50 transition shadow-sm flex items-center gap-1.5"
           >
-            <span>🖨</span> Print High-Alert List PDF
+            <span><UiIcon name="printer" /></span> Print High-Alert List PDF
           </button>
           <button
             type="button"
@@ -330,7 +332,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
             disabled={loading}
             className="px-3 py-2 bg-indigo-600 text-white font-semibold text-xs rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition shadow-sm flex items-center gap-1.5"
           >
-            <span>📄</span> Policy PDF
+            <span><UiIcon name="document" /></span> Policy PDF
           </button>
           <button
             type="button"
@@ -351,13 +353,13 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
             <span className="text-red-600 font-bold">Error:</span>
             <span className="text-red-800 text-sm">{errorMessage}</span>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="medication_safety_setup.dismiss_error_btn"
             onClick={() => setErrorMessage(null)}
             className="text-red-500 hover:text-red-700 font-bold"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -368,13 +370,13 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
             <span className="text-emerald-600 font-bold">Success:</span>
             <span className="text-emerald-800 text-sm">{successMessage}</span>
           </div>
-          <button
+          <button aria-label={symbolLabel("Close", "بند کریں")}
             type="button"
             data-help="medication_safety_setup.dismiss_success_btn"
             onClick={() => setSuccessMessage(null)}
             className="text-emerald-500 hover:text-emerald-700 font-bold"
           >
-            ✕
+            <UiIcon name="close" />
           </button>
         </div>
       )}
@@ -391,7 +393,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          🚨 High-Alert &amp; Restricted Registry
+          <UiIcon name="siren" /> High-Alert &amp; Restricted Registry
         </button>
         <button
           type="button"
@@ -403,7 +405,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          👥 Look-Alike / Sound-Alike (LASA) Pairs
+          <UiIcon name="users" /> Look-Alike / Sound-Alike (LASA) Pairs
         </button>
         <button
           type="button"
@@ -415,7 +417,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
               : "border-transparent text-gray-500 hover:text-gray-800"
           }`}
         >
-          🔍 Formulary Safety Search &amp; Flagging
+          <UiIcon name="search" /> Formulary Safety Search &amp; Flagging
         </button>
       </div>
 
@@ -443,7 +445,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
           {/* High-Alert Categories Worklist */}
           <div className="space-y-4">
             <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-              <span>🛡</span> High-Alert Medication Categories ({safetyData?.categories?.length || 0})
+              <span><UiIcon name="shield" /></span> High-Alert Medication Categories ({safetyData?.categories?.length || 0})
             </h2>
 
             {safetyData?.categories?.length === 0 ? (
@@ -503,7 +505,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 space-y-3">
             <div className="flex justify-between items-center border-b pb-2">
               <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                <span>🔒</span> Restricted Prescribing Medicines (MSDS 52)
+                <span><UiIcon name="lock" /></span> Restricted Prescribing Medicines (MSDS 52)
               </h2>
               <span className="text-xs px-2.5 py-0.5 bg-purple-100 text-purple-800 font-bold rounded-full border border-purple-300">
                 {safetyData?.restricted?.length || 0} restricted
@@ -733,13 +735,13 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
                       <td className="p-3 text-xs space-y-1">
                         {drug.high_alert_category ? (
                           <div className="font-bold text-rose-700 flex items-center gap-1">
-                            <span>🚨</span> {drug.high_alert_category}
+                            <span><UiIcon name="siren" /></span> {drug.high_alert_category}
                           </div>
                         ) : (
                           <div className="text-gray-400">Standard</div>
                         )}
                         {drug.is_restricted && (
-                          <div className="font-bold text-purple-700">🔒 Restricted Prescribing</div>
+                          <div className="font-bold text-purple-700"><UiIcon name="lock" /> Restricted Prescribing</div>
                         )}
                         {drug.lasa_with && drug.lasa_with.length > 0 && (
                           <div className="text-[11px] text-amber-700 font-medium">
@@ -784,13 +786,13 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
                 <h3 className="font-bold text-lg text-gray-900">Pair Look-Alike / Sound-Alike Medicines</h3>
                 <p className="text-xs text-gray-500">Statutory Rule a8dc0017ab: Distinguish look-alikes with clear guidance.</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="medication_safety_setup.close_pair_modal_btn"
                 onClick={() => setShowAddPairModal(false)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -869,13 +871,13 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
                 <h3 className="font-bold text-lg text-gray-900">Edit Look-Alike Pair #{selectedPairToEdit.pair_id}</h3>
                 <p className="text-xs text-gray-500">{selectedPairToEdit.drug_name} &amp; {selectedPairToEdit.other_drug_name}</p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="medication_safety_setup.close_edit_pair_modal_btn"
                 onClick={() => setSelectedPairToEdit(null)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -939,13 +941,13 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
                   Code: {selectedDrugToFlag.code} | Schedule: {selectedDrugToFlag.schedule}
                 </p>
               </div>
-              <button
+              <button aria-label={symbolLabel("Close", "بند کریں")}
                 type="button"
                 data-help="medication_safety_setup.close_flag_modal_btn"
                 onClick={() => setSelectedDrugToFlag(null)}
                 className="text-gray-400 hover:text-gray-600 font-bold"
               >
-                ✕
+                <UiIcon name="close" />
               </button>
             </div>
 
@@ -969,7 +971,7 @@ export const MedicationSafetySetup: React.FC<MedicationSafetySetupProps> = ({
                 </select>
                 {(selectedDrugToFlag.schedule === "OTC" || selectedDrugToFlag.is_otc_allowed) && (
                   <p className="text-xs text-rose-600 mt-1 font-semibold">
-                    ⚠ Statutory Rule a8dc0017ab: A high-alert category can never be assigned to an OTC medicine.
+                    <UiIcon name="alert" /> Statutory Rule a8dc0017ab: A high-alert category can never be assigned to an OTC medicine.
                   </p>
                 )}
               </div>
